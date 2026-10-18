@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://startup-pdf.org/schemas/tool-catalog.json",
+  "title": "ToolCatalog",
+  "description": "Canonical catalog containing all 33 planned tools in Startup-PDF",
+  "type": "object",
+  "required": ["version", "tools"],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "tools": {
+      "type": "array",
+      "description": "List of exactly 33 canonical tools",
+      "minItems": 33,
+      "maxItems": 33,
+      "items": {
+        "$ref": "./tool-item.json"
+      }
+    }
+  }
+}

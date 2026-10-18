@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://startup-pdf.org/schemas/job-response.json",
+  "title": "JobResponse",
+  "description": "Standard response representation for a PDF processing job",
+  "type": "object",
+  "required": ["jobId", "toolId", "status", "createdAt"],
+  "properties": {
+    "jobId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "toolId": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["pending", "processing", "completed", "failed", "cancelled"]
+    },
+    "progressPercent": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "completedAt": {
+      "type": ["string", "null"],
+      "format": "date-time"
+    },
+    "result": {
+      "type": ["object", "null"],
+      "properties": {
+        "outputFileId": { "type": "string" },
+        "filename": { "type": "string" },
+        "sizeBytes": { "type": "integer" },
+        "downloadUrl": { "type": "string" },
+        "mimeType": { "type": "string" },
+        "metadata": { "type": "object" }
+      }
+    },
+    "error": {
+      "type": ["object", "null"],
+      "properties": {
+        "code": { "type": "string" },
+        "message": { "type": "string" },
+        "details": { "type": "object" }
+      }
+    }
+  }
+}

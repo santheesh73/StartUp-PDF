@@ -1,0 +1,311 @@
+openapi: 3.1.0
+info:
+  title: Startup-PDF API
+  version: 1.0.0
+  description: >
+    REST API contract for Startup-PDF online processing service.
+    This service powers online PDF workspace operations, asynchronous jobs,
+    and server-side conversions. Offline-capable mobile operations do NOT depend
+    on this service.
+servers:
+  - url: /api/v1
+    description: Base URL for version 1 endpoints
+paths:
+  /health:
+    get:
+      summary: Health check
+      description: Returns the real-time operational status of the service and connected processing engines.
+      operationId: getHealth
+      responses:
+        '200':
+          description: Service is healthy and operational
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /tools:
+    get:
+      summary: List supported PDF tools
+      description: Returns the catalog of tools available for server-side execution.
+      operationId: listTools
+      responses:
+        '200':
+          description: List of tools
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ToolListResponse'
+
+  /jobs:
+    post:
+      summary: Submit a PDF processing job
+      description: Creates an asynchronous processing job for a selected tool and uploaded files.
+      operationId: createJob
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JobRequest'
+      responses:
+        '202':
+          description: Job accepted and queued for processing
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobResponse'
+        '400':
+          description: Invalid request parameters or unsupported tool
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /jobs/{job_id}:
+    get:
+      summary: Get job status and results
+      description: Retrieves the current status, progress percentage, or final download artifacts of a job.
+      operationId: getJob
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Job status representation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobResponse'
+        '404':
+          description: Job ID not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /jobs/{job_id}/cancel:
+    post:
+      summary: Cancel an ongoing job
+      description: Cancels an active or queued job and triggers immediate cleanup of intermediate files.
+      operationId: cancelJob
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Job cancellation acknowledged
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobResponse'
+        '404':
+          description: Job ID not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  schemas:
+    HealthResponse:
+      type: object
+      required:
+        - status
+        - version
+        - timestamp
+        - engines
+      properties:
+        status:
+          type: string
+          example: "healthy"
+        version:
+          type: string
+          example: "1.0.0"
+        timestamp:
+          type: string
+          format: date-time
+        engines:
+          type: object
+          description: Real status of configured processing engines
+          additionalProperties:
+            type: string
+            example: "available"
+
+    ToolListResponse:
+      type: object
+      required:
+        - count
+        - tools
+      properties:
+        count:
+          type: integer
+          example: 33
+        tools:
+          type: array
+          items:
+            type: object
+            required:
+              - id
+              - displayName
+              - category
+              - status
+            properties:
+              id:
+                type: string
+                example: "merge-pdf"
+              displayName:
+                type: string
+                example: "Merge PDF"
+              category:
+                type: string
+                example: "organize"
+              status:
+                type: string
+                example: "under_evaluation"
+
+    JobFileDescriptor:
+      type: object
+      required:
+        - fileId
+        - filename
+      properties:
+        fileId:
+          type: string
+          format: uuid
+        filename:
+          type: string
+          example: "contract.pdf"
+        sizeBytes:
+          type: integer
+          example: 1048576
+        contentType:
+          type: string
+          example: "application/pdf"
+
+    JobRequest:
+      type: object
+      required:
+        - toolId
+        - files
+      properties:
+        toolId:
+          type: string
+          example: "merge-pdf"
+        parameters:
+          type: object
+          description: Tool-specific configuration parameters
+          additionalProperties: true
+        files:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/JobFileDescriptor'
+
+    JobResult:
+      type: object
+      required:
+        - outputFileId
+        - filename
+        - sizeBytes
+        - downloadUrl
+      properties:
+        outputFileId:
+          type: string
+          format: uuid
+        filename:
+          type: string
+          example: "merged_document.pdf"
+        sizeBytes:
+          type: integer
+          example: 2097152
+        downloadUrl:
+          type: string
+          example: "/api/v1/files/download/merged_document.pdf"
+        mimeType:
+          type: string
+          example: "application/pdf"
+        metadata:
+          type: object
+          additionalProperties: true
+
+    JobError:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+          example: "INVALID_PAGE_RANGE"
+        message:
+          type: string
+          example: "Selected page range exceeds total page count of source document."
+        details:
+          type: object
+          additionalProperties: true
+
+    JobResponse:
+      type: object
+      required:
+        - jobId
+        - toolId
+        - status
+        - createdAt
+      properties:
+        jobId:
+          type: string
+          format: uuid
+        toolId:
+          type: string
+          example: "merge-pdf"
+        status:
+          type: string
+          enum: [pending, processing, completed, failed, cancelled]
+          example: "pending"
+        progressPercent:
+          type: integer
+          minimum: 0
+          maximum: 100
+          example: 0
+        createdAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+          nullable: true
+        result:
+          $ref: '#/components/schemas/JobResult'
+        error:
+          $ref: '#/components/schemas/JobError'
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+        - message
+      properties:
+        error:
+          type: string
+          example: "BAD_REQUEST"
+        message:
+          type: string
+          example: "The requested tool is not yet available for processing."
+        details:
+          type: object
+          additionalProperties: true

@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://startup-pdf.org/schemas/job-request.json",
+  "title": "JobRequest",
+  "description": "Specification for submitting an asynchronous or synchronous PDF processing job",
+  "type": "object",
+  "required": ["toolId", "files"],
+  "properties": {
+    "toolId": {
+      "type": "string",
+      "description": "Unique identifier of the tool to execute"
+    },
+    "parameters": {
+      "type": "object",
+      "description": "Arbitrary key-value processing parameters specific to the tool",
+      "additionalProperties": true
+    },
+    "files": {
+      "type": "array",
+      "description": "List of input file descriptors or references",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["fileId", "filename"],
+        "properties": {
+          "fileId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "filename": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "contentType": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

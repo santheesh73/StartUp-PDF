@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://startup-pdf.org/schemas/tool-item.json",
+  "title": "ToolItem",
+  "description": "Definition schema for a single PDF tool in the Startup-PDF product catalog",
+  "type": "object",
+  "required": [
+    "id",
+    "displayName",
+    "category",
+    "description",
+    "inputFormats",
+    "outputFormat",
+    "mobileFeasibility",
+    "onlineFeasibility",
+    "networkRequirement",
+    "status",
+    "candidateEngines",
+    "licensingAndSecurityNotes",
+    "acceptanceCriteria"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "displayName": {
+      "type": "string"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "organize",
+        "optimize",
+        "convert_to_pdf",
+        "convert_from_pdf",
+        "edit",
+        "security",
+        "intelligence"
+      ]
+    },
+    "description": {
+      "type": "string"
+    },
+    "inputFormats": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "outputFormat": {
+      "type": "string"
+    },
+    "mobileFeasibility": {
+      "type": "string",
+      "enum": ["offline_feasible", "feasible_with_bundle", "cloud_only", "under_investigation"]
+    },
+    "onlineFeasibility": {
+      "type": "string",
+      "enum": ["feasible_backend", "feasible_client_wasm", "deferred"]
+    },
+    "networkRequirement": {
+      "type": "string",
+      "enum": ["none_strictly_offline", "network_required", "optional_ai_consent"]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "planned",
+        "under_evaluation",
+        "implemented",
+        "verified",
+        "blocked",
+        "deferred"
+      ]
+    },
+    "candidateEngines": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "licensingAndSecurityNotes": {
+      "type": "string"
+    },
+    "acceptanceCriteria": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  }
+}

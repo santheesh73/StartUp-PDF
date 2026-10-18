@@ -1,0 +1,76 @@
+# Startup-PDF .gitignore
+# Platform & Build outputs
+
+# Flutter / Dart
+mobile/.dart_tool/
+mobile/.flutter-plugins
+mobile/.flutter-plugins-dependencies
+mobile/.packages
+mobile/build/
+mobile/.pub/
+mobile/.pub-cache/
+
+# Android
+mobile/android/.gradle/
+mobile/android/local.properties
+mobile/android/app/build/
+*.keystore
+*.jks
+
+# iOS
+mobile/ios/Flutter/Generated.xcconfig
+mobile/ios/Flutter/app.framework
+mobile/ios/Flutter/Flutter.framework
+mobile/ios/Flutter/Flutter.podspec
+mobile/ios/Pods/
+mobile/ios/.symlinks/
+mobile/ios/profile
+mobile/ios/Podfile.lock
+
+# Web / Node
+website/node_modules/
+website/.next/
+website/out/
+website/build/
+website/.env.local
+website/.env.*.local
+website/*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Python / FastAPI
+backend/__pycache__/
+backend/*/__pycache__/
+backend/*/*/__pycache__/
+backend/*/*/*/__pycache__/
+backend/.pytest_cache/
+backend/.mypy_cache/
+backend/.ruff_cache/
+backend/.coverage
+backend/htmlcov/
+backend/dist/
+backend/build/
+backend/*.egg-info/
+backend/venv/
+backend/.venv/
+backend/env/
+
+# Environment and Secrets
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+*.cert
+*.p12
+
+# OS Files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary PDF Processing Outputs
+scratch/
+tmp/
+*.tmp

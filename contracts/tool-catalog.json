@@ -1,0 +1,602 @@
+{
+  "$schema": "./schemas/tool-catalog.json",
+  "version": "1.0.0",
+  "tools": [
+    {
+      "id": "merge-pdf",
+      "displayName": "Merge PDF",
+      "category": "organize",
+      "description": "Combine multiple PDF documents into a single cohesive document with custom page sequencing.",
+      "inputFormats": [".pdf"],
+      "outputFormat": ".pdf",
+      "mobileFeasibility": "offline_feasible",
+      "onlineFeasibility": "feasible_backend",
+      "networkRequirement": "none_strictly_offline",
+      "status": "under_evaluation",
+      "candidateEngines": ["PDFium native bindings", "Dart pdf / syncfusion_flutter_pdf", "pypdf / pikepdf (backend)"],
+      "licensingAndSecurityNotes": "Requires memory-efficient streaming to prevent OOM when combining large files. BSD/Apache preferred.",
+      "acceptanceCriteria": [
+        "Preserve outlines and bookmarks from source documents where non-conflicting",
+        "Produce standard ISO 32000 compliant PDF output",
+        "Zero data transmission over network in mobile execution"
+      ]
+    },
+    {
+      "id": "split-pdf",
+      "displayName": "Split PDF",
+      "category": "organize",
+      "description": "Divide a PDF into individual files by page ranges or into single-page documents.",
+      "inputFormats": [".pdf"],
+      "outputFormat": ".zip",
+      "mobileFeasibility": "offline_feasible",
+      "onlineFeasibility": "feasible_backend",
+      "networkRequirement": "none_strictly_offline",
+      "status": "under_evaluation",
+      "candidateEngines": ["PDFium", "pikepdf", "pypdf", "syncfusion_flutter_pdf"],
+      "licensingAndSecurityNotes": "Output packaging into ZIP archives must prevent directory traversal (ZipSlip).",
+      "acceptanceCriteria": [
+        "Support custom ranges (e.g., 1-3, 5, 8-12)",
+        "Retain font descriptors and embedded assets for split slices",
+        "Preserve original source file intact"
+      ]
+    },
+    {
+      "id": "remove-pages",
+      "displayName": "Remove Pages",
+      "category": "organize",
+      "description": "Delete unwanted or blank pages from a PDF document.",
+      "inputFormats": [".pdf"],
+      "outputFormat": ".pdf",
+      "mobileFeasibility": "offline_feasible",
+      "onlineFeasibility": "feasible_backend",
+      "networkRequirement": "none_strictly_offline",
+      "status": "under_evaluation",
+      "candidateEngines": ["PDFium", "pikepdf", "Dart pdf"],
+      "licensingAndSecurityNotes": "Re-index internal page dictionaries and references to prevent orphan objects.",
+      "acceptanceCriteria": [
+        "Prevent deletion of all pages (must keep at least 1 valid page)",
+        "Accurately update page count and metadata in PDF header/trailer"
+      ]
+    },
+    {
+      "id": "extract-pages",
+      "displayName": "Extract Pages",
+      "category": "organize",
+      "description": "Extract selected pages into a standalone new PDF document.",
+      "inputFormats": [".pdf"],
+      "outputFormat": ".pdf",
+      "mobileFeasibility": "offline_feasible",
+      "onlineFeasibility": "feasible_backend",
+      "networkRequirement": "none_strictly_offline",
+      "status": "under_evaluation",
+      "candidateEngines": ["PDFium", "pikepdf", "Dart pdf"],
+      "licensingAndSecurityNotes": "Safe handling of shared resources (fonts/xobjects) across extracted pages.",
+      "acceptanceCriteria": [
+        "Extract arbitrary page lists (contiguous and non-contiguous)",
+        "Cleanly decouple unused font subsets to minimize output file size"
+      ]
+    },
+    {
+      "id": "organize-pages",
+      "displayName": "Organize/Reorder Pages",
+      "category": "organize",
+      "description": "Visually drag and drop, duplicate, or reorder pages within a PDF file.",
+      "inputFormats": [".pdf"],
+      "outputFormat": ".pdf",
+      "mobileFeasibility": "offline_feasible",
+      "onlineFeasibility": "feasible_backend",
+      "networkRequirement": "none_strictly_offline",
+      "status": "planned",
+      "candidateEngines": ["PDFium UI render + pikepdf/pdf manipulation"],
+      "licensingAndSecurityNotes": "High memory consumption during thumbnail rendering; requires thumbnail caching with strict limits.",
+      "acceptanceCriteria": [
+        "Allow interactive thumbnail reordering before saving",
+        "Generate immutable copy on export"
+      ]
+    },
+    {
+      "id": "scan-to-pdf",
+      "displayName": "Scan to PDF",
+      "category": "organize",
+      "description": "Capture images directly from mobile camera or scanner and compile into a searchable PDF.",
+      "inputFormats": [".jpg", ".png", ".heic"],
+      "outputFormat": ".pdf",
+      "mobileFeasibility": "feasible_with_bundle",
+      "onlineFeasibility": "feasible_backend",
+      "networkRequirement": "none_strictly_offline",
+      "status": "planned",
+      "candidateEngines": ["ML Kit Document Scanner (mobile)", "Tesseract OCR", "PDFium"],
+      "licensingAndSecurityNotes": "Mobile camera permissions must be scoped; temporary frames wiped immediately from disk.",
+      "acceptanceCriteria": [
+        "Automatic edge detection and perspective correction",
+        "Clean contrast and compression optimization"
+      ]
+    },
+    {
+      "id": "compress-pdf",
+      "displayName": "Compress PDF",
+      "category": "optimize",
+      "description": "Reduce PDF file size by downsampling images, removing duplicate fonts, and stream deflation.",
+      "inputFormats": [".pdf"],
+      "outputFormat": ".pdf",
+      "mobileFeasibility": "offline_feasible",
+      "onlineFeasibility": "feasible_backend",
+      "networkRequirement": "none_strictly_offline",
+      "status": "under_evaluation",
+      "candidateEngines": ["pikepdf / qpdf", "Ghostscript (LGPL/AGPL restriction - caution)", "mupdf"],
+      "licensingAndSecurityNotes": "QPDF (Apache 2.0) preferred over Ghostscript (AGPL) to avoid viral copyleft licensing.",
+      "acceptanceCriteria": [
+        "Provide selectable compression levels (Low, Medium, High)",
+        "Preserve text layer and vector line art fidelity"
+      ]
+    },
+    {
+      "id": "repair-pdf",
+      "displayName": "Repair PDF",
+      "category": "optimize",
+      "description": "Rebuild corrupted cross-reference tables (XRef) and recover readable content from broken PDFs.",
+      "inputFormats": [".pdf"],
+      "outputFormat": ".pdf",
+      "mobileFeasibility": "offline_feasible",
+      "onlineFeasibility": "feasible_backend",
+      "networkRequirement": "none_strictly_offline",
+      "status": "planned",
+      "candidateEngines": ["qpdf / pikepdf", "pdfcpu", "PDFium"],
+      "licensingAndSecurityNotes": "Untrusted/malformed inputs must not cause buffer overflows or infinite loops.",
+      "acceptanceCriteria": [
+        "Reconstruct broken XRef stream headers",
+        "Gracefully report unrecoverable corrupted files without crashing"
+      ]
+    },
+    {
+      "id": "ocr-pdf",
+      "displayName": "OCR PDF",
+      "category": "optimize",
+      "description": "Extract text and embed an invisible searchable text layer over scanned PDF pages.",
+      "inputFormats": [".pdf"],
+      "outputFormat": ".pdf",
+      "mobileFeasibility": "feasible_with_bundle",
+      "onlineFeasibility": "feasible_backend",
+      "networkRequirement": "none_strictly_offline",
+      "status": "under_evaluation",
+      "candidateEngines": ["Tesseract OCR (mobile bundle size ~25MB+)", "ocrmypdf (backend)"],
+      "licensingAndSecurityNotes": "Tesseract is Apache 2.0. Large language traineddata files must be downloaded on demand.",
+      "acceptanceCriteria": [
+        "Produce searchable, selectable PDF text layer",
+        "Maintain coordinate alignment with original scanned glyphs"
+      ]
+    },
+    {
+      "id": "jpg-to-pdf",
+      "displayName": "JPG to PDF",
+      "category": "convert_to_pdf",
+      "description": "Convert JPEG, PNG, WEBP, and BMP images into high-quality PDF documents.",
+      "inputFormats": [".jpg", ".jpeg", ".png", ".webp", ".bmp"],
+      "outputFormat": ".pdf",
+      "mobileFeasibility": "offline_feasible",
+      "onlineFeasibility": "feasible_backend",
+      "networkRequirement": "none_strictly_offline",
+      "status": "under_evaluation",
+      "candidateEngines": ["Dart pdf / image", "Pillow + pikepdf", "pdf-lib (web client-side)"],
+      "licensingAndSecurityNotes": "Preserve EXIF rotation orientation; mitigate memory spikes with massive megapixel inputs.",
+      "acceptanceCriteria": [
+        "Support multi-image batch conversion into a single PDF",
+        "Configurable page orientation (Auto, Portrait, Landscape)"
+      ]
+    },
+    {
+      "id": "word-to-pdf",
+      "displayName": "Word to PDF",
+      "category": "convert_to_pdf",
+      "description": "Convert Microsoft Word (.doc, .docx) documents into standardized PDF files.",
+      "inputFormats": [".docx", ".doc"],
+      "outputFormat": ".pdf",
+      "mobileFeasibility": "cloud_only",
+      "onlineFeasibility": "feasible_backend",
+      "networkRequirement": "network_required",
+      "status": "planned",
+      "candidateEngines": ["LibreOffice headless", "Gotenberg", "Pandoc + Typst"],
+      "licensingAndSecurityNotes": "LibreOffice binary execution requires isolated sandboxing in Docker; prevent macro execution.",
+      "acceptanceCriteria": [
+        "Faithful font matching and table layout rendering",
+        "Strictly refuse execution of embedded VBA macros"
+      ]
+    },
+    {
+      "id": "powerpoint-to-pdf",
+      "displayName": "PowerPoint to PDF",
+      "category": "convert_to_pdf",
+      "description": "Convert Microsoft PowerPoint (.ppt, .pptx) presentations to PDF slides.",
+      "inputFormats": [".pptx", ".ppt"],
+      "outputFormat": ".pdf",
+      "mobileFeasibility": "cloud_only",
+      "onlineFeasibility": "feasible_backend",
+      "networkRequirement": "network_required",
+      "status": "planned",
+      "candidateEngines": ["LibreOffice headless", "Gotenberg"],
+      "licensingAndSecurityNotes": "Server resource limits required (memory caps per conversion worker).",
+      "acceptanceCriteria": [
+        "Map slides 1:1 to PDF pages in landscape aspect ratio",
+        "Render vector shapes and embedded slide media"
+      ]
+    },
+    {
+      "id": "excel-to-pdf",
+      "displayName": "Excel to PDF",
+      "category": "convert_to_pdf",
+      "description": "Convert Microsoft Excel (.xls, .xlsx) spreadsheets into printable PDF reports.",
+      "inputFormats": [".xlsx", ".xls"],
+      "outputFormat": ".pdf",
+      "mobileFeasibility": "cloud_only",
+      "onlineFeasibility": "feasible_backend",
+      "networkRequirement": "network_required",
+      "status": "planned",
+      "candidateEngines": ["LibreOffice headless", "openpyxl + Weasyprint"],
+      "licensingAndSecurityNotes": "Spreadsheet formula evaluation sandboxed; avoid external dynamic data exchange (DDE).",
+      "acceptanceCriteria": [
+        "Automatic print area pagination and column fitting",
+        "Sheet-by-sheet or workbook-wide conversion options"
+      ]
+    },
+    {
+      "id": "html-to-pdf",
+      "displayName": "HTML to PDF",
+      "category": "convert_to_pdf",
+      "description": "Render HTML documents or web pages to formatted PDF with CSS print stylesheets.",
+      "inputFormats": [".html", ".htm", ".zip"],
+      "outputFormat": ".pdf",
+      "mobileFeasibility": "under_investigation",
+      "onlineFeasibility": "feasible_backend",
+      "networkRequirement": "network_required",
+      "status": "planned",
+      "candidateEngines": ["Playwright / Chromium headless", "Weasyprint"],
+      "licensingAndSecurityNotes": "Critical SSRF risk. Disable network access, file:// protocol loading, and local device resolution.",
+      "acceptanceCriteria": [
+        "Support CSS @media print rules and page margins",
+        "Total isolation: zero external resource loading or SSRF vulnerabilities"
+      ]
+    },
+    {
+      "id": "pdf-to-jpg",
+      "displayName": "PDF to JPG",
+      "category": "convert_from_pdf",
+      "description": "Render PDF pages into high-resolution JPG or PNG image files.",
+      "inputFormats": [".pdf"],
+      "outputFormat": ".zip",
+      "mobileFeasibility": "offline_feasible",
+      "onlineFeasibility": "feasible_backend",
+      "networkRequirement": "none_strictly_offline",
+      "status": "under_evaluation",
+      "candidateEngines": ["PDFium (pdfx / flutter_pdfview)", "pdf2image + pdftoppm (backend)"],
+      "licensingAndSecurityNotes": "PDFium Apache 2.0 engine handles rendering without copyleft issues.",
+      "acceptanceCriteria": [
+        "Configurable DPI (72, 150, 300 DPI)",
+        "Export individual images packaged into a single ZIP archive"
+      ]
+    },
+    {
+      "id": "pdf-to-word",
+      "displayName": "PDF to Word",
+      "category": "convert_from_pdf",
+      "description": "Extract text, layout, and tables from PDF and reconstruct into an editable .docx file.",
+      "inputFormats": [".pdf"],
+      "outputFormat": ".docx",
+      "mobileFeasibility": "under_investigation",
+      "onlineFeasibility": "feasible_backend",
+      "networkRequirement": "network_required",
+      "status": "planned",
+      "candidateEngines": ["pdf2docx (Python / PyMuPDF license caution)", "LibreOffice"],
+      "licensingAndSecurityNotes": "PyMuPDF uses AGPL; pdf2docx therefore inherits copyleft restrictions. Review alternative parsers.",
+      "acceptanceCriteria": [
+        "Reconstruct paragraph flow and tabular structures",
+        "Retain embedded images in accurate document coordinates"
+      ]
+    },
+    {
+      "id": "pdf-to-powerpoint",
+      "displayName": "PDF to PowerPoint",
+      "category": "convert_from_pdf",
+      "description": "Convert PDF pages into editable PowerPoint (.pptx) slides.",
+      "inputFormats": [".pdf"],
+      "outputFormat": ".pptx",
+      "mobileFeasibility": "cloud_only",
+      "onlineFeasibility": "feasible_backend",
+      "networkRequirement": "network_required",
+      "status": "planned",
+      "candidateEngines": ["pdf2image + python-pptx", "LibreOffice"],
+      "licensingAndSecurityNotes": "Slide layouts may require OCR or vector rasterization fallback for complex graphics.",
+      "acceptanceCriteria": [
+        "1:1 slide generation from PDF page sequence",
+        "Include text boxes and slide graphics"
+      ]
+    },
+    {
+      "id": "pdf-to-excel",
+      "displayName": "PDF to Excel",
+      "category": "convert_from_pdf",
+      "description": "Detect tables and numerical data grids inside PDF and export directly to .xlsx workbook.",
+      "inputFormats": [".pdf"],
+      "outputFormat": ".xlsx",
+      "mobileFeasibility": "under_investigation",
+      "onlineFeasibility": "feasible_backend",
+      "networkRequirement": "network_required",
+      "status": "planned",
+      "candidateEngines": ["camelot-py", "pdfplumber", "tabula-py"],
+      "licensingAndSecurityNotes": "Tabula requires Java runtime; pdfplumber (MIT) is preferred for pure Python lightweight execution.",
+      "acceptanceCriteria": [
+        "Recognize table bounding boxes and borders",
+        "Preserve numeric and decimal cell formatting"
+      ]
+    },
+    {
+      "id": "pdf-to-pdfa",
+      "displayName": "PDF to PDF/A",
+      "category": "convert_from_pdf",
+      "description": "Transform documents into ISO-compliant PDF/A format for long-term legal archiving.",
+      "inputFormats": [".pdf"],
+      "outputFormat": ".pdf",
+      "mobileFeasibility": "offline_feasible",
+      "onlineFeasibility": "feasible_backend",
+      "networkRequirement": "none_strictly_offline",
+      "status": "planned",
+      "candidateEngines": ["Ghostscript / QPDF", "VeraPDF validator"],
+      "licensingAndSecurityNotes": "Compliance must be formally verified against ISO 19005 specifications.",
+      "acceptanceCriteria": [
+        "Embed all missing font glyphs and color profiles (ICC)",
+        "Pass VeraPDF standard validation profile"
+      ]
+    },
+    {
+      "id": "rotate-pdf",
+      "displayName": "Rotate PDF",
+      "category": "edit",
+      "description": "Rotate all or specific pages of a PDF document by 90, 180, or 270 degrees.",
+      "inputFormats": [".pdf"],
+      "outputFormat": ".pdf",
+      "mobileFeasibility": "offline_feasible",
+      "onlineFeasibility": "feasible_backend",
+      "networkRequirement": "none_strictly_offline",
+      "status": "under_evaluation",
+      "candidateEngines": ["PDFium", "pikepdf", "Dart syncfusion_flutter_pdf"],
+      "licensingAndSecurityNotes": "Modifies internal /Rotate attribute without full document re-encoding.",
+      "acceptanceCriteria": [
+        "Permit 90, 180, and 270 degree rotation angles",
+        "Update bounding box and annotation coordinate transformations"
+      ]
+    },
+    {
+      "id": "page-numbers",
+      "displayName": "Page Numbers",
+      "category": "edit",
+      "description": "Stamp customized page numbering (e.g. 'Page X of Y') on headers or footers.",
+      "inputFormats": [".pdf"],
+      "outputFormat": ".pdf",
+      "mobileFeasibility": "offline_feasible",
+      "onlineFeasibility": "feasible_backend",
+      "networkRequirement": "none_strictly_offline",
+      "status": "planned",
+      "candidateEngines": ["Dart pdf", "pikepdf / reportlab", "pdf-lib"],
+      "licensingAndSecurityNotes": "Ensure stamped content overlays the existing content stream without overwriting underlying vectors.",
+      "acceptanceCriteria": [
+        "Configurable position (Header/Footer, Left, Center, Right)",
+        "Configurable font size, color, margin, and numbering format"
+      ]
+    },
+    {
+      "id": "watermark",
+      "displayName": "Watermark",
+      "category": "edit",
+      "description": "Stamp text or transparent image watermarks across all or selected pages.",
+      "inputFormats": [".pdf"],
+      "outputFormat": ".pdf",
+      "mobileFeasibility": "offline_feasible",
+      "onlineFeasibility": "feasible_backend",
+      "networkRequirement": "none_strictly_offline",
+      "status": "under_evaluation",
+      "candidateEngines": ["pikepdf", "pdf-lib", "Dart pdf"],
+      "licensingAndSecurityNotes": "Must support transparency (alpha channels) and diagonal rotation angles.",
+      "acceptanceCriteria": [
+        "Support text watermarks with customizable opacity and rotation",
+        "Support image watermarks with scale and position controls"
+      ]
+    },
+    {
+      "id": "crop-pdf",
+      "displayName": "Crop PDF",
+      "category": "edit",
+      "description": "Trim page margins, remove unwanted whitespace, or crop selected regions.",
+      "inputFormats": [".pdf"],
+      "outputFormat": ".pdf",
+      "mobileFeasibility": "offline_feasible",
+      "onlineFeasibility": "feasible_backend",
+      "networkRequirement": "none_strictly_offline",
+      "status": "planned",
+      "candidateEngines": ["PDFium", "pikepdf / qpdf"],
+      "licensingAndSecurityNotes": "Adjusts /CropBox and /MediaBox keys; note that data outside CropBox remains in file unless sanitized.",
+      "acceptanceCriteria": [
+        "Visual box crop interface",
+        "Option to apply crop uniformly or to selected pages"
+      ]
+    },
+    {
+      "id": "edit-pdf",
+      "displayName": "Edit PDF",
+      "category": "edit",
+      "description": "Add freehand annotations, shapes, text callouts, highlights, and comments to PDF pages.",
+      "inputFormats": [".pdf"],
+      "outputFormat": ".pdf",
+      "mobileFeasibility": "offline_feasible",
+      "onlineFeasibility": "feasible_backend",
+      "networkRequirement": "none_strictly_offline",
+      "status": "planned",
+      "candidateEngines": ["PDFium annotation APIs", "pdf-lib (web)", "Flutter canvas overlay"],
+      "licensingAndSecurityNotes": "Annotations must be written into compliant PDF annotation streams (/Annots).",
+      "acceptanceCriteria": [
+        "Support text, freehand drawing, highlighter, and rectangle shapes",
+        "Maintain undo/redo history prior to document finalization"
+      ]
+    },
+    {
+      "id": "pdf-forms",
+      "displayName": "PDF Forms",
+      "category": "edit",
+      "description": "Fill out interactive AcroForms / XFA fields or design new interactive form fields.",
+      "inputFormats": [".pdf"],
+      "outputFormat": ".pdf",
+      "mobileFeasibility": "offline_feasible",
+      "onlineFeasibility": "feasible_backend",
+      "networkRequirement": "none_strictly_offline",
+      "status": "planned",
+      "candidateEngines": ["PDFium form fill", "pikepdf", "pdf-lib"],
+      "licensingAndSecurityNotes": "AcroForm support standard; XFA requires caution due to proprietary Adobe specs.",
+      "acceptanceCriteria": [
+        "Detect and populate text fields, checkboxes, and radio buttons",
+        "Option to flatten forms to render them read-only"
+      ]
+    },
+    {
+      "id": "unlock-pdf",
+      "displayName": "Unlock PDF",
+      "category": "security",
+      "description": "Remove owner and user security passwords from protected PDFs given valid credentials.",
+      "inputFormats": [".pdf"],
+      "outputFormat": ".pdf",
+      "mobileFeasibility": "offline_feasible",
+      "onlineFeasibility": "feasible_backend",
+      "networkRequirement": "none_strictly_offline",
+      "status": "under_evaluation",
+      "candidateEngines": ["pikepdf / qpdf", "PDFium"],
+      "licensingAndSecurityNotes": "Passphrases must NEVER be logged or cached to disk in plaintext.",
+      "acceptanceCriteria": [
+        "Prompt user securely for decryption passphrase",
+        "Strip encryption dictionary upon verified authorization"
+      ]
+    },
+    {
+      "id": "protect-pdf",
+      "displayName": "Protect PDF",
+      "category": "security",
+      "description": "Encrypt PDF documents with AES-256 standard and set granular permission flags.",
+      "inputFormats": [".pdf"],
+      "outputFormat": ".pdf",
+      "mobileFeasibility": "offline_feasible",
+      "onlineFeasibility": "feasible_backend",
+      "networkRequirement": "none_strictly_offline",
+      "status": "under_evaluation",
+      "candidateEngines": ["pikepdf / qpdf", "Dart syncfusion_flutter_pdf"],
+      "licensingAndSecurityNotes": "Must use AES-256 standard; avoid legacy RC4 40/128-bit ciphers.",
+      "acceptanceCriteria": [
+        "Support separate User (read) and Owner (permissions) passwords",
+        "Configure flags for printing, copying text, and modifying content"
+      ]
+    },
+    {
+      "id": "sign-pdf",
+      "displayName": "Sign PDF",
+      "category": "security",
+      "description": "Add digital signatures (PAdES / PKCS#7) with X.509 certificates or visual handwritten signatures.",
+      "inputFormats": [".pdf"],
+      "outputFormat": ".pdf",
+      "mobileFeasibility": "offline_feasible",
+      "onlineFeasibility": "feasible_backend",
+      "networkRequirement": "none_strictly_offline",
+      "status": "under_evaluation",
+      "candidateEngines": ["pyHanko (backend)", "Dart cryptography + pdf", "PDFium visual stamps"],
+      "licensingAndSecurityNotes": "Cryptographic private keys must never leave local keystore or client control.",
+      "acceptanceCriteria": [
+        "Visual signature drawing and placement",
+        "Cryptographic digital certificate timestamping (PAdES B-B to B-LT)"
+      ]
+    },
+    {
+      "id": "redact-pdf",
+      "displayName": "Redact PDF",
+      "category": "security",
+      "description": "Permanently purge sensitive text, coordinates, and image regions (not just black overlays).",
+      "inputFormats": [".pdf"],
+      "outputFormat": ".pdf",
+      "mobileFeasibility": "offline_feasible",
+      "onlineFeasibility": "feasible_backend",
+      "networkRequirement": "none_strictly_offline",
+      "status": "under_evaluation",
+      "candidateEngines": ["pikepdf", "qpdf", "PDFium redaction"],
+      "licensingAndSecurityNotes": "CRITICAL: Must genuinely delete underlying vector text and raster data; overlaying a black box is a severe vulnerability.",
+      "acceptanceCriteria": [
+        "Deep structural purge of underlying text stream and glyphs",
+        "Sanitize PDF metadata and document change history"
+      ]
+    },
+    {
+      "id": "compare-pdf",
+      "displayName": "Compare PDF",
+      "category": "security",
+      "description": "Side-by-side visual difference and structural text comparison of two document revisions.",
+      "inputFormats": [".pdf"],
+      "outputFormat": ".pdf",
+      "mobileFeasibility": "offline_feasible",
+      "onlineFeasibility": "feasible_backend",
+      "networkRequirement": "none_strictly_offline",
+      "status": "planned",
+      "candidateEngines": ["PDFium pixel diff", "diff-match-patch", "pdfplumber"],
+      "licensingAndSecurityNotes": "Dual file processing increases memory usage proportionally.",
+      "acceptanceCriteria": [
+        "Generate color-coded diff highlights (Green = Added, Red = Deleted)",
+        "Provide side-by-side synchronized view"
+      ]
+    },
+    {
+      "id": "ai-summarizer",
+      "displayName": "AI Summarizer",
+      "category": "intelligence",
+      "description": "Generate key summaries, action points, and executive takeaways from document text.",
+      "inputFormats": [".pdf"],
+      "outputFormat": ".json",
+      "mobileFeasibility": "feasible_with_bundle",
+      "onlineFeasibility": "feasible_backend",
+      "networkRequirement": "optional_ai_consent",
+      "status": "planned",
+      "candidateEngines": ["On-device Gemini Nano / LiteRT (mobile)", "Gemini API (server-side with explicit user consent)"],
+      "licensingAndSecurityNotes": "Requires explicit opt-in dialog before transmitting any document text off-device.",
+      "acceptanceCriteria": [
+        "Strict consent boundary check prior to invocation",
+        "Produce bulleted summaries and section breakdowns"
+      ]
+    },
+    {
+      "id": "translate-pdf",
+      "displayName": "Translate PDF",
+      "category": "intelligence",
+      "description": "Translate document text between languages while preserving original layout and styles.",
+      "inputFormats": [".pdf"],
+      "outputFormat": ".pdf",
+      "mobileFeasibility": "feasible_with_bundle",
+      "onlineFeasibility": "feasible_backend",
+      "networkRequirement": "optional_ai_consent",
+      "status": "planned",
+      "candidateEngines": ["ML Kit On-Device Translation (mobile)", "Cloud Translation API (server-side)"],
+      "licensingAndSecurityNotes": "Privacy warning must precede remote translation; on-device model preferred for offline use.",
+      "acceptanceCriteria": [
+        "Replace source text with target translation in corresponding coordinate boxes",
+        "Graceful fallback if target font lacks required glyphs"
+      ]
+    },
+    {
+      "id": "pdf-to-markdown",
+      "displayName": "PDF to Markdown",
+      "category": "intelligence",
+      "description": "Extract text, headings, lists, tables, and code snippets into clean CommonMark Markdown.",
+      "inputFormats": [".pdf"],
+      "outputFormat": ".md",
+      "mobileFeasibility": "offline_feasible",
+      "onlineFeasibility": "feasible_backend",
+      "networkRequirement": "none_strictly_offline",
+      "status": "under_evaluation",
+      "candidateEngines": ["pymupdf4llm / marker (Python)", "Dart pdf text extractor"],
+      "licensingAndSecurityNotes": "Marker and PyMuPDF licensing must be reviewed. Output must be clean UTF-8 text.",
+      "acceptanceCriteria": [
+        "Extract semantic header levels (# H1, ## H2)",
+        "Format detected tables in Markdown pipe syntax"
+      ]
+    }
+  ]
+}
