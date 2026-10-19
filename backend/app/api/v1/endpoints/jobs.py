@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from uuid import UUID, uuid4
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Header, HTTPException, status
 from app.core.logging import logger
 from app.engines.adapters.baseline_engine import BaselinePdfEngine
 from app.schemas.error import ErrorResponse
@@ -8,13 +8,14 @@ from app.schemas.job import (
     JobErrorDetail,
     JobRequest,
     JobResponse,
+    JobResultResponse,
     JobStatus,
 )
 
 router = APIRouter()
 baseline_engine = BaselinePdfEngine()
 
-# In-memory job registry for Phase 1 contract demonstration without durable DB requirements
+# In-memory job registry for demonstration and testing without external database
 _job_store: dict[UUID, JobResponse] = {}
 
 
@@ -27,30 +28,40 @@ _job_store: dict[UUID, JobResponse] = {}
         422: {"model": ErrorResponse},
     },
 )
-async def create_job(request: JobRequest) -> JobResponse:
-    """Submit a PDF processing job.
+async def create_job(
+    request: JobRequest,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+    x_correlation_id: str | None = Header(default=None, alias="X-Correlation-ID"),
+) -> JobResponse:
+    """Submit an asynchronous PDF processing job."""
+    correlation_id = x_correlation_id or request.correlationId
+    effective_idempotency_key = idempotency_key or request.idempotencyKey
 
-    In Phase 1, valid requests are recorded in pending status.
-    Real processing execution will be integrated upon engine selection in Phase 2.
-    """
-    logger.info("Received job submission for tool: %s with %d files", request.toolId, len(request.files))
+    logger.info(
+        "Received job submission for tool: %s with %d files (correlation: %s, idempotency: %s)",
+        request.toolId,
+        len(request.files),
+        correlation_id,
+        effective_idempotency_key,
+    )
 
     job_id = uuid4()
     job = JobResponse(
         jobId=job_id,
         toolId=request.toolId,
-        status=JobStatus.PENDING,
+        status=JobStatus.QUEUED,
         progressPercent=0,
         createdAt=datetime.now(timezone.utc),
     )
 
     # Check if tool is supported by active engine
     if not baseline_engine.supports_tool(request.toolId):
-        # We accept the job specification into pending state, but flag that the engine is under evaluation
         job.error = JobErrorDetail(
             code="ENGINE_UNDER_EVALUATION",
-            message=f"Tool '{request.toolId}' is valid but underlying processing engine is under Phase 1 evaluation.",
+            message=f"Tool '{request.toolId}' is valid but underlying processing engine is under Phase 2 evaluation.",
             details={"candidateEngines": ["pikepdf", "qpdf", "PDFium"]},
+            retryable=False,
+            correlationId=correlation_id,
         )
 
     _job_store[job_id] = job
@@ -62,7 +73,10 @@ async def create_job(request: JobRequest) -> JobResponse:
     response_model=JobResponse,
     responses={404: {"model": ErrorResponse}},
 )
-async def get_job(job_id: UUID) -> JobResponse:
+async def get_job(
+    job_id: UUID,
+    x_correlation_id: str | None = Header(default=None, alias="X-Correlation-ID"),
+) -> JobResponse:
     """Retrieve the current state of a processing job by ID."""
     if job_id not in _job_store:
         raise HTTPException(
@@ -72,13 +86,19 @@ async def get_job(job_id: UUID) -> JobResponse:
     return _job_store[job_id]
 
 
-@router.post(
-    "/jobs/{job_id}/cancel",
-    response_model=JobResponse,
-    responses={404: {"model": ErrorResponse}},
+@router.get(
+    "/jobs/{job_id}/result",
+    response_model=JobResultResponse,
+    responses={
+        404: {"model": ErrorResponse},
+        409: {"model": ErrorResponse},
+    },
 )
-async def cancel_job(job_id: UUID) -> JobResponse:
-    """Cancel an active or queued job and purge intermediate files."""
+async def get_job_result(
+    job_id: UUID,
+    x_correlation_id: str | None = Header(default=None, alias="X-Correlation-ID"),
+) -> JobResultResponse:
+    """Retrieve the output artifact retrieval info of a succeeded job."""
     if job_id not in _job_store:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -86,6 +106,56 @@ async def cancel_job(job_id: UUID) -> JobResponse:
         )
 
     job = _job_store[job_id]
+
+    if job.status not in (JobStatus.SUCCEEDED, JobStatus.COMPLETED):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Job '{job_id}' has not succeeded (current status: '{job.status}').",
+        )
+
+    if not job.result:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Job '{job_id}' is marked succeeded but output artifact is missing.",
+        )
+
+    return JobResultResponse(
+        jobId=job.jobId,
+        status=job.status,
+        result=job.result,
+    )
+
+
+@router.post(
+    "/jobs/{job_id}/cancel",
+    response_model=JobResponse,
+    responses={404: {"model": ErrorResponse}},
+)
+async def cancel_job(
+    job_id: UUID,
+    x_correlation_id: str | None = Header(default=None, alias="X-Correlation-ID"),
+) -> JobResponse:
+    """Cancel an ongoing job and return updated status."""
+    if job_id not in _job_store:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Job with ID '{job_id}' was not found.",
+        )
+
+    job = _job_store[job_id]
+
+    terminal_states = {
+        JobStatus.SUCCEEDED,
+        JobStatus.FAILED,
+        JobStatus.CANCELLED,
+        JobStatus.EXPIRED,
+        JobStatus.COMPLETED,
+    }
+
+    if job.status in terminal_states:
+        logger.info("Job %s is already in terminal state %s; cancel acknowledged without modification", job_id, job.status)
+        return job
+
     job.status = JobStatus.CANCELLED
     job.completedAt = datetime.now(timezone.utc)
     logger.info("Cancelled job ID: %s", job_id)

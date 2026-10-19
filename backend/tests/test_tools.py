@@ -1,5 +1,16 @@
 from fastapi.testclient import TestClient
 
+CANONICAL_CATEGORIES = {
+    "organize",
+    "optimize",
+    "convert-to-pdf",
+    "convert-from-pdf",
+    "edit",
+    "security",
+    "scan",
+    "ai",
+}
+
 
 def test_list_tools_returns_all_33_tools(client: TestClient) -> None:
     response = client.get("/api/v1/tools")
@@ -10,12 +21,32 @@ def test_list_tools_returns_all_33_tools(client: TestClient) -> None:
     assert len(data["tools"]) == 33
 
     # Check structure of tool summaries
-    first_tool = data["tools"][0]
-    assert "id" in first_tool
-    assert "displayName" in first_tool
-    assert "category" in first_tool
-    assert "status" in first_tool
+    for tool in data["tools"]:
+        assert "id" in tool
+        assert "name" in tool
+        assert "category" in tool
+        assert "route" in tool
+        assert "executionModes" in tool
+        assert "status" in tool
+        assert tool["category"] in CANONICAL_CATEGORIES
+        assert len(tool["executionModes"]) >= 1
+        # No tool should be advertised as available
+        assert tool["status"] != "available"
 
     # Verify unique IDs
     ids = [t["id"] for t in data["tools"]]
     assert len(ids) == len(set(ids)), "Tool IDs must be unique"
+    assert len(ids) == 33
+
+    # Verify routes are unique
+    routes = [t["route"] for t in data["tools"]]
+    assert len(routes) == len(set(routes)), "Tool routes must be unique"
+
+
+def test_list_tools_contains_all_8_categories(client: TestClient) -> None:
+    response = client.get("/api/v1/tools")
+    assert response.status_code == 200
+
+    data = response.json()
+    categories = {t["category"] for t in data["tools"]}
+    assert categories == CANONICAL_CATEGORIES

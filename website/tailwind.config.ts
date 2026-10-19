@@ -17,6 +17,18 @@ const config: Config = {
           700: "#b91c1c",
           900: "#7f1d1d",
         },
+        state: {
+          success: "#16a34a",
+          warning: "#d97706",
+          error: "#dc2626",
+          info: "#2563eb",
+        },
+      },
+      borderRadius: {
+        sm: "4px",
+        md: "8px",
+        lg: "12px",
+        xl: "16px",
       },
     },
   },

@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://startup-pdf.org/schemas/error-response.json",
+  "title": "ErrorResponse",
+  "description": "Standardized structured error contract for Startup-PDF API responses",
+  "type": "object",
+  "required": ["code", "message"],
+  "properties": {
+    "code": {
+      "type": "string",
+      "description": "Stable machine-readable error code"
+    },
+    "error": {
+      "type": ["string", "null"],
+      "description": "Legacy alias for code"
+    },
+    "message": {
+      "type": "string",
+      "description": "Safe, human-readable description of the error"
+    },
+    "details": {
+      "type": "object",
+      "description": "Optional structured field-level or contextual error details",
+      "additionalProperties": true
+    },
+    "correlationId": {
+      "type": ["string", "null"],
+      "description": "Unique request tracing correlation ID"
+    },
+    "retryable": {
+      "type": "boolean",
+      "description": "Indicates whether the client can safely retry the request"
+    }
+  },
+  "additionalProperties": false
+}

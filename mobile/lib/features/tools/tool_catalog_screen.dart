@@ -1,64 +1,64 @@
 import 'package:flutter/material.dart';
 import '../../data/local/tool_catalog_data.dart';
 import '../../domain/models/tool.dart';
+import '../../shared/components/category_pills.dart';
+import '../../shared/components/tool_card.dart';
 
-class ToolCatalogScreen extends StatelessWidget {
+class ToolCatalogScreen extends StatefulWidget {
   const ToolCatalogScreen({super.key});
 
-  static const List<PdfTool> tools = ToolCatalogData.allTools;
+  @override
+  State<ToolCatalogScreen> createState() => _ToolCatalogScreenState();
+}
+
+class _ToolCatalogScreenState extends State<ToolCatalogScreen> {
+  ToolCategory? _selectedCategory;
 
   @override
   Widget build(BuildContext context) {
+    final allTools = ToolCatalogData.allTools;
+    final filteredTools = _selectedCategory == null
+        ? allTools
+        : allTools.where((t) => t.category == _selectedCategory).toList();
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Tool Catalog (33 Planned)'),
       ),
-      body: ListView.separated(
-        padding: const EdgeInsets.all(16),
-        itemCount: tools.length,
-        separatorBuilder: (_, __) => const SizedBox(height: 12),
-        itemBuilder: (context, index) {
-          final tool = tools[index];
-          return Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        tool.displayName,
-                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+      body: Column(
+        children: [
+          const SizedBox(height: 8),
+          CategoryPills(
+            selectedCategory: _selectedCategory,
+            onCategorySelected: (cat) {
+              setState(() {
+                _selectedCategory = cat;
+              });
+            },
+          ),
+          const SizedBox(height: 8),
+          Expanded(
+            child: ListView.separated(
+              padding: const EdgeInsets.all(16),
+              itemCount: filteredTools.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 12),
+              itemBuilder: (context, index) {
+                final tool = filteredTools[index];
+                return ToolCard(
+                  tool: tool,
+                  onTap: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('${tool.displayName} is in development (${tool.status.name}).'),
+                        duration: const Duration(seconds: 2),
                       ),
-                      Chip(
-                        label: Text(
-                          tool.status.name,
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                        backgroundColor: Colors.amber.shade100,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(tool.description),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      const Icon(Icons.offline_pin_outlined, size: 16, color: Colors.green),
-                      const SizedBox(width: 4),
-                      Text(
-                        'Mobile Feasibility: ${tool.mobileFeasibility.name}',
-                        style: const TextStyle(fontSize: 12, color: Colors.black54),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+                    );
+                  },
+                );
+              },
             ),
-          );
-        },
+          ),
+        ],
       ),
     );
   }

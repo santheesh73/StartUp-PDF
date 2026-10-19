@@ -9,7 +9,6 @@ class HealthResponse(BaseModel):
         default_factory=lambda: datetime.now(timezone.utc),
         description="Current server UTC timestamp",
     )
-    environment: str = Field(..., description="Active runtime environment")
     engines: dict[str, str] = Field(
         default_factory=dict,
         description="Operational state of configured processing engines",

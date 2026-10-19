@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://startup-pdf.org/schemas/job-response.json",
   "title": "JobResponse",
-  "description": "Standard response representation for a PDF processing job",
+  "description": "Standard response representation for a PDF processing job across all lifecycles",
   "type": "object",
   "required": ["jobId", "toolId", "status", "createdAt"],
   "properties": {
@@ -15,7 +15,16 @@
     },
     "status": {
       "type": "string",
-      "enum": ["pending", "processing", "completed", "failed", "cancelled"]
+      "enum": [
+        "queued",
+        "processing",
+        "succeeded",
+        "failed",
+        "cancelled",
+        "expired",
+        "pending",
+        "completed"
+      ]
     },
     "progressPercent": {
       "type": "integer",
@@ -32,22 +41,30 @@
     },
     "result": {
       "type": ["object", "null"],
+      "required": ["outputFileId", "filename", "sizeBytes", "downloadUrl"],
       "properties": {
-        "outputFileId": { "type": "string" },
+        "outputFileId": { "type": "string", "format": "uuid" },
         "filename": { "type": "string" },
-        "sizeBytes": { "type": "integer" },
+        "sizeBytes": { "type": "integer", "minimum": 0 },
         "downloadUrl": { "type": "string" },
         "mimeType": { "type": "string" },
+        "expiresAt": { "type": ["string", "null"], "format": "date-time" },
         "metadata": { "type": "object" }
-      }
+      },
+      "additionalProperties": false
     },
     "error": {
       "type": ["object", "null"],
+      "required": ["code", "message"],
       "properties": {
         "code": { "type": "string" },
         "message": { "type": "string" },
-        "details": { "type": "object" }
-      }
+        "details": { "type": "object" },
+        "retryable": { "type": "boolean" },
+        "correlationId": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
     }
-  }
+  },
+  "additionalProperties": false
 }

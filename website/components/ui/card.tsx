@@ -46,3 +46,23 @@ export function CardDescription({
     />
   );
 }
+
+export function CardContent({
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) {
+  return <div className={cn("pt-0", className)} {...props} />;
+}
+
+export function CardFooter({
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div
+      className={cn("flex items-center pt-4 border-t border-zinc-100 dark:border-zinc-800", className)}
+      {...props}
+    />
+  );
+}
+

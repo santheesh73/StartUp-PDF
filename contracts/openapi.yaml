@@ -10,11 +10,12 @@ info:
 servers:
   - url: /api/v1
     description: Base URL for version 1 endpoints
+
 paths:
   /health:
     get:
-      summary: Health check
-      description: Returns the real-time operational status of the service and connected processing engines.
+      summary: Service health check
+      description: Returns real-time operational status of the service and connected PDF processing engines.
       operationId: getHealth
       responses:
         '200':
@@ -23,11 +24,17 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HealthResponse'
+        '503':
+          description: Service or essential engine is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 
   /tools:
     get:
       summary: List supported PDF tools
-      description: Returns the catalog of tools available for server-side execution.
+      description: Returns the publicly safe catalog information needed by the website and API client.
       operationId: listTools
       responses:
         '200':
@@ -40,8 +47,24 @@ paths:
   /jobs:
     post:
       summary: Submit a PDF processing job
-      description: Creates an asynchronous processing job for a selected tool and uploaded files.
+      description: >
+        Creates an asynchronous processing job for a selected tool and uploaded files.
+        Clients submit previously uploaded file references (UUID tokens). Arbitrary local
+        filesystem paths are rejected.
       operationId: createJob
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+          description: Unique client token to prevent duplicate job creation upon network retries
+        - name: X-Correlation-ID
+          in: header
+          required: false
+          schema:
+            type: string
+          description: Request correlation ID for end-to-end distributed tracing
       requestBody:
         required: true
         content:
@@ -56,13 +79,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/JobResponse'
         '400':
-          description: Invalid request parameters or unsupported tool
+          description: Invalid request parameters, unsupported options, or unknown tool
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Input payload or document exceeds maximum allowed size limits
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '422':
-          description: Validation error
+          description: Schema validation failure
           content:
             application/json:
               schema:
@@ -70,8 +99,10 @@ paths:
 
   /jobs/{job_id}:
     get:
-      summary: Get job status and results
-      description: Retrieves the current status, progress percentage, or final download artifacts of a job.
+      summary: Get job status
+      description: >
+        Retrieves the current lifecycle state, progress percentage, completion timestamp,
+        or error detail of a processing job. Valid states: queued, processing, succeeded, failed, cancelled, expired.
       operationId: getJob
       parameters:
         - name: job_id
@@ -80,6 +111,11 @@ paths:
           schema:
             type: string
             format: uuid
+        - name: X-Correlation-ID
+          in: header
+          required: false
+          schema:
+            type: string
       responses:
         '200':
           description: Job status representation
@@ -88,7 +124,47 @@ paths:
               schema:
                 $ref: '#/components/schemas/JobResponse'
         '404':
-          description: Job ID not found
+          description: Job ID not found or expired
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /jobs/{job_id}/result:
+    get:
+      summary: Retrieve job output artifact
+      description: >
+        Exposes the processed document through an authorized, time-limited retrieval mechanism.
+        Returns artifact metadata and a signed, time-limited direct download URL, or directly
+        streams the document. Permanent public URLs to user documents are never exposed.
+      operationId: getJobResult
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: X-Correlation-ID
+          in: header
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Job succeeded and result is available for retrieval
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobResultResponse'
+        '404':
+          description: Job not found or output expired
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Job has not completed or has reached a failed/cancelled terminal state
           content:
             application/json:
               schema:
@@ -97,7 +173,9 @@ paths:
   /jobs/{job_id}/cancel:
     post:
       summary: Cancel an ongoing job
-      description: Cancels an active or queued job and triggers immediate cleanup of intermediate files.
+      description: >
+        Requests cancellation of an active or queued job. If the job is already in a terminal state
+        (succeeded, failed, cancelled, expired), cancellation returns the current state with an informational code.
       operationId: cancelJob
       parameters:
         - name: job_id
@@ -106,9 +184,14 @@ paths:
           schema:
             type: string
             format: uuid
+        - name: X-Correlation-ID
+          in: header
+          required: false
+          schema:
+            type: string
       responses:
         '200':
-          description: Job cancellation acknowledged
+          description: Job cancellation acknowledged or current terminal state returned
           content:
             application/json:
               schema:
@@ -132,6 +215,7 @@ components:
       properties:
         status:
           type: string
+          enum: [healthy, degraded, unhealthy]
           example: "healthy"
         version:
           type: string
@@ -139,12 +223,59 @@ components:
         timestamp:
           type: string
           format: date-time
+          example: "2026-10-18T12:00:00Z"
         engines:
           type: object
-          description: Real status of configured processing engines
+          description: Operational status of configured PDF processing engines
           additionalProperties:
             type: string
-            example: "available"
+          example:
+            baseline: "available"
+            pikepdf: "under_evaluation"
+            libreoffice: "planned"
+
+    ToolSummary:
+      type: object
+      required:
+        - id
+        - name
+        - category
+        - route
+        - executionModes
+        - status
+      properties:
+        id:
+          type: string
+          example: "merge-pdf"
+        name:
+          type: string
+          example: "Merge PDF"
+        displayName:
+          type: string
+          example: "Merge PDF"
+        category:
+          type: string
+          enum: [organize, optimize, convert-to-pdf, convert-from-pdf, edit, security, scan, ai]
+          example: "organize"
+        icon:
+          type: string
+          example: "merge"
+        route:
+          type: string
+          example: "/tools/merge-pdf"
+        executionModes:
+          type: array
+          items:
+            type: string
+            enum: [local, browser, server, hybrid]
+          example: ["local", "browser", "server"]
+        requiresNetwork:
+          type: boolean
+          example: false
+        status:
+          type: string
+          enum: [planned, in_development, available, temporarily_unavailable]
+          example: "in_development"
 
     ToolListResponse:
       type: object
@@ -158,25 +289,7 @@ components:
         tools:
           type: array
           items:
-            type: object
-            required:
-              - id
-              - displayName
-              - category
-              - status
-            properties:
-              id:
-                type: string
-                example: "merge-pdf"
-              displayName:
-                type: string
-                example: "Merge PDF"
-              category:
-                type: string
-                example: "organize"
-              status:
-                type: string
-                example: "under_evaluation"
+            $ref: '#/components/schemas/ToolSummary'
 
     JobFileDescriptor:
       type: object
@@ -187,11 +300,13 @@ components:
         fileId:
           type: string
           format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
         filename:
           type: string
           example: "contract.pdf"
         sizeBytes:
           type: integer
+          minimum: 0
           example: 1048576
         contentType:
           type: string
@@ -205,16 +320,25 @@ components:
       properties:
         toolId:
           type: string
+          pattern: "^[a-z0-9-]+$"
           example: "merge-pdf"
         parameters:
           type: object
           description: Tool-specific configuration parameters
           additionalProperties: true
+          example:
+            preserveBookmarks: true
         files:
           type: array
           minItems: 1
           items:
             $ref: '#/components/schemas/JobFileDescriptor'
+        idempotencyKey:
+          type: string
+          example: "idem-9a8b7c6d-1234"
+        correlationId:
+          type: string
+          example: "req-f5e4d3c2-5678"
 
     JobResult:
       type: object
@@ -227,23 +351,46 @@ components:
         outputFileId:
           type: string
           format: uuid
+          example: "323e4567-e89b-12d3-a456-426614174002"
         filename:
           type: string
           example: "merged_document.pdf"
         sizeBytes:
           type: integer
+          minimum: 0
           example: 2097152
         downloadUrl:
           type: string
-          example: "/api/v1/files/download/merged_document.pdf"
+          example: "/api/v1/jobs/123e4567-e89b-12d3-a456-426614174000/result"
         mimeType:
           type: string
           example: "application/pdf"
+        expiresAt:
+          type: string
+          format: date-time
+          example: "2026-10-18T13:00:00Z"
         metadata:
           type: object
           additionalProperties: true
 
-    JobError:
+    JobResultResponse:
+      type: object
+      required:
+        - jobId
+        - status
+        - result
+      properties:
+        jobId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [succeeded]
+          example: "succeeded"
+        result:
+          $ref: '#/components/schemas/JobResult'
+
+    JobErrorDetail:
       type: object
       required:
         - code
@@ -258,6 +405,12 @@ components:
         details:
           type: object
           additionalProperties: true
+        retryable:
+          type: boolean
+          example: false
+        correlationId:
+          type: string
+          example: "req-f5e4d3c2-5678"
 
     JobResponse:
       type: object
@@ -270,13 +423,14 @@ components:
         jobId:
           type: string
           format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
         toolId:
           type: string
           example: "merge-pdf"
         status:
           type: string
-          enum: [pending, processing, completed, failed, cancelled]
-          example: "pending"
+          enum: [queued, processing, succeeded, failed, cancelled, expired, pending, completed]
+          example: "queued"
         progressPercent:
           type: integer
           minimum: 0
@@ -285,6 +439,7 @@ components:
         createdAt:
           type: string
           format: date-time
+          example: "2026-10-18T12:00:00Z"
         completedAt:
           type: string
           format: date-time
@@ -292,20 +447,35 @@ components:
         result:
           $ref: '#/components/schemas/JobResult'
         error:
-          $ref: '#/components/schemas/JobError'
+          $ref: '#/components/schemas/JobErrorDetail'
 
     ErrorResponse:
       type: object
       required:
-        - error
+        - code
         - message
       properties:
+        code:
+          type: string
+          description: Machine-readable error code
+          example: "BAD_REQUEST"
         error:
           type: string
+          description: Legacy alias for code
           example: "BAD_REQUEST"
         message:
           type: string
-          example: "The requested tool is not yet available for processing."
+          description: Safe human-readable explanation
+          example: "The requested tool is currently under evaluation."
         details:
           type: object
+          description: Structured field-level error details
           additionalProperties: true
+        correlationId:
+          type: string
+          description: Correlation ID for tracking
+          example: "req-f5e4d3c2-5678"
+        retryable:
+          type: boolean
+          description: Whether the operation can be safely retried
+          example: false

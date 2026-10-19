@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://startup-pdf.org/schemas/health-response.json",
+  "title": "HealthResponse",
+  "description": "Standard service health response schema",
+  "type": "object",
+  "required": ["status", "version", "timestamp", "engines"],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": ["healthy", "degraded", "unhealthy"]
+    },
+    "version": {
+      "type": "string"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "engines": {
+      "type": "object",
+      "description": "Operational status of connected PDF processing engines",
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": false
+}

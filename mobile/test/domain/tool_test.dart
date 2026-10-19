@@ -3,7 +3,7 @@ import 'package:startup_pdf_mobile/data/local/tool_catalog_data.dart';
 import 'package:startup_pdf_mobile/domain/models/tool.dart';
 
 void main() {
-  group('PdfTool Domain Model Tests', () {
+  group('PdfTool Domain Model & Canonical Catalog Tests', () {
     test('PdfTool isReadyForUse logic behaves as intended', () {
       const plannedTool = PdfTool(
         id: 'merge-pdf',
@@ -20,7 +20,7 @@ void main() {
       expect(plannedTool.isReadyForUse, isFalse);
       expect(plannedTool.isOfflineSupported, isTrue);
 
-      const verifiedTool = PdfTool(
+      const availableTool = PdfTool(
         id: 'merge-pdf',
         displayName: 'Merge PDF',
         category: ToolCategory.organize,
@@ -28,11 +28,11 @@ void main() {
         inputFormats: ['.pdf'],
         outputFormat: '.pdf',
         mobileFeasibility: MobileFeasibility.offlineFeasible,
-        status: ToolStatus.verified,
+        status: ToolStatus.available,
         candidateEngines: ['PDFium'],
       );
 
-      expect(verifiedTool.isReadyForUse, isTrue);
+      expect(availableTool.isReadyForUse, isTrue);
     });
 
     test('ToolCatalogData contains exactly 33 unique tools', () {
@@ -42,13 +42,49 @@ void main() {
       final ids = tools.map((t) => t.id).toSet();
       expect(ids.length, equals(33), reason: 'Tool IDs must all be unique');
 
-      // Verify no tool is prematurely marked as verified or implemented in Phase 1
+      // Verify no tool is falsely marked as available before Phase 3+
       for (final tool in tools) {
         expect(
-          tool.status == ToolStatus.planned || tool.status == ToolStatus.underEvaluation,
+          tool.status == ToolStatus.planned ||
+              tool.status == ToolStatus.inDevelopment ||
+              tool.status == ToolStatus.underEvaluation,
           isTrue,
-          reason: 'Tool ${tool.id} should be planned or underEvaluation in Phase 1',
+          reason: 'Tool ${tool.id} should not be marked available prior to implementation',
         );
+      }
+    });
+
+    test('ToolCatalogData covers all 8 canonical product categories', () {
+      final tools = ToolCatalogData.allTools;
+      final categories = tools.map((t) => t.category).toSet();
+
+      expect(categories.contains(ToolCategory.organize), isTrue);
+      expect(categories.contains(ToolCategory.optimize), isTrue);
+      expect(categories.contains(ToolCategory.convertToPdf), isTrue);
+      expect(categories.contains(ToolCategory.convertFromPdf), isTrue);
+      expect(categories.contains(ToolCategory.edit), isTrue);
+      expect(categories.contains(ToolCategory.security), isTrue);
+      expect(categories.contains(ToolCategory.scan), isTrue);
+      expect(categories.contains(ToolCategory.ai), isTrue);
+
+      // Verify tool distribution matches product specifications
+      expect(tools.where((t) => t.category == ToolCategory.organize).length, equals(5));
+      expect(tools.where((t) => t.category == ToolCategory.optimize).length, equals(2));
+      expect(tools.where((t) => t.category == ToolCategory.convertToPdf).length, equals(5));
+      expect(tools.where((t) => t.category == ToolCategory.convertFromPdf).length, equals(5));
+      expect(tools.where((t) => t.category == ToolCategory.edit).length, equals(6));
+      expect(tools.where((t) => t.category == ToolCategory.security).length, equals(6));
+      expect(tools.where((t) => t.category == ToolCategory.scan).length, equals(2));
+      expect(tools.where((t) => t.category == ToolCategory.ai).length, equals(2));
+    });
+
+    test('Tool routes are unique and formatted correctly', () {
+      final tools = ToolCatalogData.allTools;
+      final routes = tools.map((t) => t.route).toSet();
+      expect(routes.length, equals(33));
+
+      for (final tool in tools) {
+        expect(tool.route.startsWith('/tools/'), isTrue);
       }
     });
   });

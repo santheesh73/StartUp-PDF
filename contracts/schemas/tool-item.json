@@ -6,25 +6,36 @@
   "type": "object",
   "required": [
     "id",
-    "displayName",
-    "category",
+    "name",
     "description",
-    "inputFormats",
-    "outputFormat",
-    "mobileFeasibility",
-    "onlineFeasibility",
-    "networkRequirement",
-    "status",
-    "candidateEngines",
-    "licensingAndSecurityNotes",
-    "acceptanceCriteria"
+    "category",
+    "icon",
+    "route",
+    "inputTypes",
+    "outputTypes",
+    "executionModes",
+    "requiresNetwork",
+    "supportsBatch",
+    "preservesOriginal",
+    "requiresPassword",
+    "requiresUserConfirmation",
+    "capabilities",
+    "availability",
+    "limitations",
+    "status"
   ],
   "properties": {
     "id": {
       "type": "string",
       "pattern": "^[a-z0-9-]+$"
     },
+    "name": {
+      "type": "string"
+    },
     "displayName": {
+      "type": "string"
+    },
+    "description": {
       "type": "string"
     },
     "category": {
@@ -32,45 +43,69 @@
       "enum": [
         "organize",
         "optimize",
-        "convert_to_pdf",
-        "convert_from_pdf",
+        "convert-to-pdf",
+        "convert-from-pdf",
         "edit",
         "security",
-        "intelligence"
+        "scan",
+        "ai"
       ]
     },
-    "description": {
+    "icon": {
       "type": "string"
     },
-    "inputFormats": {
+    "route": {
+      "type": "string",
+      "pattern": "^/[a-z0-9/-]+$"
+    },
+    "inputTypes": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1
+    },
+    "outputTypes": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1
+    },
+    "executionModes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["local", "browser", "server", "hybrid"]
+      },
+      "minItems": 1
+    },
+    "requiresNetwork": {
+      "type": "boolean"
+    },
+    "supportsBatch": {
+      "type": "boolean"
+    },
+    "preservesOriginal": {
+      "type": "boolean"
+    },
+    "requiresPassword": {
+      "type": "boolean"
+    },
+    "requiresUserConfirmation": {
+      "type": "boolean"
+    },
+    "capabilities": {
       "type": "array",
       "items": { "type": "string" }
     },
-    "outputFormat": {
-      "type": "string"
-    },
-    "mobileFeasibility": {
+    "availability": {
       "type": "string",
-      "enum": ["offline_feasible", "feasible_with_bundle", "cloud_only", "under_investigation"]
+      "enum": ["planned", "in_development", "available", "temporarily_unavailable"]
     },
-    "onlineFeasibility": {
-      "type": "string",
-      "enum": ["feasible_backend", "feasible_client_wasm", "deferred"]
-    },
-    "networkRequirement": {
-      "type": "string",
-      "enum": ["none_strictly_offline", "network_required", "optional_ai_consent"]
+    "limitations": {
+      "type": "array",
+      "items": { "type": "string" }
     },
     "status": {
       "type": "string",
-      "enum": [
-        "planned",
-        "under_evaluation",
-        "implemented",
-        "verified",
-        "blocked",
-        "deferred"
-      ]
+      "enum": ["planned", "in_development", "available", "temporarily_unavailable"]
     },
     "candidateEngines": {
       "type": "array",
@@ -83,5 +118,6 @@
       "type": "array",
       "items": { "type": "string" }
     }
-  }
+  },
+  "additionalProperties": false
 }

@@ -8,16 +8,17 @@
   "properties": {
     "toolId": {
       "type": "string",
-      "description": "Unique identifier of the tool to execute"
+      "pattern": "^[a-z0-9-]+$",
+      "description": "Canonical identifier of the tool to execute"
     },
     "parameters": {
       "type": "object",
-      "description": "Arbitrary key-value processing parameters specific to the tool",
+      "description": "Validated tool-specific processing options",
       "additionalProperties": true
     },
     "files": {
       "type": "array",
-      "description": "List of input file descriptors or references",
+      "description": "List of input file references (UUID tokens, not arbitrary local filesystem paths)",
       "minItems": 1,
       "items": {
         "type": "object",
@@ -28,7 +29,8 @@
             "format": "uuid"
           },
           "filename": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "sizeBytes": {
             "type": "integer",
@@ -37,8 +39,18 @@
           "contentType": {
             "type": "string"
           }
-        }
+        },
+        "additionalProperties": false
       }
+    },
+    "idempotencyKey": {
+      "type": "string",
+      "description": "Optional idempotency key to prevent duplicate processing on retries"
+    },
+    "correlationId": {
+      "type": "string",
+      "description": "Optional client request correlation ID for end-to-end tracing"
     }
-  }
+  },
+  "additionalProperties": false
 }

@@ -15,7 +15,6 @@ async def get_health() -> HealthResponse:
     return HealthResponse(
         status="healthy",
         version=settings.VERSION,
-        environment=settings.ENVIRONMENT,
         engines={
             "pdf_core": engine_status,
             "ocr": "not_configured",

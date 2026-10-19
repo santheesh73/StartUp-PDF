@@ -3,403 +3,397 @@
 **Document ID:** PROD-INV-001  
 **Project:** Startup-PDF  
 **Catalog Version:** 1.0.0  
-**Phase:** 1 of 14
+**Phase:** 2 of 14 — Shared Product Contracts, Tool Catalog, Design System & API Boundaries  
+**Last Updated:** 2026-10-18  
 
 ---
 
-## 1. Overview & Catalog Integrity
+## 1. Overview & Canonical Integrity
 
-This document forms the single source of truth for the complete suite of 33 PDF productivity tools planned for Startup-PDF. All 33 tools are represented identically in `contracts/tool-catalog.json`.
+This inventory is the product specification for all 33 tools supported by Startup-PDF across the Flutter mobile application, Next.js web application, and FastAPI processing service. It matches the machine-readable catalog at `contracts/tool-catalog.json` exactly.
 
-In accordance with our core engineering principles, **no tool is marked as `implemented` or `verified` in Phase 1.** Every tool is honestly cataloged as either `under_evaluation` (15 tools prioritized for early technical spikes) or `planned` (18 tools scheduled for subsequent implementation phases).
-
----
-
-## 2. Category 1: Organize PDF (6 Tools)
-
-### 1. Merge PDF (`merge-pdf`)
-- **Category:** Organize PDF
-- **Description:** Combine multiple PDF documents into a single cohesive document with custom page sequencing.
-- **Inputs:** Multiple `.pdf` files.
-- **Output:** Single merged `.pdf` document.
-- **Mobile Feasibility:** `Offline-Feasible` (via PDFium FFI or Dart PDF).
-- **Online Feasibility:** `Feasible Backend` (via `pikepdf`).
-- **Network Rule:** `Strictly Offline` on mobile.
-- **Status:** `under_evaluation`
-- **Acceptance Criteria:** Preserves bookmark trees and outlines; updates XRef table; zeroes out intermediate memory buffers.
-
-### 2. Split PDF (`split-pdf`)
-- **Category:** Organize PDF
-- **Description:** Divide a single PDF document into separate files by page ranges, odd/even pages, or into individual single-page documents.
-- **Inputs:** Single `.pdf` file + page range configuration.
-- **Output:** Individual `.pdf` files packaged into a `.zip` archive.
-- **Mobile Feasibility:** `Offline-Feasible`.
-- **Online Feasibility:** `Feasible Backend`.
-- **Network Rule:** `Strictly Offline` on mobile.
-- **Status:** `under_evaluation`
-- **Acceptance Criteria:** Validates page boundaries; protects against ZipSlip vulnerability during extraction.
-
-### 3. Remove Pages (`remove-pages`)
-- **Category:** Organize PDF
-- **Description:** Delete specific unwanted or blank pages from an existing PDF file.
-- **Inputs:** Single `.pdf` file + list of page indices to delete.
-- **Output:** Single sanitized `.pdf` file.
-- **Mobile Feasibility:** `Offline-Feasible`.
-- **Online Feasibility:** `Feasible Backend`.
-- **Network Rule:** `Strictly Offline` on mobile.
-- **Status:** `under_evaluation`
-- **Acceptance Criteria:** Refuses deletion if all pages are selected; cleanly unlinks orphan page objects.
-
-### 4. Extract Pages (`extract-pages`)
-- **Category:** Organize PDF
-- **Description:** Pull out selected pages into a standalone, independent PDF document.
-- **Inputs:** Single `.pdf` file + page numbers.
-- **Output:** Single new `.pdf` file containing only the extracted pages.
-- **Mobile Feasibility:** `Offline-Feasible`.
-- **Online Feasibility:** `Feasible Backend`.
-- **Network Rule:** `Strictly Offline` on mobile.
-- **Status:** `under_evaluation`
-- **Acceptance Criteria:** Decouples shared font resources to prevent oversized output files.
-
-### 5. Organize/Reorder Pages (`organize-pages`)
-- **Category:** Organize PDF
-- **Description:** Visual interactive interface to rearrange, duplicate, delete, and rotate pages in real time.
-- **Inputs:** Single `.pdf` file.
-- **Output:** Re-sequenced `.pdf` file.
-- **Mobile Feasibility:** `Offline-Feasible`.
-- **Online Feasibility:** `Feasible Backend`.
-- **Network Rule:** `Strictly Offline` on mobile.
-- **Status:** `planned`
-- **Acceptance Criteria:** Generates low-resolution thumbnails with memory caching; commits modifications into a new file.
-
-### 6. Scan to PDF (`scan-to-pdf`)
-- **Category:** Organize PDF
-- **Description:** Capture paper documents via device camera, detect edges, correct perspective, and compile to PDF.
-- **Inputs:** Camera frame captures or image files (`.jpg`, `.png`, `.heic`).
-- **Output:** Clean multi-page `.pdf` file.
-- **Mobile Feasibility:** `Feasible with Bundle` (Google ML Kit Document Scanner).
-- **Online Feasibility:** `Feasible Backend`.
-- **Network Rule:** `Strictly Offline` on mobile.
-- **Status:** `planned`
-- **Acceptance Criteria:** Auto-crop quadrilateral perspective; apply binarization/clean filters; purge raw photos from disk.
+### Integrity Rules
+1. **Exactly 33 Tools:** Every tool has a unique kebab-case identifier (`id`), consistent display name (`name`), assigned category, valid route, and defined execution modes (`local`, `browser`, `server`, `hybrid`).
+2. **Honest Statuses:** No tool is marked `available` or `implemented` before real engine adapters and end-to-end tests are in place. Tools are categorized as `in_development` (for prioritized engine spikes) or `planned`.
+3. **Offline-First Contract:** Tools supporting `local` execution do not transmit document bytes to the backend when invoked within the mobile application.
+4. **Preserve Originals:** Every tool defaults to non-destructive processing (`preservesOriginal: true`), creating an independent output artifact.
 
 ---
 
-## 3. Category 2: Optimize PDF (3 Tools)
+## 2. Category Summary (8 Product Categories)
 
-### 7. Compress PDF (`compress-pdf`)
-- **Category:** Optimize PDF
-- **Description:** Shrink file size through image downsampling, DCT/Flate recompression, and font deduplication.
-- **Inputs:** Single `.pdf` file + compression level profile (Low, Medium, High).
-- **Output:** Reduced `.pdf` file.
-- **Mobile Feasibility:** `Offline-Feasible`.
-- **Online Feasibility:** `Feasible Backend` (`pikepdf` / QPDF).
-- **Network Rule:** `Strictly Offline` on mobile.
-- **Status:** `under_evaluation`
-- **Acceptance Criteria:** Preserves text vectors; delivers measurable size reduction without visible artifacting at medium preset.
-
-### 8. Repair PDF (`repair-pdf`)
-- **Category:** Optimize PDF
-- **Description:** Analyze and recover readable objects from corrupted, truncated, or broken PDF documents.
-- **Inputs:** Damaged `.pdf` file.
-- **Output:** Repaired `.pdf` file.
-- **Mobile Feasibility:** `Offline-Feasible`.
-- **Online Feasibility:** `Feasible Backend`.
-- **Network Rule:** `Strictly Offline` on mobile.
-- **Status:** `planned`
-- **Acceptance Criteria:** Reconstructs invalid XRef streams; reports unrecoverable data cleanly without unhandled crashes.
-
-### 9. OCR PDF (`ocr-pdf`)
-- **Category:** Optimize PDF
-- **Description:** Recognize optical text in scanned images and synthesize an invisible, selectable text layer.
-- **Inputs:** Scanned `.pdf` file.
-- **Output:** Searchable `.pdf` with underlying text coordinates.
-- **Mobile Feasibility:** `Feasible with Bundle` (ML Kit Text Recognition on-device).
-- **Online Feasibility:** `Feasible Backend` (Tesseract 5 + `ocrmypdf`).
-- **Network Rule:** `Strictly Offline` on mobile.
-- **Status:** `under_evaluation`
-- **Acceptance Criteria:** Matches bounding boxes with underlying raster characters; supports multi-lingual dictionaries.
+| Category | Display Name | Tool Count | Tools |
+|:---|:---|:---:|:---|
+| `organize` | Organize PDF | 5 | Merge PDF, Split PDF, Remove Pages, Extract Pages, Organize/Reorder Pages |
+| `optimize` | Optimize PDF | 2 | Compress PDF, Repair PDF |
+| `convert-to-pdf` | Convert to PDF | 5 | JPG to PDF, Word to PDF, PowerPoint to PDF, Excel to PDF, HTML to PDF |
+| `convert-from-pdf` | Convert from PDF | 5 | PDF to JPG, PDF to Word, PDF to PowerPoint, PDF to Excel, PDF to Markdown |
+| `edit` | Edit PDF | 6 | Rotate PDF, Page Numbers, Watermark, Crop PDF, Edit PDF, PDF Forms |
+| `security` | Security and document integrity | 6 | Unlock PDF, Protect PDF, Sign PDF, Redact PDF, Compare PDF, Convert PDF to PDF/A |
+| `scan` | Scan and recognition | 2 | Scan to PDF, OCR PDF |
+| `ai` | AI and language | 2 | AI Summarizer, Translate PDF |
+| **Total** | | **33** | |
 
 ---
 
-## 4. Category 3: Convert to PDF (5 Tools)
+## 3. Comprehensive Tool Matrix
 
-### 10. JPG to PDF (`jpg-to-pdf`)
-- **Category:** Convert to PDF
-- **Description:** Convert JPEG, PNG, WEBP, and BMP images into standardized PDF files.
-- **Inputs:** Single or batch image files.
-- **Output:** Multi-page `.pdf` file.
-- **Mobile Feasibility:** `Offline-Feasible` (Dart `pdf` / image packages).
-- **Online Feasibility:** `Feasible Backend` (Pillow + `pikepdf`).
-- **Network Rule:** `Strictly Offline` on mobile.
-- **Status:** `under_evaluation`
-- **Acceptance Criteria:** Respects EXIF orientation tags; allows custom page sizing and margins.
+### 3.1 Organize PDF (5 Tools)
 
-### 11. Word to PDF (`word-to-pdf`)
-- **Category:** Convert to PDF
-- **Description:** Convert Microsoft Word (`.docx`, `.doc`) documents into standardized PDF.
-- **Inputs:** `.docx`, `.doc`.
-- **Output:** High-fidelity `.pdf`.
-- **Mobile Feasibility:** `Cloud-Only`.
-- **Online Feasibility:** `Feasible Backend` (LibreOffice headless in Docker).
-- **Network Rule:** `Network Required`.
+#### 1. Merge PDF (`merge-pdf`)
+- **Route:** `/tools/merge-pdf`
+- **Execution Modes:** `local`, `browser`, `server`
+- **Inputs:** `application/pdf`, `.pdf` (Multi-file batch)
+- **Outputs:** `application/pdf`, `.pdf`
+- **Network Required:** No
+- **Status:** `in_development`
+- **Capabilities:** Multi-file input, page ordering, bookmark preservation
+- **Limitations:** Encrypted inputs must be unlocked prior to merging.
+
+#### 2. Split PDF (`split-pdf`)
+- **Route:** `/tools/split-pdf`
+- **Execution Modes:** `local`, `browser`, `server`
+- **Inputs:** `application/pdf`, `.pdf`
+- **Outputs:** `application/zip`, `.zip`, `application/pdf`, `.pdf`
+- **Network Required:** No
+- **Status:** `in_development`
+- **Capabilities:** Range splitting, single-page burst, even-odd split
+- **Limitations:** ZIP archive output must prevent directory traversal (ZipSlip).
+
+#### 3. Remove Pages (`remove-pages`)
+- **Route:** `/tools/remove-pages`
+- **Execution Modes:** `local`, `browser`, `server`
+- **Inputs:** `application/pdf`, `.pdf`
+- **Outputs:** `application/pdf`, `.pdf`
+- **Network Required:** No
+- **Status:** `in_development`
+- **Capabilities:** Page deletion, blank-page detection
+- **Limitations:** Cannot delete all pages; at least one page must remain.
+
+#### 4. Extract Pages (`extract-pages`)
+- **Route:** `/tools/extract-pages`
+- **Execution Modes:** `local`, `browser`, `server`
+- **Inputs:** `application/pdf`, `.pdf`
+- **Outputs:** `application/pdf`, `.pdf`
+- **Network Required:** No
+- **Status:** `in_development`
+- **Capabilities:** Page extraction, custom ranges, non-contiguous selection
+- **Limitations:** Selected indices must exist within document bounds.
+
+#### 5. Organize/Reorder Pages (`organize-pages`)
+- **Route:** `/tools/organize-pages`
+- **Execution Modes:** `local`, `browser`, `server`
+- **Inputs:** `application/pdf`, `.pdf`
+- **Outputs:** `application/pdf`, `.pdf`
+- **Network Required:** No
 - **Status:** `planned`
-- **Acceptance Criteria:** Refuses execution of VBA macros; accurately renders complex tables and typographic styles.
-
-### 12. PowerPoint to PDF (`powerpoint-to-pdf`)
-- **Category:** Convert to PDF
-- **Description:** Convert Microsoft PowerPoint presentations (`.pptx`, `.ppt`) into PDF slides.
-- **Inputs:** `.pptx`, `.ppt`.
-- **Output:** Landscape `.pdf` document.
-- **Mobile Feasibility:** `Cloud-Only`.
-- **Online Feasibility:** `Feasible Backend` (LibreOffice headless in Docker).
-- **Network Rule:** `Network Required`.
-- **Status:** `planned`
-- **Acceptance Criteria:** Maps slides 1:1 to PDF pages in widescreen (16:9) or standard (4:3) formats.
-
-### 13. Excel to PDF (`excel-to-pdf`)
-- **Category:** Convert to PDF
-- **Description:** Convert Microsoft Excel spreadsheets (`.xlsx`, `.xls`) into printable PDF reports.
-- **Inputs:** `.xlsx`, `.xls`.
-- **Output:** Paginated `.pdf` file.
-- **Mobile Feasibility:** `Cloud-Only`.
-- **Online Feasibility:** `Feasible Backend` (LibreOffice headless).
-- **Network Rule:** `Network Required`.
-- **Status:** `planned`
-- **Acceptance Criteria:** Formats print areas; avoids external Dynamic Data Exchange (DDE) execution.
-
-### 14. HTML to PDF (`html-to-pdf`)
-- **Category:** Convert to PDF
-- **Description:** Render HTML content, CSS print styles, and web pages to formatted PDF.
-- **Inputs:** `.html` file or web URL.
-- **Output:** Paginated `.pdf` file.
-- **Mobile Feasibility:** `Under Investigation`.
-- **Online Feasibility:** `Feasible Backend` (Playwright / Chromium headless).
-- **Network Rule:** `Network Required`.
-- **Status:** `planned`
-- **Acceptance Criteria:** Total SSRF mitigation; strictly disables access to loopback (127.0.0.1) and internal network IPs.
+- **Capabilities:** Visual reordering, duplicate page, interactive grid
+- **Limitations:** High memory during thumbnail rendering requires strict cache bounds.
 
 ---
 
-## 5. Category 4: Convert from PDF (5 Tools)
+### 3.2 Optimize PDF (2 Tools)
 
-### 15. PDF to JPG (`pdf-to-jpg`)
-- **Category:** Convert from PDF
-- **Description:** Render PDF pages into high-resolution JPG or PNG images.
-- **Inputs:** Single `.pdf` file.
-- **Output:** `.zip` archive containing numbered image files.
-- **Mobile Feasibility:** `Offline-Feasible` (PDFium page rasterizer).
-- **Online Feasibility:** `Feasible Backend` (`pdftoppm`).
-- **Network Rule:** `Strictly Offline` on mobile.
-- **Status:** `under_evaluation`
-- **Acceptance Criteria:** Configurable resolution (72, 150, 300 DPI); memory streaming prevents crashes on 100+ page files.
+#### 6. Compress PDF (`compress-pdf`)
+- **Route:** `/tools/compress-pdf`
+- **Execution Modes:** `local`, `server`
+- **Inputs:** `application/pdf`, `.pdf`
+- **Outputs:** `application/pdf`, `.pdf`
+- **Network Required:** No
+- **Status:** `in_development`
+- **Capabilities:** Image downsampling, stream deflation, font deduplication, compression presets
+- **Limitations:** Extreme compression levels may reduce raster image clarity.
 
-### 16. PDF to Word (`pdf-to-word`)
-- **Category:** Convert from PDF
-- **Description:** Parse text and visual layout from PDF into editable Microsoft Word (`.docx`).
-- **Inputs:** Single `.pdf` file.
-- **Output:** `.docx` document.
-- **Mobile Feasibility:** `Under Investigation`.
-- **Online Feasibility:** `Feasible Backend`.
-- **Network Rule:** `Network Required`.
+#### 7. Repair PDF (`repair-pdf`)
+- **Route:** `/tools/repair-pdf`
+- **Execution Modes:** `local`, `server`
+- **Inputs:** `application/pdf`, `.pdf`
+- **Outputs:** `application/pdf`, `.pdf`
+- **Network Required:** No
 - **Status:** `planned`
-- **Acceptance Criteria:** Preserves text flow, paragraphs, and tabular structures without converting all pages into raw bitmaps.
-
-### 17. PDF to PowerPoint (`pdf-to-powerpoint`)
-- **Category:** Convert from PDF
-- **Description:** Convert PDF presentation pages into editable Microsoft PowerPoint (`.pptx`) slides.
-- **Inputs:** Single `.pdf` file.
-- **Output:** `.pptx` presentation.
-- **Mobile Feasibility:** `Cloud-Only`.
-- **Online Feasibility:** `Feasible Backend`.
-- **Network Rule:** `Network Required`.
-- **Status:** `planned`
-- **Acceptance Criteria:** Renders slides with vector shapes and image overlays.
-
-### 18. PDF to Excel (`pdf-to-excel`)
-- **Category:** Convert from PDF
-- **Description:** Detect tables and numerical grids in PDF and output editable `.xlsx` spreadsheets.
-- **Inputs:** Single `.pdf` file.
-- **Output:** `.xlsx` spreadsheet.
-- **Mobile Feasibility:** `Under Investigation`.
-- **Online Feasibility:** `Feasible Backend` (`pdfplumber` / Camelot).
-- **Network Rule:** `Network Required`.
-- **Status:** `planned`
-- **Acceptance Criteria:** Correctly parses rows, columns, and numerical cell values.
-
-### 19. PDF to PDF/A (`pdf-to-pdfa`)
-- **Category:** Convert from PDF
-- **Description:** Convert PDF to ISO 19005 compliant archiving standard (PDF/A-1b, PDF/A-2b).
-- **Inputs:** Single `.pdf` file.
-- **Output:** Compliant `.pdf` archive.
-- **Mobile Feasibility:** `Offline-Feasible`.
-- **Online Feasibility:** `Feasible Backend` (QPDF / Ghostscript substitute).
-- **Network Rule:** `Strictly Offline` on mobile.
-- **Status:** `planned`
-- **Acceptance Criteria:** Embeds all missing fonts and color profiles; passes VeraPDF audit profile.
+- **Capabilities:** XRef table reconstruction, stream recovery, corrupt salvage
+- **Limitations:** Completely truncated or zeroed byte streams cannot be recovered.
 
 ---
 
-## 6. Category 5: Edit PDF (6 Tools)
+### 3.3 Convert to PDF (5 Tools)
 
-### 20. Rotate PDF (`rotate-pdf`)
-- **Category:** Edit PDF
-- **Description:** Rotate all or specific pages by 90, 180, or 270 degrees.
-- **Inputs:** Single `.pdf` file + rotation specification.
-- **Output:** Rotated `.pdf` file.
-- **Mobile Feasibility:** `Offline-Feasible`.
-- **Online Feasibility:** `Feasible Backend`.
-- **Network Rule:** `Strictly Offline` on mobile.
-- **Status:** `under_evaluation`
-- **Acceptance Criteria:** Modifies `/Rotate` dictionary tags; updates annotation bounding matrices.
+#### 8. JPG to PDF (`jpg-to-pdf`)
+- **Route:** `/tools/jpg-to-pdf`
+- **Execution Modes:** `local`, `browser`, `server`
+- **Inputs:** `.jpg`, `.jpeg`, `.png`, `.webp`, `.bmp`
+- **Outputs:** `application/pdf`, `.pdf`
+- **Network Required:** No
+- **Status:** `in_development`
+- **Capabilities:** Multi-image merge, auto-orientation, margin control, fit-to-page
+- **Limitations:** High megapixel images require memory throttling.
 
-### 21. Page Numbers (`page-numbers`)
-- **Category:** Edit PDF
-- **Description:** Stamp formatted page numbers onto headers or footers across document pages.
-- **Inputs:** Single `.pdf` file + numbering options (position, font, offset).
-- **Output:** Numbered `.pdf` file.
-- **Mobile Feasibility:** `Offline-Feasible`.
-- **Online Feasibility:** `Feasible Backend`.
-- **Network Rule:** `Strictly Offline` on mobile.
+#### 9. Word to PDF (`word-to-pdf`)
+- **Route:** `/tools/word-to-pdf`
+- **Execution Modes:** `server`
+- **Inputs:** `.docx`, `.doc`
+- **Outputs:** `application/pdf`, `.pdf`
+- **Network Required:** Yes (server LibreOffice container)
 - **Status:** `planned`
-- **Acceptance Criteria:** Renders cleanly above existing page contents without obliterating vector illustrations.
+- **Capabilities:** DOCX parsing, typography layout, table formatting
+- **Limitations:** Macro execution strictly prohibited; proprietary font substitution fallback.
 
-### 22. Watermark (`watermark`)
-- **Category:** Edit PDF
-- **Description:** Apply custom text or image watermarks with transparency and rotation across pages.
-- **Inputs:** Single `.pdf` file + watermark configuration.
-- **Output:** Watermarked `.pdf` file.
-- **Mobile Feasibility:** `Offline-Feasible`.
-- **Online Feasibility:** `Feasible Backend`.
-- **Network Rule:** `Strictly Offline` on mobile.
-- **Status:** `under_evaluation`
-- **Acceptance Criteria:** Supports configurable alpha transparency (0-100%) and 45-degree diagonal placement.
-
-### 23. Crop PDF (`crop-pdf`)
-- **Category:** Edit PDF
-- **Description:** Visually trim margins or crop page dimensions.
-- **Inputs:** Single `.pdf` file + crop box coordinates.
-- **Output:** Cropped `.pdf` file.
-- **Mobile Feasibility:** `Offline-Feasible`.
-- **Online Feasibility:** `Feasible Backend`.
-- **Network Rule:** `Strictly Offline` on mobile.
+#### 10. PowerPoint to PDF (`powerpoint-to-pdf`)
+- **Route:** `/tools/powerpoint-to-pdf`
+- **Execution Modes:** `server`
+- **Inputs:** `.pptx`, `.ppt`
+- **Outputs:** `application/pdf`, `.pdf`
+- **Network Required:** Yes (server LibreOffice container)
 - **Status:** `planned`
-- **Acceptance Criteria:** Updates `/CropBox` and `/MediaBox` correctly; handles uniform or per-page crop boxes.
+- **Capabilities:** Slide-to-page 1:1 mapping, aspect ratio preservation, vector shape rendering
+- **Limitations:** Dynamic transitions and embedded audio/video omitted.
 
-### 24. Edit PDF (`edit-pdf`)
-- **Category:** Edit PDF
-- **Description:** Freehand drawing, text callouts, shapes, and highlights on PDF pages.
-- **Inputs:** Single `.pdf` file + vector annotation commands.
-- **Output:** Annotated `.pdf` file.
-- **Mobile Feasibility:** `Offline-Feasible`.
-- **Online Feasibility:** `Feasible Backend`.
-- **Network Rule:** `Strictly Offline` on mobile.
+#### 11. Excel to PDF (`excel-to-pdf`)
+- **Route:** `/tools/excel-to-pdf`
+- **Execution Modes:** `server`
+- **Inputs:** `.xlsx`, `.xls`
+- **Outputs:** `application/pdf`, `.pdf`
+- **Network Required:** Yes (server LibreOffice container)
 - **Status:** `planned`
-- **Acceptance Criteria:** Writes compliant PDF annotation objects (`/Annots`); maintains vector clarity.
+- **Capabilities:** Sheet selection, fit columns to page, gridline toggle
+- **Limitations:** External DDE links and dynamic data queries blocked.
 
-### 25. PDF Forms (`pdf-forms`)
-- **Category:** Edit PDF
-- **Description:** Fill interactive AcroForms or flatten form fields into static page content.
-- **Inputs:** Form-enabled `.pdf` file + field values.
-- **Output:** Populated or flattened `.pdf` file.
-- **Mobile Feasibility:** `Offline-Feasible`.
-- **Online Feasibility:** `Feasible Backend`.
-- **Network Rule:** `Strictly Offline` on mobile.
+#### 12. HTML to PDF (`html-to-pdf`)
+- **Route:** `/tools/html-to-pdf`
+- **Execution Modes:** `server`
+- **Inputs:** `.html`, `.htm`, `.zip`
+- **Outputs:** `application/pdf`, `.pdf`
+- **Network Required:** Yes (sandboxed headless Chromium)
 - **Status:** `planned`
-- **Acceptance Criteria:** Handles text inputs, checkboxes, and radio buttons; produces read-only flattened output on demand.
+- **Capabilities:** CSS Paged Media, `@media print` rules, header/footer injection
+- **Limitations:** Zero outbound SSRF requests; `file://` URIs strictly prohibited.
 
 ---
 
-## 7. Category 6: PDF Security (5 Tools)
+### 3.4 Convert from PDF (5 Tools)
 
-### 26. Unlock PDF (`unlock-pdf`)
-- **Category:** PDF Security
-- **Description:** Remove owner or user security passwords from protected PDFs given valid credentials.
-- **Inputs:** Encrypted `.pdf` file + decryption password.
-- **Output:** Decrypted `.pdf` file.
-- **Mobile Feasibility:** `Offline-Feasible`.
-- **Online Feasibility:** `Feasible Backend`.
-- **Network Rule:** `Strictly Offline` on mobile.
-- **Status:** `under_evaluation`
-- **Acceptance Criteria:** Zero disk persistence or plaintext logging of passphrases; strips encryption dictionary upon authentication.
+#### 13. PDF to JPG (`pdf-to-jpg`)
+- **Route:** `/tools/pdf-to-jpg`
+- **Execution Modes:** `local`, `browser`, `server`
+- **Inputs:** `application/pdf`, `.pdf`
+- **Outputs:** `application/zip`, `.zip`, `image/jpeg`, `.jpg`
+- **Network Required:** No
+- **Status:** `in_development`
+- **Capabilities:** DPI selection (72, 150, 300), format selection, page range rendering
+- **Limitations:** Extremely high DPI on large documents requires chunked rendering.
 
-### 27. Protect PDF (`protect-pdf`)
-- **Category:** PDF Security
-- **Description:** Encrypt document with AES-256 cipher and set granular user permissions (print, copy, edit).
-- **Inputs:** Single `.pdf` file + user/owner passwords + permission flags.
-- **Output:** AES-256 encrypted `.pdf` file.
-- **Mobile Feasibility:** `Offline-Feasible`.
-- **Online Feasibility:** `Feasible Backend`.
-- **Network Rule:** `Strictly Offline` on mobile.
-- **Status:** `under_evaluation`
-- **Acceptance Criteria:** Uses standard ISO 32000-2 AES-256; strictly rejects obsolete RC4 ciphers.
-
-### 28. Sign PDF (`sign-pdf`)
-- **Category:** PDF Security
-- **Description:** Apply cryptographic digital signatures (PAdES / PKCS#7) with X.509 certificates or visual signature marks.
-- **Inputs:** Single `.pdf` file + visual mark or cryptographic certificate.
-- **Output:** Cryptographically signed `.pdf` file.
-- **Mobile Feasibility:** `Offline-Feasible`.
-- **Online Feasibility:** `Feasible Backend` (`pyHanko`).
-- **Network Rule:** `Strictly Offline` on mobile.
-- **Status:** `under_evaluation`
-- **Acceptance Criteria:** Private keys remain in secure hardware enclave; verifies ByteRange checksum validity.
-
-### 29. Redact PDF (`redact-pdf`)
-- **Category:** PDF Security
-- **Description:** Permanently remove sensitive text, metadata, and pixel regions from the underlying file structure.
-- **Inputs:** Single `.pdf` file + redaction coordinate boxes.
-- **Output:** Sanitized `.pdf` file.
-- **Mobile Feasibility:** `Offline-Feasible`.
-- **Online Feasibility:** `Feasible Backend`.
-- **Network Rule:** `Strictly Offline` on mobile.
-- **Status:** `under_evaluation`
-- **Acceptance Criteria:** **Security Critical:** Completely deletes vector glyphs and underlying image tiles; does NOT merely draw a black box on top.
-
-### 30. Compare PDF (`compare-pdf`)
-- **Category:** PDF Security
-- **Description:** Side-by-side structural comparison and visual pixel difference analysis of two document revisions.
-- **Inputs:** Two `.pdf` files.
-- **Output:** Comparison report / marked-up diff `.pdf`.
-- **Mobile Feasibility:** `Offline-Feasible`.
-- **Online Feasibility:** `Feasible Backend`.
-- **Network Rule:** `Strictly Offline` on mobile.
+#### 14. PDF to Word (`pdf-to-word`)
+- **Route:** `/tools/pdf-to-word`
+- **Execution Modes:** `server`
+- **Inputs:** `application/pdf`, `.pdf`
+- **Outputs:** `.docx`
+- **Network Required:** Yes
 - **Status:** `planned`
-- **Acceptance Criteria:** Renders visual diff overlays (Green = Added, Red = Deleted) and highlights extracted text variations.
+- **Capabilities:** Text flow reconstruction, table detection, font mapping
+- **Limitations:** Scanned PDFs require OCR preprocessing before structural reconstruction.
+
+#### 15. PDF to PowerPoint (`pdf-to-powerpoint`)
+- **Route:** `/tools/pdf-to-powerpoint`
+- **Execution Modes:** `server`
+- **Inputs:** `application/pdf`, `.pdf`
+- **Outputs:** `.pptx`
+- **Network Required:** Yes
+- **Status:** `planned`
+- **Capabilities:** Slide generation, image extraction, text box positioning
+- **Limitations:** Complex vector backgrounds rasterized to preserve visual fidelity.
+
+#### 16. PDF to Excel (`pdf-to-excel`)
+- **Route:** `/tools/pdf-to-excel`
+- **Execution Modes:** `server`
+- **Inputs:** `application/pdf`, `.pdf`
+- **Outputs:** `.xlsx`
+- **Network Required:** Yes
+- **Status:** `planned`
+- **Capabilities:** Table detection, cell boundary parsing, numeric type inference
+- **Limitations:** Borderless tables require heuristic column boundary hints.
+
+#### 17. PDF to Markdown (`pdf-to-markdown`)
+- **Route:** `/tools/pdf-to-markdown`
+- **Execution Modes:** `local`, `server`
+- **Inputs:** `application/pdf`, `.pdf`
+- **Outputs:** `text/markdown`, `.md`
+- **Network Required:** No
+- **Status:** `in_development`
+- **Capabilities:** Header hierarchy detection, table pipe formatting, list indentation
+- **Limitations:** Multi-column academic layouts require reading-order disambiguation.
 
 ---
 
-## 8. Category 7: PDF Intelligence (3 Tools)
+### 3.5 Edit PDF (6 Tools)
 
-### 31. AI Summarizer (`ai-summarizer`)
-- **Category:** PDF Intelligence
-- **Description:** Generate bulleted summaries, action points, and key takeaways from document contents.
-- **Inputs:** Single `.pdf` file.
-- **Output:** Structured JSON summary.
-- **Mobile Feasibility:** `Feasible with Bundle` (On-device LiteRT / Gemini Nano).
-- **Online Feasibility:** `Feasible Backend` (Gemini API with user consent).
-- **Network Rule:** `Optional AI Consent`.
+#### 18. Rotate PDF (`rotate-pdf`)
+- **Route:** `/tools/rotate-pdf`
+- **Execution Modes:** `local`, `browser`, `server`
+- **Inputs:** `application/pdf`, `.pdf`
+- **Outputs:** `application/pdf`, `.pdf`
+- **Network Required:** No
+- **Status:** `in_development`
+- **Capabilities:** 90/180/270 degree rotation, page-specific rotation, metadata update
+- **Limitations:** Non-orthogonal rotation angles not supported by PDF `/Rotate`.
+
+#### 19. Page Numbers (`page-numbers`)
+- **Route:** `/tools/page-numbers`
+- **Execution Modes:** `local`, `browser`, `server`
+- **Inputs:** `application/pdf`, `.pdf`
+- **Outputs:** `application/pdf`, `.pdf`
+- **Network Required:** No
 - **Status:** `planned`
-- **Acceptance Criteria:** Explicit opt-in consent modal before any data is processed; zero training on customer documents.
+- **Capabilities:** Format patterns (e.g. "Page {n} of {total}"), position alignment, font controls
+- **Limitations:** Wide margins may overlap edge vector graphics.
 
-### 32. Translate PDF (`translate-pdf`)
-- **Category:** PDF Intelligence
-- **Description:** Translate document text between languages while preserving original document layout and visual coordinates.
-- **Inputs:** Single `.pdf` file + target language code.
-- **Output:** Translated `.pdf` file.
-- **Mobile Feasibility:** `Feasible with Bundle` (ML Kit On-Device Translation).
-- **Online Feasibility:** `Feasible Backend` (Cloud Translation API).
-- **Network Rule:** `Optional AI Consent`.
+#### 20. Watermark (`watermark`)
+- **Route:** `/tools/watermark`
+- **Execution Modes:** `local`, `browser`, `server`
+- **Inputs:** `application/pdf`, `.pdf`
+- **Outputs:** `application/pdf`, `.pdf`
+- **Network Required:** No
+- **Status:** `in_development`
+- **Capabilities:** Text watermark, image watermark, opacity slider, diagonal angle, foreground/background layer
+- **Limitations:** Opaque overlays without alpha transparency obscure document text.
+
+#### 21. Crop PDF (`crop-pdf`)
+- **Route:** `/tools/crop-pdf`
+- **Execution Modes:** `local`, `browser`, `server`
+- **Inputs:** `application/pdf`, `.pdf`
+- **Outputs:** `application/pdf`, `.pdf`
+- **Network Required:** No
 - **Status:** `planned`
-- **Acceptance Criteria:** Embeds appropriate unicode fonts for target language scripts; preserves text frame coordinates.
+- **Capabilities:** Visual bounding-box crop, margin trimming, batch page crop
+- **Limitations:** Content outside `/CropBox` remains in PDF object stream unless sanitized.
 
-### 33. PDF to Markdown (`pdf-to-markdown`)
-- **Category:** PDF Intelligence
-- **Description:** Extract structural text, headings, lists, tables, and code blocks into clean CommonMark Markdown.
-- **Inputs:** Single `.pdf` file.
-- **Output:** UTF-8 `.md` file.
-- **Mobile Feasibility:** `Offline-Feasible`.
-- **Online Feasibility:** `Feasible Backend`.
-- **Network Rule:** `Strictly Offline` on mobile.
-- **Status:** `under_evaluation`
-- **Acceptance Criteria:** Reconstructs markdown headers (`#`, `##`), bullet lists, and standard table pipe formatting.
+#### 22. Edit PDF (`edit-pdf`)
+- **Route:** `/tools/edit-pdf`
+- **Execution Modes:** `local`, `browser`, `server`
+- **Inputs:** `application/pdf`, `.pdf`
+- **Outputs:** `application/pdf`, `.pdf`
+- **Network Required:** No
+- **Status:** `planned`
+- **Capabilities:** Freehand pen, text callouts, shapes (rectangle, ellipse), highlighter, undo/redo
+- **Limitations:** Native body text reflow editing requires specialized font reconstruction.
+
+#### 23. PDF Forms (`pdf-forms`)
+- **Route:** `/tools/pdf-forms`
+- **Execution Modes:** `local`, `browser`, `server`
+- **Inputs:** `application/pdf`, `.pdf`
+- **Outputs:** `application/pdf`, `.pdf`
+- **Network Required:** No
+- **Status:** `planned`
+- **Capabilities:** Fill AcroForms, export field values, flatten form fields
+- **Limitations:** Proprietary dynamic Adobe XFA forms have limited open-source support.
+
+---
+
+### 3.6 Security and Document Integrity (6 Tools)
+
+#### 24. Unlock PDF (`unlock-pdf`)
+- **Route:** `/tools/unlock-pdf`
+- **Execution Modes:** `local`, `browser`, `server`
+- **Inputs:** `application/pdf`, `.pdf`
+- **Outputs:** `application/pdf`, `.pdf`
+- **Network Required:** No
+- **Status:** `in_development`
+- **Capabilities:** Passphrase input, permission restriction removal, decryption
+- **Limitations:** Passwords are never logged or stored; cannot decrypt without valid password.
+
+#### 25. Protect PDF (`protect-pdf`)
+- **Route:** `/tools/protect-pdf`
+- **Execution Modes:** `local`, `browser`, `server`
+- **Inputs:** `application/pdf`, `.pdf`
+- **Outputs:** `application/pdf`, `.pdf`
+- **Network Required:** No
+- **Status:** `in_development`
+- **Capabilities:** AES-256 standard encryption, separate user/owner passwords, granular permissions
+- **Limitations:** Forgotten passwords cannot be recovered.
+
+#### 26. Sign PDF (`sign-pdf`)
+- **Route:** `/tools/sign-pdf`
+- **Execution Modes:** `local`, `browser`, `server`
+- **Inputs:** `application/pdf`, `.pdf`
+- **Outputs:** `application/pdf`, `.pdf`
+- **Network Required:** No
+- **Status:** `in_development`
+- **Capabilities:** Handwritten visual signature stamp, cryptographic PAdES digital signatures, certificate validation
+- **Limitations:** Private signing keys remain strictly in local storage or client memory.
+
+#### 27. Redact PDF (`redact-pdf`)
+- **Route:** `/tools/redact-pdf`
+- **Execution Modes:** `local`, `server`
+- **Inputs:** `application/pdf`, `.pdf`
+- **Outputs:** `application/pdf`, `.pdf`
+- **Network Required:** No
+- **Status:** `in_development`
+- **Capabilities:** True vector content purge, metadata sanitization, regex search & redact
+- **Limitations:** Redaction is mathematically irreversible; source data is permanently deleted.
+
+#### 28. Compare PDF (`compare-pdf`)
+- **Route:** `/tools/compare-pdf`
+- **Execution Modes:** `local`, `browser`, `server`
+- **Inputs:** `application/pdf`, `.pdf` (2 files)
+- **Outputs:** `application/pdf`, `.pdf`
+- **Network Required:** No
+- **Status:** `planned`
+- **Capabilities:** Visual pixel difference, structural text comparison, side-by-side synchronized scroll
+- **Limitations:** Dual document memory footprint during rendering.
+
+#### 29. Convert PDF to PDF/A (`pdf-to-pdfa`)
+- **Route:** `/tools/pdf-to-pdfa`
+- **Execution Modes:** `local`, `server`
+- **Inputs:** `application/pdf`, `.pdf`
+- **Outputs:** `application/pdf`, `.pdf`
+- **Network Required:** No
+- **Status:** `planned`
+- **Capabilities:** PDF/A-1b, PDF/A-2b compliance, ICC color profile embedding, font glyph enforcement
+- **Limitations:** Interactive scripts and un-embedded proprietary fonts are stripped.
+
+---
+
+### 3.7 Scan and Recognition (2 Tools)
+
+#### 30. Scan to PDF (`scan-to-pdf`)
+- **Route:** `/tools/scan-to-pdf`
+- **Execution Modes:** `local`
+- **Inputs:** `.jpg`, `.png`, `.heic` (camera frames)
+- **Outputs:** `application/pdf`, `.pdf`
+- **Network Required:** No
+- **Status:** `planned`
+- **Capabilities:** Camera capture, quadrilateral perspective correction, binarization/clean filters, multi-page scan
+- **Limitations:** Requires device camera hardware and user permission.
+
+#### 31. OCR PDF (`ocr-pdf`)
+- **Route:** `/tools/ocr-pdf`
+- **Execution Modes:** `local`, `server`
+- **Inputs:** `application/pdf`, `.pdf`
+- **Outputs:** `application/pdf`, `.pdf`
+- **Network Required:** No
+- **Status:** `in_development`
+- **Capabilities:** Searchable invisible text layer, multi-language recognition, coordinate alignment
+- **Limitations:** Large language model files downloaded on demand; high CPU utilization.
+
+---
+
+### 3.8 AI and Language (2 Tools)
+
+#### 32. AI Summarizer (`ai-summarizer`)
+- **Route:** `/tools/ai-summarizer`
+- **Execution Modes:** `local`, `server`
+- **Inputs:** `application/pdf`, `.pdf`
+- **Outputs:** `application/json`, `.json`, `text/plain`, `.txt`
+- **Network Required:** No on-device (LiteRT/Nano); Yes for cloud fallback
+- **Status:** `planned`
+- **Capabilities:** Executive summary generation, key takeaways bullet points, Q&A extraction
+- **Limitations:** Explicit user consent dialog required before sending any document text off-device.
+
+#### 33. Translate PDF (`translate-pdf`)
+- **Route:** `/tools/translate-pdf`
+- **Execution Modes:** `local`, `server`
+- **Inputs:** `application/pdf`, `.pdf`
+- **Outputs:** `application/pdf`, `.pdf`
+- **Network Required:** No on-device (ML Kit Translation); Yes for cloud fallback
+- **Status:** `planned`
+- **Capabilities:** Document translation, layout coordinate preservation, font glyph fallback
+- **Limitations:** Explicit consent dialog required before cloud translation.
