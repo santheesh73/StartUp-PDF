@@ -18,7 +18,7 @@ class HomeScreen extends StatelessWidget {
           IconButton(
             icon: const Icon(Icons.info_outline),
             tooltip: 'System & Architecture Info',
-            onPressed: () => _showPhase1InfoDialog(context),
+            onPressed: () => _showPhaseInfoDialog(context),
           ),
         ],
       ),
@@ -80,6 +80,19 @@ class HomeScreen extends StatelessWidget {
                     Card(
                       child: ListTile(
                         leading: const CircleAvatar(
+                          backgroundColor: Colors.redAccent,
+                          child: Icon(Icons.picture_as_pdf, color: Colors.white),
+                        ),
+                        title: const Text('PDF Document & Engine Workspace'),
+                        subtitle: const Text('Inspect metadata, preview pages, and run local operations'),
+                        trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                        onTap: () => context.push('/viewer'),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Card(
+                      child: ListTile(
+                        leading: const CircleAvatar(
                           backgroundColor: Colors.blueAccent,
                           child: Icon(Icons.grid_view_rounded, color: Colors.white),
                         ),
@@ -97,9 +110,9 @@ class HomeScreen extends StatelessWidget {
                           child: Icon(Icons.architecture_outlined, color: Colors.white),
                         ),
                         title: const Text('Engine Feasibility Status'),
-                        subtitle: const Text('Phase 1 candidate review: PDFium, pikepdf, ML Kit'),
+                        subtitle: const Text('Phase 3 Foundation: Pure Dart ISO 32000 Engine & Local Pipeline'),
                         trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                        onTap: () => _showPhase1InfoDialog(context),
+                        onTap: () => _showPhaseInfoDialog(context),
                       ),
                     ),
                   ],
@@ -112,16 +125,17 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  void _showPhase1InfoDialog(BuildContext context) {
+  void _showPhaseInfoDialog(BuildContext context) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Startup-PDF — Phase 1'),
+        title: const Text('Startup-PDF — Phase 3 Foundation'),
         content: const Text(
-          'Phase 1 establishes the repository foundation, core architecture, '
-          'engine feasibility study, and shared contracts.\n\n'
-          'No PDF processing operations are mocked as completed. '
-          'Full native engine binding is scheduled for Phase 2.',
+          'Phase 3 implements the foundational mobile PDF engine and local file pipeline.\n\n'
+          'Features genuine ISO 32000-1 parsing, page tree inspection, '
+          'metadata resolution, password detection, and verified local operations '
+          '(Merge, Split, Extract, Remove, and Rotate).\n\n'
+          'Zero network transmission; 100% offline local processing.',
         ),
         actions: [
           TextButton(
