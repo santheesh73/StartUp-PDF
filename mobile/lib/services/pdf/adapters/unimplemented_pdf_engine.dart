@@ -1,11 +1,11 @@
-import '../../core/errors/app_error.dart';
-import '../../core/result/result.dart';
-import '../../domain/models/engine_capabilities.dart';
-import '../../domain/models/pdf_document.dart';
-import '../../domain/models/pdf_operation.dart';
-import '../../domain/models/processing_progress.dart';
+import '../../../core/errors/app_error.dart';
+import '../../../core/result/result.dart';
+import '../../../domain/models/engine_capabilities.dart';
+import '../../../domain/models/pdf_document.dart';
+import '../../../domain/models/pdf_operation.dart';
+import '../../../domain/models/processing_progress.dart';
 import '../pdf_engine.dart';
-import '../processing/cancellation_token.dart';
+import '../../processing/cancellation_token.dart';
 
 /// Baseline adapter representing an unselected or evaluating PDF engine.
 /// Honest failure state for Phase 1 to prevent placeholder success.

@@ -24,6 +24,10 @@ class AppColors {
   static const Color borderStrongLight = Color(0xFFA1A1AA);
   static const Color borderStrongDark = Color(0xFF52525B);
 
+  // Neutral grays
+  static const Color neutral300 = Color(0xFFD4D4D8);
+  static const Color neutral500 = Color(0xFF71717A);
+
   // Typography Colors
   static const Color textPrimaryLight = Color(0xFF09090B);
   static const Color textPrimaryDark = Color(0xFFFAFAFA);
@@ -148,7 +152,7 @@ class AppTheme {
         foregroundColor: AppColors.textPrimaryLight,
         surfaceTintColor: Colors.transparent,
       ),
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: AppRadius.radiusLg,
@@ -217,7 +221,7 @@ class AppTheme {
         foregroundColor: AppColors.textPrimaryDark,
         surfaceTintColor: Colors.transparent,
       ),
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: AppRadius.radiusLg,

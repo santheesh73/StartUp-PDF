@@ -64,7 +64,25 @@ class PdfDocumentManipulator {
         if (remappedValue is PdfDictionary) {
           final typeObj = remappedValue['Type'];
           if (typeObj is PdfName && typeObj.cleanName == 'Page') {
-            remappedValue = remappedValue.set('Parent', pagesRef);
+            var updated = remappedValue.set('Parent', pagesRef);
+            if (!updated.containsKey('MediaBox')) {
+              final matchingPage = doc.pages.cast<PdfPageNode?>().firstWhere(
+                    (p) => p?.pageRef.objNumber == entry.key,
+                    orElse: () => null,
+                  );
+              if (matchingPage != null) {
+                updated = updated.set(
+                  'MediaBox',
+                  PdfArray([
+                    const PdfNumber.integer(0),
+                    const PdfNumber.integer(0),
+                    PdfNumber(matchingPage.geometry.width),
+                    PdfNumber(matchingPage.geometry.height),
+                  ]),
+                );
+              }
+            }
+            remappedValue = updated;
           }
         }
 
@@ -120,9 +138,9 @@ class PdfDocumentManipulator {
     );
 
     // Build /Info object
-    final infoDict = PdfDictionary({
-      'Producer': const PdfString('Startup-PDF Engine (Offline Mobile)'),
-      'Title': const PdfString('Merged Document'),
+    final infoDict = const PdfDictionary({
+      'Producer': PdfString('Startup-PDF Engine (Offline Mobile)'),
+      'Title': PdfString('Merged Document'),
     });
     mergedObjects.add(
       PdfIndirectObject(
@@ -200,7 +218,25 @@ class PdfDocumentManipulator {
       if (remappedValue is PdfDictionary) {
         final typeObj = remappedValue['Type'];
         if (typeObj is PdfName && typeObj.cleanName == 'Page') {
-          remappedValue = remappedValue.set('Parent', pagesRef);
+          var updated = remappedValue.set('Parent', pagesRef);
+          if (!updated.containsKey('MediaBox')) {
+            final matchingPage = targetPages.cast<PdfPageNode?>().firstWhere(
+                  (p) => p?.pageRef.objNumber == oldId,
+                  orElse: () => null,
+                );
+            if (matchingPage != null) {
+              updated = updated.set(
+                'MediaBox',
+                PdfArray([
+                  const PdfNumber.integer(0),
+                  const PdfNumber.integer(0),
+                  PdfNumber(matchingPage.geometry.width),
+                  PdfNumber(matchingPage.geometry.height),
+                ]),
+              );
+            }
+          }
+          remappedValue = updated;
         }
       }
 

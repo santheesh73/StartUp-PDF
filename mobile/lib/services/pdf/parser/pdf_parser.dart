@@ -208,24 +208,29 @@ class PdfParser {
 
   bool _hasEncryptionObject() {
     final latin1Str = latin1.decode(bytes);
-    return latin1Str.contains('/Encrypt');
+    return RegExp(r'/Encrypt\s+(?:\d+\s+\d+\s+R|<<)').hasMatch(latin1Str);
   }
 
   Result<PdfDictionary, AppError> _findTrailer() {
     final latin1Str = latin1.decode(bytes);
-    final trailerIdx = latin1Str.lastIndexOf('trailer');
-    if (trailerIdx == -1) {
-      return const Failure(PdfCorruptedError(message: 'Trailer not found'));
-    }
+    var searchIdx = bytes.length;
+    while (true) {
+      final trailerIdx = latin1Str.lastIndexOf('trailer', searchIdx);
+      if (trailerIdx == -1) {
+        return const Failure(PdfCorruptedError(message: 'Trailer not found'));
+      }
 
-    final lexer = PdfLexer(bytes)..seek(trailerIdx + 7);
-    final token = lexer.nextToken();
-    if (token.type != PdfTokenType.dictOpen) {
-      return const Failure(PdfCorruptedError(message: 'Trailer is not followed by <<'));
+      final lexer = PdfLexer(bytes)..seek(trailerIdx + 7);
+      final token = lexer.nextToken();
+      if (token.type == PdfTokenType.dictOpen) {
+        final dict = _parseDictionary(lexer);
+        return Success(dict);
+      }
+      searchIdx = trailerIdx - 1;
+      if (searchIdx < 0) {
+        return const Failure(PdfCorruptedError(message: 'Trailer is not followed by <<'));
+      }
     }
-
-    final dict = _parseDictionary(lexer);
-    return Success(dict);
   }
 
   PdfIndirectObject? _parseIndirectObjectAt(int offset, {int? expectedId}) {
@@ -368,7 +373,7 @@ class PdfParser {
     final typeName = (typeObj is PdfName) ? typeObj.cleanName : '';
 
     if (typeName == 'Page') {
-      final geometry = _extractPageGeometry(nodeObj, leafPages.length);
+      final geometry = _extractPageGeometry(nodeObj, leafPages.length, objects);
       leafPages.add(
         PdfPageNode(
           pageIndex: leafPages.length,
@@ -391,13 +396,27 @@ class PdfParser {
     }
   }
 
-  PdfPageGeometry _extractPageGeometry(PdfDictionary pageDict, int pageIndex) {
+  PdfPageGeometry _extractPageGeometry(
+    PdfDictionary pageDict,
+    int pageIndex,
+    Map<int, PdfIndirectObject> objects,
+  ) {
     double width = 612.0; // standard Letter width
     double height = 792.0; // standard Letter height
 
-    // Check MediaBox: [minX minY maxX maxY]
-    final mediaBoxObj = pageDict['MediaBox'];
-    if (mediaBoxObj is PdfArray && mediaBoxObj.length >= 4) {
+    // Check MediaBox on page, or inherit from Parent /Pages
+    PdfArray? mediaBoxObj;
+    if (pageDict['MediaBox'] is PdfArray) {
+      mediaBoxObj = pageDict['MediaBox'] as PdfArray;
+    } else if (pageDict['Parent'] is PdfIndirectRef) {
+      final parentRef = pageDict['Parent'] as PdfIndirectRef;
+      final parentVal = objects[parentRef.objNumber]?.value;
+      if (parentVal is PdfDictionary && parentVal['MediaBox'] is PdfArray) {
+        mediaBoxObj = parentVal['MediaBox'] as PdfArray;
+      }
+    }
+
+    if (mediaBoxObj != null && mediaBoxObj.length >= 4) {
       final x1 = (mediaBoxObj[0] is PdfNumber) ? (mediaBoxObj[0] as PdfNumber).toDouble() : 0.0;
       final y1 = (mediaBoxObj[1] is PdfNumber) ? (mediaBoxObj[1] as PdfNumber).toDouble() : 0.0;
       final x2 = (mediaBoxObj[2] is PdfNumber) ? (mediaBoxObj[2] as PdfNumber).toDouble() : 612.0;
@@ -407,8 +426,17 @@ class PdfParser {
     }
 
     int rotation = 0;
-    final rotateObj = pageDict['Rotate'];
-    if (rotateObj is PdfNumber) {
+    PdfNumber? rotateObj;
+    if (pageDict['Rotate'] is PdfNumber) {
+      rotateObj = pageDict['Rotate'] as PdfNumber;
+    } else if (pageDict['Parent'] is PdfIndirectRef) {
+      final parentRef = pageDict['Parent'] as PdfIndirectRef;
+      final parentVal = objects[parentRef.objNumber]?.value;
+      if (parentVal is PdfDictionary && parentVal['Rotate'] is PdfNumber) {
+        rotateObj = parentVal['Rotate'] as PdfNumber;
+      }
+    }
+    if (rotateObj != null) {
       rotation = (rotateObj.toInt() % 360 + 360) % 360;
     }
 

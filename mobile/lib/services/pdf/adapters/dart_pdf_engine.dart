@@ -8,7 +8,7 @@ import '../../../domain/models/processing_progress.dart';
 import '../parser/pdf_document_manipulator.dart';
 import '../parser/pdf_parser.dart';
 import '../pdf_engine.dart';
-import '../processing/cancellation_token.dart';
+import '../../processing/cancellation_token.dart';
 
 /// Concrete, production-grade PDF engine implemented in pure Dart.
 /// Conforms to ISO 32000-1 specifications for offline-first PDF manipulation.

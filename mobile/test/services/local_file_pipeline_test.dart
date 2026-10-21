@@ -101,7 +101,7 @@ void main() {
     });
 
     test('generateSafeOutputPath avoids filename collisions', () async {
-      final opId = 'op_collision';
+      const opId = 'op_collision';
       final path1 = await pipeline.generateSafeOutputPath(
         operationId: opId,
         suggestedFileName: 'output.pdf',

@@ -36,7 +36,7 @@ void main() {
     });
 
     test('ToolCatalogData contains exactly 33 unique tools', () {
-      final tools = ToolCatalogData.allTools;
+      const tools = ToolCatalogData.allTools;
       expect(tools.length, equals(33));
 
       final ids = tools.map((t) => t.id).toSet();
@@ -55,7 +55,7 @@ void main() {
     });
 
     test('ToolCatalogData covers all 8 canonical product categories', () {
-      final tools = ToolCatalogData.allTools;
+      const tools = ToolCatalogData.allTools;
       final categories = tools.map((t) => t.category).toSet();
 
       expect(categories.contains(ToolCategory.organize), isTrue);
@@ -79,7 +79,7 @@ void main() {
     });
 
     test('Tool routes are unique and formatted correctly', () {
-      final tools = ToolCatalogData.allTools;
+      const tools = ToolCatalogData.allTools;
       final routes = tools.map((t) => t.route).toSet();
       expect(routes.length, equals(33));
 

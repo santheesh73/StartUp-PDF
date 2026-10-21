@@ -170,8 +170,13 @@ class LocalFilePipeline {
     }
   }
 
+  /// The default directory for persisted output documents when no custom directory is given.
+  Directory get defaultOutputDirectory => Directory(
+        '${baseTempDirectory.path}${Platform.pathSeparator}startup_pdf_outputs',
+      );
+
   /// Generate a safe, collision-free output file path.
-  /// If [targetDirectory] is null, outputs into the operation scratch directory.
+  /// If [targetDirectory] is null, outputs into the default output directory.
   /// If a file with the same name exists, appends an incrementing index to avoid overwriting.
   Future<Result<String, AppError>> generateSafeOutputPath({
     required String operationId,
@@ -181,7 +186,7 @@ class LocalFilePipeline {
     try {
       final dir = targetDirectory != null
           ? Directory(targetDirectory)
-          : _getOperationScratchDir(operationId);
+          : defaultOutputDirectory;
 
       await dir.create(recursive: true);
 

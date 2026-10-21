@@ -65,7 +65,7 @@ class AppButton extends StatelessWidget {
           foregroundColor: fgColor,
           elevation: 0,
           side: borderSide,
-          shape: RoundedRectangleBorder(borderRadius: AppRadius.radiusMd),
+          shape: const RoundedRectangleBorder(borderRadius: AppRadius.radiusMd),
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
         ),
         onPressed: isLoading ? null : onPressed,

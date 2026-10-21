@@ -41,14 +41,15 @@ enum MobileFeasibility {
 /// Domain model representing a tool within the canonical Startup-PDF catalog.
 class PdfTool {
   final String id;
-  final String name;
+  final String _name;
   final String displayName;
   final ToolCategory category;
   final String description;
   final String icon;
-  final String route;
+  final String _route;
   final List<String> inputFormats;
-  final List<String> outputFormats;
+  final List<String>? _outputFormats;
+  final String? _outputFormat;
   final List<ExecutionMode> executionModes;
   final bool requiresNetwork;
   final bool supportsBatch;
@@ -59,12 +60,12 @@ class PdfTool {
 
   const PdfTool({
     required this.id,
-    this.name = '',
+    String name = '',
     required this.displayName,
     required this.category,
     required this.description,
     this.icon = 'file',
-    this.route = '',
+    String route = '',
     required this.inputFormats,
     List<String>? outputFormats,
     String? outputFormat,
@@ -75,10 +76,15 @@ class PdfTool {
     required this.mobileFeasibility,
     required this.status,
     required this.candidateEngines,
-  })  : outputFormats = outputFormats ?? (outputFormat != null ? [outputFormat] : const ['.pdf']),
-        name = name.isEmpty ? displayName : name,
-        route = route.isEmpty ? '/tools/$id' : route;
+  })  : _name = name,
+        _route = route,
+        _outputFormats = outputFormats,
+        _outputFormat = outputFormat;
 
+  String get name => _name.isNotEmpty ? _name : displayName;
+  String get route => _route.isNotEmpty ? _route : '/tools/$id';
+  List<String> get outputFormats =>
+      _outputFormats ?? (_outputFormat != null ? [_outputFormat!] : const ['.pdf']);
   String get outputFormat => outputFormats.isNotEmpty ? outputFormats.first : '.pdf';
 
   bool get isReadyForUse => status == ToolStatus.available || status == ToolStatus.verified;

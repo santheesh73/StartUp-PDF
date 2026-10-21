@@ -70,7 +70,7 @@ void main() {
       final sourceFile = File('${tempDir.path}/doc.pdf');
       await sourceFile.writeAsBytes(SamplePdfFixtures.createMultiPagePdf(3), flush: true);
 
-      final opId = 'op_success_cleanup';
+      const opId = 'op_success_cleanup';
       final range = ValidatedPageRange.parse('1', 3).dataOrNull!;
 
       final result = await processingService.extractPages(
@@ -89,6 +89,32 @@ void main() {
 
       // Original source exists
       expect(await sourceFile.exists(), isTrue);
+
+      // Scratch directory was removed
+      final scratchDir = Directory('${tempDir.path}/startup_pdf_scratch/$opId');
+      expect(await scratchDir.exists(), isFalse);
+    });
+
+    test('Processing service preserves output when outputDirectory is null and cleans scratch', () async {
+      final sourceFile = File('${tempDir.path}/doc_default.pdf');
+      await sourceFile.writeAsBytes(SamplePdfFixtures.createMultiPagePdf(3), flush: true);
+
+      const opId = 'op_default_out_cleanup';
+      final range = ValidatedPageRange.parse('1', 3).dataOrNull!;
+
+      final result = await processingService.extractPages(
+        operationId: opId,
+        inputFilePath: sourceFile.path,
+        pageRange: range,
+        // outputDirectory is intentionally null
+        suggestedOutputName: 'default_out.pdf',
+      );
+
+      expect(result.isSuccess, isTrue);
+
+      final outputPath = result.dataOrNull!.outputFilePath;
+      final outputFile = File(outputPath);
+      expect(await outputFile.exists(), isTrue, reason: 'Output file must exist after scratch cleanup');
 
       // Scratch directory was removed
       final scratchDir = Directory('${tempDir.path}/startup_pdf_scratch/$opId');
