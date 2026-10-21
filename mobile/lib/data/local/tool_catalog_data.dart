@@ -9,16 +9,21 @@ class ToolCatalogData {
       name: 'Merge PDF',
       displayName: 'Merge PDF',
       category: ToolCategory.organize,
-      description: 'Combine multiple PDF documents into a single cohesive document with custom page sequencing.',
+      description:
+          'Combine multiple PDF documents into a single cohesive document with custom page sequencing.',
       icon: 'merge',
       route: '/tools/merge-pdf',
       inputFormats: ['.pdf'],
       outputFormats: ['.pdf'],
-      executionModes: [ExecutionMode.local, ExecutionMode.browser, ExecutionMode.server],
+      executionModes: [
+        ExecutionMode.local,
+        ExecutionMode.browser,
+        ExecutionMode.server
+      ],
       supportsBatch: true,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
-      status: ToolStatus.inDevelopment,
+      status: ToolStatus.available,
       candidateEngines: ['PDFium', 'Dart pdf', 'pikepdf'],
     ),
     PdfTool(
@@ -26,16 +31,21 @@ class ToolCatalogData {
       name: 'Split PDF',
       displayName: 'Split PDF',
       category: ToolCategory.organize,
-      description: 'Divide a PDF into individual files by page ranges or into single-page documents.',
+      description:
+          'Divide a PDF into individual files by page ranges or into single-page documents.',
       icon: 'scissors',
       route: '/tools/split-pdf',
       inputFormats: ['.pdf'],
       outputFormats: ['.zip', '.pdf'],
-      executionModes: [ExecutionMode.local, ExecutionMode.browser, ExecutionMode.server],
+      executionModes: [
+        ExecutionMode.local,
+        ExecutionMode.browser,
+        ExecutionMode.server
+      ],
       supportsBatch: false,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
-      status: ToolStatus.inDevelopment,
+      status: ToolStatus.available,
       candidateEngines: ['PDFium', 'pikepdf'],
     ),
     PdfTool(
@@ -48,11 +58,15 @@ class ToolCatalogData {
       route: '/tools/remove-pages',
       inputFormats: ['.pdf'],
       outputFormats: ['.pdf'],
-      executionModes: [ExecutionMode.local, ExecutionMode.browser, ExecutionMode.server],
+      executionModes: [
+        ExecutionMode.local,
+        ExecutionMode.browser,
+        ExecutionMode.server
+      ],
       supportsBatch: false,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
-      status: ToolStatus.inDevelopment,
+      status: ToolStatus.available,
       candidateEngines: ['PDFium', 'pikepdf'],
     ),
     PdfTool(
@@ -65,11 +79,15 @@ class ToolCatalogData {
       route: '/tools/extract-pages',
       inputFormats: ['.pdf'],
       outputFormats: ['.pdf'],
-      executionModes: [ExecutionMode.local, ExecutionMode.browser, ExecutionMode.server],
+      executionModes: [
+        ExecutionMode.local,
+        ExecutionMode.browser,
+        ExecutionMode.server
+      ],
       supportsBatch: false,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
-      status: ToolStatus.inDevelopment,
+      status: ToolStatus.available,
       candidateEngines: ['PDFium', 'pikepdf'],
     ),
     PdfTool(
@@ -77,16 +95,21 @@ class ToolCatalogData {
       name: 'Organize Pages',
       displayName: 'Organize/Reorder Pages',
       category: ToolCategory.organize,
-      description: 'Visually drag and drop, duplicate, or reorder pages within a PDF file.',
+      description:
+          'Visually drag and drop, duplicate, or reorder pages within a PDF file.',
       icon: 'layout-grid',
       route: '/tools/organize-pages',
       inputFormats: ['.pdf'],
       outputFormats: ['.pdf'],
-      executionModes: [ExecutionMode.local, ExecutionMode.browser, ExecutionMode.server],
+      executionModes: [
+        ExecutionMode.local,
+        ExecutionMode.browser,
+        ExecutionMode.server
+      ],
       supportsBatch: false,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
-      status: ToolStatus.planned,
+      status: ToolStatus.available,
       candidateEngines: ['PDFium', 'Flutter Canvas'],
     ),
 
@@ -96,12 +119,17 @@ class ToolCatalogData {
       name: 'Compress PDF',
       displayName: 'Compress PDF',
       category: ToolCategory.optimize,
-      description: 'Reduce PDF file size by downsampling images, removing duplicate fonts, and stream deflation.',
+      description:
+          'Reduce PDF file size by downsampling images, removing duplicate fonts, and stream deflation.',
       icon: 'minimize-2',
       route: '/tools/compress-pdf',
       inputFormats: ['.pdf'],
       outputFormats: ['.pdf'],
-      executionModes: [ExecutionMode.local, ExecutionMode.browser, ExecutionMode.server],
+      executionModes: [
+        ExecutionMode.local,
+        ExecutionMode.browser,
+        ExecutionMode.server
+      ],
       supportsBatch: true,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
@@ -113,7 +141,8 @@ class ToolCatalogData {
       name: 'Repair PDF',
       displayName: 'Repair PDF',
       category: ToolCategory.optimize,
-      description: 'Rebuild corrupted cross-reference tables (XRef) and recover readable content from broken PDFs.',
+      description:
+          'Rebuild corrupted cross-reference tables (XRef) and recover readable content from broken PDFs.',
       icon: 'wrench',
       route: '/tools/repair-pdf',
       inputFormats: ['.pdf'],
@@ -132,12 +161,17 @@ class ToolCatalogData {
       name: 'JPG to PDF',
       displayName: 'JPG to PDF',
       category: ToolCategory.convertToPdf,
-      description: 'Convert JPG, PNG, and HEIC camera photos or images into a formatted PDF document.',
+      description:
+          'Convert JPG, PNG, and HEIC camera photos or images into a formatted PDF document.',
       icon: 'image',
       route: '/tools/jpg-to-pdf',
       inputFormats: ['.jpg', '.jpeg', '.png', '.heic', '.webp'],
       outputFormats: ['.pdf'],
-      executionModes: [ExecutionMode.local, ExecutionMode.browser, ExecutionMode.server],
+      executionModes: [
+        ExecutionMode.local,
+        ExecutionMode.browser,
+        ExecutionMode.server
+      ],
       supportsBatch: true,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
@@ -149,7 +183,8 @@ class ToolCatalogData {
       name: 'Word to PDF',
       displayName: 'Word to PDF',
       category: ToolCategory.convertToPdf,
-      description: 'Convert Microsoft Word (.docx/.doc) files into accurate, layout-preserved PDF files.',
+      description:
+          'Convert Microsoft Word (.docx/.doc) files into accurate, layout-preserved PDF files.',
       icon: 'file-text',
       route: '/tools/word-to-pdf',
       inputFormats: ['.docx', '.doc'],
@@ -167,7 +202,8 @@ class ToolCatalogData {
       name: 'PowerPoint to PDF',
       displayName: 'PowerPoint to PDF',
       category: ToolCategory.convertToPdf,
-      description: 'Convert Microsoft PowerPoint (.pptx/.ppt) slide decks into readable PDF documents.',
+      description:
+          'Convert Microsoft PowerPoint (.pptx/.ppt) slide decks into readable PDF documents.',
       icon: 'presentation',
       route: '/tools/powerpoint-to-pdf',
       inputFormats: ['.pptx', '.ppt'],
@@ -185,7 +221,8 @@ class ToolCatalogData {
       name: 'Excel to PDF',
       displayName: 'Excel to PDF',
       category: ToolCategory.convertToPdf,
-      description: 'Convert Microsoft Excel (.xlsx/.xls) spreadsheets and workbooks into paginated PDFs.',
+      description:
+          'Convert Microsoft Excel (.xlsx/.xls) spreadsheets and workbooks into paginated PDFs.',
       icon: 'sheet',
       route: '/tools/excel-to-pdf',
       inputFormats: ['.xlsx', '.xls'],
@@ -203,7 +240,8 @@ class ToolCatalogData {
       name: 'HTML to PDF',
       displayName: 'HTML to PDF',
       category: ToolCategory.convertToPdf,
-      description: 'Render web pages, URLs, or local HTML files into fixed-layout PDF documents.',
+      description:
+          'Render web pages, URLs, or local HTML files into fixed-layout PDF documents.',
       icon: 'code',
       route: '/tools/html-to-pdf',
       inputFormats: ['.html', '.htm', 'text/html'],
@@ -223,12 +261,17 @@ class ToolCatalogData {
       name: 'PDF to JPG',
       displayName: 'PDF to JPG',
       category: ToolCategory.convertFromPdf,
-      description: 'Render pages from a PDF into high-resolution JPG or PNG raster images.',
+      description:
+          'Render pages from a PDF into high-resolution JPG or PNG raster images.',
       icon: 'image',
       route: '/tools/pdf-to-jpg',
       inputFormats: ['.pdf'],
       outputFormats: ['.jpg', '.png', '.zip'],
-      executionModes: [ExecutionMode.local, ExecutionMode.browser, ExecutionMode.server],
+      executionModes: [
+        ExecutionMode.local,
+        ExecutionMode.browser,
+        ExecutionMode.server
+      ],
       supportsBatch: false,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
@@ -240,7 +283,8 @@ class ToolCatalogData {
       name: 'PDF to Word',
       displayName: 'PDF to Word',
       category: ToolCategory.convertFromPdf,
-      description: 'Convert PDF documents into editable Microsoft Word (.docx) files.',
+      description:
+          'Convert PDF documents into editable Microsoft Word (.docx) files.',
       icon: 'file-text',
       route: '/tools/pdf-to-word',
       inputFormats: ['.pdf'],
@@ -276,7 +320,8 @@ class ToolCatalogData {
       name: 'PDF to Excel',
       displayName: 'PDF to Excel',
       category: ToolCategory.convertFromPdf,
-      description: 'Extract tables and numerical data from PDF into structured Microsoft Excel (.xlsx) workbooks.',
+      description:
+          'Extract tables and numerical data from PDF into structured Microsoft Excel (.xlsx) workbooks.',
       icon: 'sheet',
       route: '/tools/pdf-to-excel',
       inputFormats: ['.pdf'],
@@ -294,7 +339,8 @@ class ToolCatalogData {
       name: 'PDF to Markdown',
       displayName: 'PDF to Markdown',
       category: ToolCategory.convertFromPdf,
-      description: 'Extract text, headings, lists, tables, and code snippets into clean CommonMark Markdown.',
+      description:
+          'Extract text, headings, lists, tables, and code snippets into clean CommonMark Markdown.',
       icon: 'file-code',
       route: '/tools/pdf-to-markdown',
       inputFormats: ['.pdf'],
@@ -313,29 +359,39 @@ class ToolCatalogData {
       name: 'Rotate PDF',
       displayName: 'Rotate PDF',
       category: ToolCategory.edit,
-      description: 'Rotate specific pages or all pages by 90, 180, or 270 degrees clockwise or counterclockwise.',
+      description:
+          'Rotate specific pages or all pages by 90, 180, or 270 degrees clockwise or counterclockwise.',
       icon: 'rotate-cw',
       route: '/tools/rotate-pdf',
       inputFormats: ['.pdf'],
       outputFormats: ['.pdf'],
-      executionModes: [ExecutionMode.local, ExecutionMode.browser, ExecutionMode.server],
+      executionModes: [
+        ExecutionMode.local,
+        ExecutionMode.browser,
+        ExecutionMode.server
+      ],
       supportsBatch: true,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
-      status: ToolStatus.inDevelopment,
-      candidateEngines: ['PDFium', 'syncfusion_flutter_pdf'],
+      status: ToolStatus.available,
+      candidateEngines: ['PDFium', 'Dart pdf', 'syncfusion_flutter_pdf'],
     ),
     PdfTool(
       id: 'page-numbers',
       name: 'Page Numbers',
       displayName: 'Page Numbers',
       category: ToolCategory.edit,
-      description: 'Insert customizable page numbers, position, font, and formatting into headers or footers.',
+      description:
+          'Insert customizable page numbers, position, font, and formatting into headers or footers.',
       icon: 'hash',
       route: '/tools/page-numbers',
       inputFormats: ['.pdf'],
       outputFormats: ['.pdf'],
-      executionModes: [ExecutionMode.local, ExecutionMode.browser, ExecutionMode.server],
+      executionModes: [
+        ExecutionMode.local,
+        ExecutionMode.browser,
+        ExecutionMode.server
+      ],
       supportsBatch: false,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
@@ -347,12 +403,17 @@ class ToolCatalogData {
       name: 'Watermark',
       displayName: 'Watermark',
       category: ToolCategory.edit,
-      description: 'Overlay custom text or image watermarks onto PDF pages with opacity, scale, and rotation controls.',
+      description:
+          'Overlay custom text or image watermarks onto PDF pages with opacity, scale, and rotation controls.',
       icon: 'droplet',
       route: '/tools/watermark',
       inputFormats: ['.pdf'],
       outputFormats: ['.pdf'],
-      executionModes: [ExecutionMode.local, ExecutionMode.browser, ExecutionMode.server],
+      executionModes: [
+        ExecutionMode.local,
+        ExecutionMode.browser,
+        ExecutionMode.server
+      ],
       supportsBatch: true,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
@@ -364,12 +425,17 @@ class ToolCatalogData {
       name: 'Crop PDF',
       displayName: 'Crop PDF',
       category: ToolCategory.edit,
-      description: 'Adjust visible margins and page bounding boxes (CropBox/MediaBox) visually.',
+      description:
+          'Adjust visible margins and page bounding boxes (CropBox/MediaBox) visually.',
       icon: 'crop',
       route: '/tools/crop-pdf',
       inputFormats: ['.pdf'],
       outputFormats: ['.pdf'],
-      executionModes: [ExecutionMode.local, ExecutionMode.browser, ExecutionMode.server],
+      executionModes: [
+        ExecutionMode.local,
+        ExecutionMode.browser,
+        ExecutionMode.server
+      ],
       supportsBatch: false,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
@@ -381,12 +447,17 @@ class ToolCatalogData {
       name: 'Edit PDF',
       displayName: 'Edit PDF',
       category: ToolCategory.edit,
-      description: 'Add freehand drawings, geometric shapes, text annotations, highlights, and callouts.',
+      description:
+          'Add freehand drawings, geometric shapes, text annotations, highlights, and callouts.',
       icon: 'edit-3',
       route: '/tools/edit-pdf',
       inputFormats: ['.pdf'],
       outputFormats: ['.pdf'],
-      executionModes: [ExecutionMode.local, ExecutionMode.browser, ExecutionMode.hybrid],
+      executionModes: [
+        ExecutionMode.local,
+        ExecutionMode.browser,
+        ExecutionMode.hybrid
+      ],
       supportsBatch: false,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
@@ -398,12 +469,17 @@ class ToolCatalogData {
       name: 'PDF Forms',
       displayName: 'PDF Forms',
       category: ToolCategory.edit,
-      description: 'Fill interactive AcroForms, export form field values, or flatten forms into static pages.',
+      description:
+          'Fill interactive AcroForms, export form field values, or flatten forms into static pages.',
       icon: 'check-square',
       route: '/tools/pdf-forms',
       inputFormats: ['.pdf'],
       outputFormats: ['.pdf', '.json'],
-      executionModes: [ExecutionMode.local, ExecutionMode.browser, ExecutionMode.server],
+      executionModes: [
+        ExecutionMode.local,
+        ExecutionMode.browser,
+        ExecutionMode.server
+      ],
       supportsBatch: false,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
@@ -417,12 +493,17 @@ class ToolCatalogData {
       name: 'Unlock PDF',
       displayName: 'Unlock PDF',
       category: ToolCategory.security,
-      description: 'Remove password protection and permissions restrictions when the valid authorization password is supplied.',
+      description:
+          'Remove password protection and permissions restrictions when the valid authorization password is supplied.',
       icon: 'unlock',
       route: '/tools/unlock-pdf',
       inputFormats: ['.pdf'],
       outputFormats: ['.pdf'],
-      executionModes: [ExecutionMode.local, ExecutionMode.browser, ExecutionMode.server],
+      executionModes: [
+        ExecutionMode.local,
+        ExecutionMode.browser,
+        ExecutionMode.server
+      ],
       supportsBatch: false,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
@@ -434,12 +515,17 @@ class ToolCatalogData {
       name: 'Protect PDF',
       displayName: 'Protect PDF',
       category: ToolCategory.security,
-      description: 'Encrypt PDF documents with AES-256 standard and set granular permission flags.',
+      description:
+          'Encrypt PDF documents with AES-256 standard and set granular permission flags.',
       icon: 'lock',
       route: '/tools/protect-pdf',
       inputFormats: ['.pdf'],
       outputFormats: ['.pdf'],
-      executionModes: [ExecutionMode.local, ExecutionMode.browser, ExecutionMode.server],
+      executionModes: [
+        ExecutionMode.local,
+        ExecutionMode.browser,
+        ExecutionMode.server
+      ],
       supportsBatch: true,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
@@ -451,12 +537,17 @@ class ToolCatalogData {
       name: 'Sign PDF',
       displayName: 'Sign PDF',
       category: ToolCategory.security,
-      description: 'Add digital signatures (PAdES / PKCS#7) with X.509 certificates or visual handwritten signatures.',
+      description:
+          'Add digital signatures (PAdES / PKCS#7) with X.509 certificates or visual handwritten signatures.',
       icon: 'pen-tool',
       route: '/tools/sign-pdf',
       inputFormats: ['.pdf'],
       outputFormats: ['.pdf'],
-      executionModes: [ExecutionMode.local, ExecutionMode.browser, ExecutionMode.server],
+      executionModes: [
+        ExecutionMode.local,
+        ExecutionMode.browser,
+        ExecutionMode.server
+      ],
       supportsBatch: false,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
@@ -468,7 +559,8 @@ class ToolCatalogData {
       name: 'Redact PDF',
       displayName: 'Redact PDF',
       category: ToolCategory.security,
-      description: 'Permanently purge sensitive text, coordinates, and image regions (not just black overlays).',
+      description:
+          'Permanently purge sensitive text, coordinates, and image regions (not just black overlays).',
       icon: 'eye-off',
       route: '/tools/redact-pdf',
       inputFormats: ['.pdf'],
@@ -485,7 +577,8 @@ class ToolCatalogData {
       name: 'Compare PDF',
       displayName: 'Compare PDF',
       category: ToolCategory.security,
-      description: 'Side-by-side visual difference and structural text comparison of two document revisions.',
+      description:
+          'Side-by-side visual difference and structural text comparison of two document revisions.',
       icon: 'git-compare',
       route: '/tools/compare-pdf',
       inputFormats: ['.pdf'],
@@ -502,7 +595,8 @@ class ToolCatalogData {
       name: 'Convert PDF to PDF/A',
       displayName: 'Convert PDF to PDF/A',
       category: ToolCategory.security,
-      description: 'Standardize PDF files into ISO 19005 compliant PDF/A long-term digital preservation formats.',
+      description:
+          'Standardize PDF files into ISO 19005 compliant PDF/A long-term digital preservation formats.',
       icon: 'archive',
       route: '/tools/pdf-to-pdfa',
       inputFormats: ['.pdf'],
@@ -522,7 +616,8 @@ class ToolCatalogData {
       name: 'Scan to PDF',
       displayName: 'Scan to PDF',
       category: ToolCategory.scan,
-      description: 'Capture images directly from mobile camera or scanner and compile into a searchable PDF.',
+      description:
+          'Capture images directly from mobile camera or scanner and compile into a searchable PDF.',
       icon: 'camera',
       route: '/tools/scan-to-pdf',
       inputFormats: ['.jpg', '.png', '.heic'],
@@ -539,12 +634,17 @@ class ToolCatalogData {
       name: 'OCR PDF',
       displayName: 'OCR PDF',
       category: ToolCategory.scan,
-      description: 'Recognize printed and handwritten characters in scanned PDFs and insert an invisible searchable text layer.',
+      description:
+          'Recognize printed and handwritten characters in scanned PDFs and insert an invisible searchable text layer.',
       icon: 'scan-text',
       route: '/tools/ocr-pdf',
       inputFormats: ['.pdf'],
       outputFormats: ['.pdf'],
-      executionModes: [ExecutionMode.local, ExecutionMode.server, ExecutionMode.hybrid],
+      executionModes: [
+        ExecutionMode.local,
+        ExecutionMode.server,
+        ExecutionMode.hybrid
+      ],
       supportsBatch: false,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.feasibleWithBundle,
@@ -558,12 +658,17 @@ class ToolCatalogData {
       name: 'AI Summarizer',
       displayName: 'AI Summarizer',
       category: ToolCategory.ai,
-      description: 'Generate key summaries, action points, and executive takeaways from document text.',
+      description:
+          'Generate key summaries, action points, and executive takeaways from document text.',
       icon: 'sparkles',
       route: '/tools/ai-summarizer',
       inputFormats: ['.pdf'],
       outputFormats: ['.json', '.pdf'],
-      executionModes: [ExecutionMode.local, ExecutionMode.server, ExecutionMode.hybrid],
+      executionModes: [
+        ExecutionMode.local,
+        ExecutionMode.server,
+        ExecutionMode.hybrid
+      ],
       requiresNetwork: true,
       supportsBatch: false,
       preservesOriginal: true,
@@ -576,12 +681,17 @@ class ToolCatalogData {
       name: 'Translate PDF',
       displayName: 'Translate PDF',
       category: ToolCategory.ai,
-      description: 'Translate document text between languages while preserving original layout and styles.',
+      description:
+          'Translate document text between languages while preserving original layout and styles.',
       icon: 'languages',
       route: '/tools/translate-pdf',
       inputFormats: ['.pdf'],
       outputFormats: ['.pdf'],
-      executionModes: [ExecutionMode.local, ExecutionMode.server, ExecutionMode.hybrid],
+      executionModes: [
+        ExecutionMode.local,
+        ExecutionMode.server,
+        ExecutionMode.hybrid
+      ],
       requiresNetwork: true,
       supportsBatch: false,
       preservesOriginal: true,

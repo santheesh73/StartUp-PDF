@@ -41,13 +41,16 @@ class AppButton extends StatelessWidget {
         break;
       case AppButtonVariant.secondary:
         bgColor = isDark ? AppColors.surfaceDark : AppColors.surfaceLight;
-        fgColor = isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight;
+        fgColor =
+            isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight;
         break;
       case AppButtonVariant.outline:
         bgColor = Colors.transparent;
-        fgColor = isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight;
+        fgColor =
+            isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight;
         borderSide = BorderSide(
-          color: isDark ? AppColors.borderSubtleDark : AppColors.borderSubtleLight,
+          color:
+              isDark ? AppColors.borderSubtleDark : AppColors.borderSubtleLight,
         );
         break;
       case AppButtonVariant.danger:
@@ -86,11 +89,15 @@ class AppButton extends StatelessWidget {
                     Icon(icon, size: 18),
                     const SizedBox(width: AppSpacing.sm),
                   ],
-                  Text(
-                    label,
-                    style: AppTypography.body.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: fgColor,
+                  Flexible(
+                    child: Text(
+                      label,
+                      style: AppTypography.body.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: fgColor,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                      maxLines: 1,
                     ),
                   ),
                 ],

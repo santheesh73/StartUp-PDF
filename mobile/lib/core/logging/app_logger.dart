@@ -17,7 +17,8 @@ class AppLogger {
   void error(String message, [Object? error, StackTrace? stackTrace]) =>
       _log(LogLevel.error, message, error, stackTrace);
 
-  void _log(LogLevel level, String message, [Object? error, StackTrace? stackTrace]) {
+  void _log(LogLevel level, String message,
+      [Object? error, StackTrace? stackTrace]) {
     if (kReleaseMode && level == LogLevel.debug) {
       return;
     }
@@ -38,7 +39,8 @@ class AppLogger {
   String _sanitize(String input) {
     // Redact password or token fields if accidentally passed in log strings
     return input.replaceAll(
-      RegExp(r'(password|passphrase|token|secret)=([^\s,]+)', caseSensitive: false),
+      RegExp(r'(password|passphrase|token|secret)=([^\s,]+)',
+          caseSensitive: false),
       r'$1=[REDACTED]',
     );
   }

@@ -51,7 +51,12 @@ class PdfLexer {
   }
 
   static bool isWhitespace(int byte) {
-    return byte == 0 || byte == 9 || byte == 10 || byte == 12 || byte == 13 || byte == 32;
+    return byte == 0 ||
+        byte == 9 ||
+        byte == 10 ||
+        byte == 12 ||
+        byte == 13 ||
+        byte == 32;
   }
 
   static bool isDelimiter(int byte) {
@@ -74,7 +79,9 @@ class PdfLexer {
         _position++;
       } else if (b == 37) {
         // Comment starting with %: skip until end of line (LF: 10 or CR: 13)
-        while (_position < bytes.length && bytes[_position] != 10 && bytes[_position] != 13) {
+        while (_position < bytes.length &&
+            bytes[_position] != 10 &&
+            bytes[_position] != 13) {
           _position++;
         }
       } else {
@@ -101,7 +108,8 @@ class PdfLexer {
         if (isWhitespace(ch) || isDelimiter(ch)) break;
         if (ch == 35 && _position + 2 < bytes.length) {
           // Hex escape: #XX
-          final hex = String.fromCharCodes([bytes[_position + 1], bytes[_position + 2]]);
+          final hex = String.fromCharCodes(
+              [bytes[_position + 1], bytes[_position + 2]]);
           final code = int.tryParse(hex, radix: 16);
           if (code != null) {
             sb.writeCharCode(code);
@@ -124,7 +132,8 @@ class PdfLexer {
     // Dictionary opening: <<
     if (b == 60 && _position + 1 < bytes.length && bytes[_position + 1] == 60) {
       _position += 2;
-      return PdfToken(type: PdfTokenType.dictOpen, text: '<<', offset: startOffset);
+      return PdfToken(
+          type: PdfTokenType.dictOpen, text: '<<', offset: startOffset);
     }
 
     // Hex String: <hex>
@@ -143,7 +152,9 @@ class PdfLexer {
       final hexStr = hexBuffer.toString();
       final decodedBytes = <int>[];
       for (int i = 0; i < hexStr.length; i += 2) {
-        final pair = (i + 1 < hexStr.length) ? hexStr.substring(i, i + 2) : '${hexStr[i]}0';
+        final pair = (i + 1 < hexStr.length)
+            ? hexStr.substring(i, i + 2)
+            : '${hexStr[i]}0';
         final val = int.tryParse(pair, radix: 16);
         if (val != null) decodedBytes.add(val);
       }
@@ -159,19 +170,22 @@ class PdfLexer {
     // Dictionary closing: >>
     if (b == 62 && _position + 1 < bytes.length && bytes[_position + 1] == 62) {
       _position += 2;
-      return PdfToken(type: PdfTokenType.dictClose, text: '>>', offset: startOffset);
+      return PdfToken(
+          type: PdfTokenType.dictClose, text: '>>', offset: startOffset);
     }
 
     // Array opening: [
     if (b == 91) {
       _position++;
-      return PdfToken(type: PdfTokenType.arrayOpen, text: '[', offset: startOffset);
+      return PdfToken(
+          type: PdfTokenType.arrayOpen, text: '[', offset: startOffset);
     }
 
     // Array closing: ]
     if (b == 93) {
       _position++;
-      return PdfToken(type: PdfTokenType.arrayClose, text: ']', offset: startOffset);
+      return PdfToken(
+          type: PdfTokenType.arrayClose, text: ']', offset: startOffset);
     }
 
     // Literal String: (...)
@@ -186,21 +200,41 @@ class PdfLexer {
           if (_position < bytes.length) {
             final esc = bytes[_position++];
             switch (esc) {
-              case 110: buffer.add(10); break; // \n -> LF
-              case 114: buffer.add(13); break; // \r -> CR
-              case 116: buffer.add(9); break;  // \t -> TAB
-              case 98: buffer.add(8); break;   // \b -> BS
-              case 102: buffer.add(12); break; // \f -> FF
-              case 40: buffer.add(40); break;  // \( -> (
-              case 41: buffer.add(41); break;  // \) -> )
-              case 92: buffer.add(92); break;  // \\ -> \
+              case 110:
+                buffer.add(10);
+                break; // \n -> LF
+              case 114:
+                buffer.add(13);
+                break; // \r -> CR
+              case 116:
+                buffer.add(9);
+                break; // \t -> TAB
+              case 98:
+                buffer.add(8);
+                break; // \b -> BS
+              case 102:
+                buffer.add(12);
+                break; // \f -> FF
+              case 40:
+                buffer.add(40);
+                break; // \( -> (
+              case 41:
+                buffer.add(41);
+                break; // \) -> )
+              case 92:
+                buffer.add(92);
+                break; // \\ -> \
               default:
                 if (esc >= 48 && esc <= 55) {
                   // Octal \ddd
                   int oct = esc - 48;
-                  if (_position < bytes.length && bytes[_position] >= 48 && bytes[_position] <= 55) {
+                  if (_position < bytes.length &&
+                      bytes[_position] >= 48 &&
+                      bytes[_position] <= 55) {
                     oct = (oct << 3) + (bytes[_position++] - 48);
-                    if (_position < bytes.length && bytes[_position] >= 48 && bytes[_position] <= 55) {
+                    if (_position < bytes.length &&
+                        bytes[_position] >= 48 &&
+                        bytes[_position] <= 55) {
                       oct = (oct << 3) + (bytes[_position++] - 48);
                     }
                   }
@@ -236,7 +270,8 @@ class PdfLexer {
       if (isWhitespace(ch) || isDelimiter(ch)) break;
       _position++;
     }
-    final word = utf8.decode(bytes.sublist(startWord, _position), allowMalformed: true);
+    final word =
+        utf8.decode(bytes.sublist(startWord, _position), allowMalformed: true);
 
     // Number check: +123, -45, 12.34
     final intVal = int.tryParse(word);

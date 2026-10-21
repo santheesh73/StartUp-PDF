@@ -32,7 +32,8 @@ final processingServiceProvider = Provider<PdfProcessingService>((ref) {
 final currentDocumentProvider = StateProvider<PdfDocumentInfo?>((ref) => null);
 
 /// State of the last completed PDF operation result.
-final lastOperationResultProvider = StateProvider<PdfOperationResult?>((ref) => null);
+final lastOperationResultProvider =
+    StateProvider<PdfOperationResult?>((ref) => null);
 
 /// Currently viewed page index (0-based) in the document viewer.
 final currentViewedPageIndexProvider = StateProvider<int>((ref) => 0);

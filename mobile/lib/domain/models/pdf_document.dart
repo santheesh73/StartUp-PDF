@@ -85,13 +85,16 @@ class PdfPageGeometry {
   bool get isLandscape => width > height;
 
   /// Effective display width after applying page rotation.
-  double get effectiveWidth => (rotation == 90 || rotation == 270) ? height : width;
+  double get effectiveWidth =>
+      (rotation == 90 || rotation == 270) ? height : width;
 
   /// Effective display height after applying page rotation.
-  double get effectiveHeight => (rotation == 90 || rotation == 270) ? width : height;
+  double get effectiveHeight =>
+      (rotation == 90 || rotation == 270) ? width : height;
 
   @override
-  String toString() => 'Page $pageNumber: ${width.toStringAsFixed(1)}x${height.toStringAsFixed(1)} pt (${rotation}°)';
+  String toString() =>
+      'Page $pageNumber: ${width.toStringAsFixed(1)}x${height.toStringAsFixed(1)} pt ($rotation°)';
 }
 
 /// Comprehensive document structure, metadata, and page count.

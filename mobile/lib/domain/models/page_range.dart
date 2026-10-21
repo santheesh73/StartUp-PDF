@@ -17,7 +17,8 @@ class ValidatedPageRange {
   });
 
   /// 1-based page numbers for display.
-  List<int> get oneBasedPageNumbers => zeroBasedIndices.map((i) => i + 1).toList();
+  List<int> get oneBasedPageNumbers =>
+      zeroBasedIndices.map((i) => i + 1).toList();
 
   /// Count of pages in this validated range.
   int get count => zeroBasedIndices.length;
@@ -26,7 +27,8 @@ class ValidatedPageRange {
   bool get isEmpty => zeroBasedIndices.isEmpty;
 
   /// Whether a specific 0-based index is included.
-  bool containsIndex(int zeroBasedIndex) => zeroBasedIndices.contains(zeroBasedIndex);
+  bool containsIndex(int zeroBasedIndex) =>
+      zeroBasedIndices.contains(zeroBasedIndex);
 
   /// Formatted display string, e.g. "1-3, 5, 8-10".
   String toDisplayString() {
@@ -51,11 +53,13 @@ class ValidatedPageRange {
   /// Construct a ValidatedPageRange from explicit 0-based indices.
   static Result<ValidatedPageRange, InvalidInputError> fromIndices(
     List<int> indices,
-    int totalPages,
-  ) {
+    int totalPages, {
+    bool preserveOrder = false,
+  }) {
     if (totalPages <= 0) {
       return const Failure(
-        InvalidInputError(message: 'Document contains no pages or invalid page count.'),
+        InvalidInputError(
+            message: 'Document contains no pages or invalid page count.'),
       );
     }
     if (indices.isEmpty) {
@@ -64,30 +68,50 @@ class ValidatedPageRange {
       );
     }
 
-    final sorted = indices.toSet().toList()..sort();
-    for (final index in sorted) {
+    final resolved = <int>[];
+    final seen = <int>{};
+    for (final index in indices) {
       if (index < 0 || index >= totalPages) {
         return Failure(
           InvalidInputError(
-            message: 'Page index ${index + 1} is out of bounds for a document with $totalPages pages.',
+            message:
+                'Page index ${index + 1} is out of bounds for a document with $totalPages pages.',
             details: {'invalidPage': index + 1, 'totalPages': totalPages},
           ),
         );
       }
+      if (seen.add(index)) {
+        resolved.add(index);
+      }
     }
 
-    return Success(ValidatedPageRange._(zeroBasedIndices: sorted, totalPages: totalPages));
+    if (!preserveOrder) {
+      resolved.sort();
+    }
+
+    return Success(ValidatedPageRange._(
+        zeroBasedIndices: resolved, totalPages: totalPages));
+  }
+
+  /// Construct a ValidatedPageRange with explicit sequence order preserved.
+  static Result<ValidatedPageRange, InvalidInputError> sequence(
+    List<int> orderedIndices,
+    int totalPages,
+  ) {
+    return fromIndices(orderedIndices, totalPages, preserveOrder: true);
   }
 
   /// Select all pages in the document.
   static Result<ValidatedPageRange, InvalidInputError> all(int totalPages) {
     if (totalPages <= 0) {
       return const Failure(
-        InvalidInputError(message: 'Document contains no pages or invalid page count.'),
+        InvalidInputError(
+            message: 'Document contains no pages or invalid page count.'),
       );
     }
     final allIndices = List<int>.generate(totalPages, (i) => i);
-    return Success(ValidatedPageRange._(zeroBasedIndices: allIndices, totalPages: totalPages));
+    return Success(ValidatedPageRange._(
+        zeroBasedIndices: allIndices, totalPages: totalPages));
   }
 
   /// Parse a user-entered page range expression.
@@ -98,11 +122,13 @@ class ValidatedPageRange {
   /// - Keywords: "all", "odd", "even"
   static Result<ValidatedPageRange, InvalidInputError> parse(
     String expression,
-    int totalPages,
-  ) {
+    int totalPages, {
+    bool preserveOrder = false,
+  }) {
     if (totalPages <= 0) {
       return const Failure(
-        InvalidInputError(message: 'Document contains no pages or invalid page count.'),
+        InvalidInputError(
+            message: 'Document contains no pages or invalid page count.'),
       );
     }
 
@@ -122,7 +148,8 @@ class ValidatedPageRange {
       for (int i = 0; i < totalPages; i += 2) {
         oddIndices.add(i);
       }
-      return Success(ValidatedPageRange._(zeroBasedIndices: oddIndices, totalPages: totalPages));
+      return Success(ValidatedPageRange._(
+          zeroBasedIndices: oddIndices, totalPages: totalPages));
     }
     if (lower == 'even') {
       final evenIndices = <int>[];
@@ -131,10 +158,12 @@ class ValidatedPageRange {
       }
       if (evenIndices.isEmpty) {
         return const Failure(
-          InvalidInputError(message: 'Document does not contain any even pages.'),
+          InvalidInputError(
+              message: 'Document does not contain any even pages.'),
         );
       }
-      return Success(ValidatedPageRange._(zeroBasedIndices: evenIndices, totalPages: totalPages));
+      return Success(ValidatedPageRange._(
+          zeroBasedIndices: evenIndices, totalPages: totalPages));
     }
 
     final segments = trimmed.split(',');
@@ -149,7 +178,8 @@ class ValidatedPageRange {
         if (bounds.length != 2) {
           return Failure(
             InvalidInputError(
-              message: 'Invalid range syntax "$part". Expected format like "1-5".',
+              message:
+                  'Invalid range syntax "$part". Expected format like "1-5".',
             ),
           );
         }
@@ -179,7 +209,8 @@ class ValidatedPageRange {
         if (maxPage > totalPages) {
           return Failure(
             InvalidInputError(
-              message: 'Page $maxPage exceeds document page count ($totalPages).',
+              message:
+                  'Page $maxPage exceeds document page count ($totalPages).',
               details: {'exceededPage': maxPage, 'totalPages': totalPages},
             ),
           );
@@ -207,7 +238,8 @@ class ValidatedPageRange {
         if (pageNum > totalPages) {
           return Failure(
             InvalidInputError(
-              message: 'Page $pageNum exceeds document page count ($totalPages).',
+              message:
+                  'Page $pageNum exceeds document page count ($totalPages).',
               details: {'exceededPage': pageNum, 'totalPages': totalPages},
             ),
           );
@@ -222,8 +254,12 @@ class ValidatedPageRange {
       );
     }
 
-    final sorted = resolved0Based.toList()..sort();
-    return Success(ValidatedPageRange._(zeroBasedIndices: sorted, totalPages: totalPages));
+    final resolvedList = resolved0Based.toList();
+    if (!preserveOrder) {
+      resolvedList.sort();
+    }
+    return Success(ValidatedPageRange._(
+        zeroBasedIndices: resolvedList, totalPages: totalPages));
   }
 
   /// Invert range: returns all pages in the document that are NOT in this range.
@@ -239,7 +275,8 @@ class ValidatedPageRange {
         InvalidInputError(message: 'Inverted page range is empty.'),
       );
     }
-    return Success(ValidatedPageRange._(zeroBasedIndices: inverted, totalPages: totalPages));
+    return Success(ValidatedPageRange._(
+        zeroBasedIndices: inverted, totalPages: totalPages));
   }
 
   /// Validate page removal: ensures document will have at least 1 remaining page.
@@ -247,8 +284,12 @@ class ValidatedPageRange {
     if (zeroBasedIndices.length >= totalPages) {
       return Failure(
         InvalidInputError(
-          message: 'Cannot delete all pages in document ($totalPages). At least one page must remain.',
-          details: {'attemptedToDelete': zeroBasedIndices.length, 'totalPages': totalPages},
+          message:
+              'Cannot delete all pages in document ($totalPages). At least one page must remain.',
+          details: {
+            'attemptedToDelete': zeroBasedIndices.length,
+            'totalPages': totalPages
+          },
         ),
       );
     }

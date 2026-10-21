@@ -9,7 +9,8 @@ import '../fixtures/sample_pdfs.dart';
 void main() {
   group('PdfLexer Tokenization Tests', () {
     test('Tokenizes basic PDF literals, names, numbers, and strings', () {
-      final input = utf8.encode('/Catalog 42 -17 3.14 (Hello World) <48656C6C6F> true false null');
+      final input = utf8.encode(
+          '/Catalog 42 -17 3.14 (Hello World) <48656C6C6F> true false null');
       final lexer = PdfLexer(input);
 
       final t1 = lexer.nextToken();
@@ -49,7 +50,8 @@ void main() {
     });
 
     test('Skips PDF comments and whitespace correctly', () {
-      final input = utf8.encode('   % This is a comment\n  /Type % another comment\r\n 123 ');
+      final input = utf8
+          .encode('   % This is a comment\n  /Type % another comment\r\n 123 ');
       final lexer = PdfLexer(input);
 
       final t1 = lexer.nextToken();
@@ -73,7 +75,8 @@ void main() {
 
   group('PdfParser Document Parsing Tests', () {
     test('Parses valid single-page PDF fixture correctly', () {
-      final bytes = SamplePdfFixtures.createSinglePagePdf(title: 'Contract Single Page');
+      final bytes =
+          SamplePdfFixtures.createSinglePagePdf(title: 'Contract Single Page');
       final parser = PdfParser(bytes);
       final result = parser.parse();
 

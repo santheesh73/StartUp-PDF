@@ -20,7 +20,8 @@ void main() {
       engine = DartPdfEngine();
       await engine.initialize();
       pipeline = LocalFilePipeline(baseTempDir: tempDir);
-      processingService = PdfProcessingService(engine: engine, filePipeline: pipeline);
+      processingService =
+          PdfProcessingService(engine: engine, filePipeline: pipeline);
     });
 
     tearDown(() async {
@@ -41,12 +42,14 @@ void main() {
       expect(token.isCancelled, isTrue);
       expect(listenerFired, isTrue);
 
-      expect(() => token.throwIfCancelled(), throwsA(isA<OperationCancelledError>()));
+      expect(() => token.throwIfCancelled(),
+          throwsA(isA<OperationCancelledError>()));
     });
 
     test('Processing honors pre-cancelled token and cleans up', () async {
       final sourceFile = File('${tempDir.path}/source.pdf');
-      await sourceFile.writeAsBytes(SamplePdfFixtures.createSinglePagePdf(), flush: true);
+      await sourceFile.writeAsBytes(SamplePdfFixtures.createSinglePagePdf(),
+          flush: true);
 
       final token = CancellationToken()..cancel();
 
@@ -62,13 +65,17 @@ void main() {
       expect(result.errorOrNull, isA<OperationCancelledError>());
 
       // Scratch folder must not leave orphaned artifacts
-      final scratchDir = Directory('${tempDir.path}/startup_pdf_scratch/op_pre_cancel');
+      final scratchDir =
+          Directory('${tempDir.path}/startup_pdf_scratch/op_pre_cancel');
       expect(await scratchDir.exists(), isFalse);
     });
 
-    test('Processing service cleans up scratch artifacts after successful execution', () async {
+    test(
+        'Processing service cleans up scratch artifacts after successful execution',
+        () async {
       final sourceFile = File('${tempDir.path}/doc.pdf');
-      await sourceFile.writeAsBytes(SamplePdfFixtures.createMultiPagePdf(3), flush: true);
+      await sourceFile.writeAsBytes(SamplePdfFixtures.createMultiPagePdf(3),
+          flush: true);
 
       const opId = 'op_success_cleanup';
       final range = ValidatedPageRange.parse('1', 3).dataOrNull!;
@@ -95,9 +102,12 @@ void main() {
       expect(await scratchDir.exists(), isFalse);
     });
 
-    test('Processing service preserves output when outputDirectory is null and cleans scratch', () async {
+    test(
+        'Processing service preserves output when outputDirectory is null and cleans scratch',
+        () async {
       final sourceFile = File('${tempDir.path}/doc_default.pdf');
-      await sourceFile.writeAsBytes(SamplePdfFixtures.createMultiPagePdf(3), flush: true);
+      await sourceFile.writeAsBytes(SamplePdfFixtures.createMultiPagePdf(3),
+          flush: true);
 
       const opId = 'op_default_out_cleanup';
       final range = ValidatedPageRange.parse('1', 3).dataOrNull!;
@@ -114,7 +124,8 @@ void main() {
 
       final outputPath = result.dataOrNull!.outputFilePath;
       final outputFile = File(outputPath);
-      expect(await outputFile.exists(), isTrue, reason: 'Output file must exist after scratch cleanup');
+      expect(await outputFile.exists(), isTrue,
+          reason: 'Output file must exist after scratch cleanup');
 
       // Scratch directory was removed
       final scratchDir = Directory('${tempDir.path}/startup_pdf_scratch/$opId');

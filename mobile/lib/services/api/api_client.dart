@@ -21,7 +21,8 @@ class OnlineProcessingApiClient implements OnlineProcessingApi {
     String? baseUrl,
     this.timeout = const Duration(seconds: 30),
     this.clientFactory,
-  }) : baseUrl = (baseUrl ?? 'http://10.0.2.2:8000/api/v1').replaceAll(RegExp(r'/+$'), '');
+  }) : baseUrl = (baseUrl ?? 'http://10.0.2.2:8000/api/v1')
+            .replaceAll(RegExp(r'/+$'), '');
 
   HttpClient _createClient() {
     if (clientFactory != null) {
@@ -103,7 +104,8 @@ class OnlineProcessingApiClient implements OnlineProcessingApi {
     } on TimeoutException {
       throw ApiException(
         code: 'REQUEST_TIMEOUT',
-        message: 'Processing server did not respond within ${timeout.inSeconds}s',
+        message:
+            'Processing server did not respond within ${timeout.inSeconds}s',
         statusCode: 408,
         retryable: true,
       );
@@ -170,7 +172,9 @@ class OnlineProcessingApiClient implements OnlineProcessingApi {
     );
     final map = data as Map<String, dynamic>;
     final list = map['tools'] as List<dynamic>;
-    return list.map((e) => ToolSummaryDto.fromJson(e as Map<String, dynamic>)).toList();
+    return list
+        .map((e) => ToolSummaryDto.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 
   @override

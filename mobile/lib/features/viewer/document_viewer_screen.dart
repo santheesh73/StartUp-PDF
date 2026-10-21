@@ -9,7 +9,6 @@ import '../../core/result/result.dart';
 import '../../domain/models/page_range.dart';
 import '../../domain/models/pdf_document.dart';
 import '../../domain/models/pdf_operation.dart';
-import '../../domain/models/processing_progress.dart';
 import '../../shared/components/app_button.dart';
 import '../../shared/components/app_card.dart';
 import '../../shared/components/error_view.dart';
@@ -24,14 +23,16 @@ class DocumentViewerScreen extends ConsumerStatefulWidget {
   const DocumentViewerScreen({super.key, this.initialFilePath});
 
   @override
-  ConsumerState<DocumentViewerScreen> createState() => _DocumentViewerScreenState();
+  ConsumerState<DocumentViewerScreen> createState() =>
+      _DocumentViewerScreenState();
 }
 
 class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
   bool _isProcessing = false;
   String _processingStage = '';
   AppError? _lastError;
-  final TextEditingController _pageRangeController = TextEditingController(text: '1');
+  final TextEditingController _pageRangeController =
+      TextEditingController(text: '1');
 
   @override
   void initState() {
@@ -86,14 +87,16 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
     try {
       final sampleBytes = _generateSamplePdfBytes();
       final tempDir = Directory.systemTemp;
-      final fixtureFile = File('${tempDir.path}${Platform.pathSeparator}sample_startup_pdf.pdf');
+      final fixtureFile = File(
+          '${tempDir.path}${Platform.pathSeparator}sample_startup_pdf.pdf');
       await fixtureFile.writeAsBytes(sampleBytes, flush: true);
 
       await _loadDocument(fixtureFile.path);
     } catch (e) {
       setState(() {
         _isProcessing = false;
-        _lastError = FileSystemError(message: 'Failed to create fixture document: $e');
+        _lastError =
+            FileSystemError(message: 'Failed to create fixture document: $e');
       });
     }
   }
@@ -107,37 +110,45 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
 
     // Obj 1: Catalog
     offsets.add(buffer.length);
-    buffer.add(utf8.encode('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n'));
+    buffer.add(
+        utf8.encode('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n'));
 
     // Obj 2: Pages Root
     offsets.add(buffer.length);
-    buffer.add(utf8.encode('2 0 obj\n<< /Type /Pages /Count 3 /Kids [ 3 0 R 4 0 R 5 0 R ] >>\nendobj\n'));
+    buffer.add(utf8.encode(
+        '2 0 obj\n<< /Type /Pages /Count 3 /Kids [ 3 0 R 4 0 R 5 0 R ] >>\nendobj\n'));
 
     // Obj 3: Page 1 (Letter Portrait)
     offsets.add(buffer.length);
-    buffer.add(utf8.encode('3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [ 0 0 612 792 ] /Rotate 0 >>\nendobj\n'));
+    buffer.add(utf8.encode(
+        '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [ 0 0 612 792 ] /Rotate 0 >>\nendobj\n'));
 
     // Obj 4: Page 2 (Letter Landscape)
     offsets.add(buffer.length);
-    buffer.add(utf8.encode('4 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [ 0 0 792 612 ] /Rotate 0 >>\nendobj\n'));
+    buffer.add(utf8.encode(
+        '4 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [ 0 0 792 612 ] /Rotate 0 >>\nendobj\n'));
 
     // Obj 5: Page 3 (Letter Portrait)
     offsets.add(buffer.length);
-    buffer.add(utf8.encode('5 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [ 0 0 612 792 ] /Rotate 0 >>\nendobj\n'));
+    buffer.add(utf8.encode(
+        '5 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [ 0 0 612 792 ] /Rotate 0 >>\nendobj\n'));
 
     // Obj 6: Info
     offsets.add(buffer.length);
-    buffer.add(utf8.encode('6 0 obj\n<< /Title (Startup-PDF Sample Document) /Author (Antigravity) /Producer (Startup-PDF Engine) >>\nendobj\n'));
+    buffer.add(utf8.encode(
+        '6 0 obj\n<< /Title (Startup-PDF Sample Document) /Author (Antigravity) /Producer (Startup-PDF Engine) >>\nendobj\n'));
 
     // XRef table
     final xrefOffset = buffer.length;
     buffer.add(utf8.encode('xref\n0 7\n0000000000 65535 f \n'));
     for (final offset in offsets) {
-      buffer.add(utf8.encode('${offset.toString().padLeft(10, '0')} 00000 n \n'));
+      buffer
+          .add(utf8.encode('${offset.toString().padLeft(10, '0')} 00000 n \n'));
     }
 
     // Trailer
-    buffer.add(utf8.encode('trailer\n<< /Size 7 /Root 1 0 R /Info 6 0 R >>\nstartxref\n$xrefOffset\n%%EOF\n'));
+    buffer.add(utf8.encode(
+        'trailer\n<< /Size 7 /Root 1 0 R /Info 6 0 R >>\nstartxref\n$xrefOffset\n%%EOF\n'));
 
     return buffer.toBytes();
   }
@@ -174,7 +185,8 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
         onProgress: (p) => setState(() => _processingStage = p.stageMessage),
       );
     } else if (toolId == 'extract-pages') {
-      final rangeResult = ValidatedPageRange.parse(_pageRangeController.text, doc.pageCount);
+      final rangeResult =
+          ValidatedPageRange.parse(_pageRangeController.text, doc.pageCount);
       if (rangeResult.isFailure) {
         setState(() {
           _isProcessing = false;
@@ -189,7 +201,8 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
         onProgress: (p) => setState(() => _processingStage = p.stageMessage),
       );
     } else if (toolId == 'remove-pages') {
-      final rangeResult = ValidatedPageRange.parse(_pageRangeController.text, doc.pageCount);
+      final rangeResult =
+          ValidatedPageRange.parse(_pageRangeController.text, doc.pageCount);
       if (rangeResult.isFailure) {
         setState(() {
           _isProcessing = false;
@@ -227,7 +240,7 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
   }
 
   void _showSuccessDialog(PdfOperationResult res) {
-    showDialog(
+    showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Row(
@@ -243,7 +256,8 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
           children: [
             Text('Output verified and validated by local engine:'),
             const SizedBox(height: 8),
-            Text('Pages: ${res.pageCount}', style: const TextStyle(fontWeight: FontWeight.bold)),
+            Text('Pages: ${res.pageCount}',
+                style: const TextStyle(fontWeight: FontWeight.bold)),
             Text('Size: ${res.outputSizeBytes} bytes'),
             Text('Duration: ${res.executionDuration.inMilliseconds} ms'),
             const SizedBox(height: 8),
@@ -304,11 +318,13 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.description_outlined, size: 64, color: AppColors.neutral500),
+            const Icon(Icons.description_outlined,
+                size: 64, color: AppColors.neutral500),
             const SizedBox(height: AppSpacing.md),
             Text(
               'No PDF Document Loaded',
-              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+              style: theme.textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: AppSpacing.sm),
             const Text(
@@ -336,7 +352,8 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
     );
   }
 
-  Widget _buildDocumentView(ThemeData theme, PdfDocumentInfo doc, int pageIndex) {
+  Widget _buildDocumentView(
+      ThemeData theme, PdfDocumentInfo doc, int pageIndex) {
     final pageGeometry = doc.pageAt(pageIndex);
 
     return ListView(
@@ -364,7 +381,8 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
                   Expanded(
                     child: Text(
                       doc.metadata.title ?? doc.reference.fileName,
-                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                      style: theme.textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.bold),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -375,7 +393,11 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
               _buildInfoRow('File Size', doc.reference.formattedFileSize),
               _buildInfoRow('Total Pages', '${doc.pageCount} pages'),
               _buildInfoRow('PDF Version', 'PDF ${doc.metadata.pdfVersion}'),
-              _buildInfoRow('Encryption', doc.metadata.isEncrypted ? 'Password Protected' : 'None (Unencrypted)'),
+              _buildInfoRow(
+                  'Encryption',
+                  doc.metadata.isEncrypted
+                      ? 'Password Protected'
+                      : 'None (Unencrypted)'),
               if (doc.metadata.author != null)
                 _buildInfoRow('Author', doc.metadata.author!),
             ],
@@ -393,11 +415,13 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
                 children: [
                   Text(
                     'Page Inspector',
-                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+                    style: theme.textTheme.titleSmall
+                        ?.copyWith(fontWeight: FontWeight.bold),
                   ),
                   Text(
                     'Page ${pageIndex + 1} of ${doc.pageCount}',
-                    style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
+                    style: theme.textTheme.bodySmall
+                        ?.copyWith(fontWeight: FontWeight.bold),
                   ),
                 ],
               ),
@@ -415,7 +439,9 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(
-                          pageGeometry.isLandscape ? Icons.crop_landscape : Icons.crop_portrait,
+                          pageGeometry.isLandscape
+                              ? Icons.crop_landscape
+                              : Icons.crop_portrait,
                           size: 48,
                           color: AppColors.primary,
                         ),
@@ -439,14 +465,18 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
                     IconButton(
                       icon: const Icon(Icons.chevron_left),
                       onPressed: pageIndex > 0
-                          ? () => ref.read(currentViewedPageIndexProvider.notifier).state--
+                          ? () => ref
+                              .read(currentViewedPageIndexProvider.notifier)
+                              .state--
                           : null,
                     ),
                     Text('Page ${pageIndex + 1}'),
                     IconButton(
                       icon: const Icon(Icons.chevron_right),
                       onPressed: pageIndex < doc.pageCount - 1
-                          ? () => ref.read(currentViewedPageIndexProvider.notifier).state++
+                          ? () => ref
+                              .read(currentViewedPageIndexProvider.notifier)
+                              .state++
                           : null,
                     ),
                   ],
@@ -464,7 +494,8 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
             children: [
               Text(
                 'Execute Local Offline Tool',
-                style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+                style: theme.textTheme.titleSmall
+                    ?.copyWith(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: AppSpacing.sm),
               TextField(

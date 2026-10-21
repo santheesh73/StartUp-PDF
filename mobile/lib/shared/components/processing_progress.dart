@@ -30,7 +30,9 @@ class ProcessingProgress extends StatelessWidget {
                 stageMessage,
                 style: AppTypography.caption.copyWith(
                   fontWeight: FontWeight.w500,
-                  color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
+                  color: isDark
+                      ? AppColors.textSecondaryDark
+                      : AppColors.textSecondaryLight,
                 ),
                 overflow: TextOverflow.ellipsis,
               ),
@@ -41,7 +43,9 @@ class ProcessingProgress extends StatelessWidget {
                 style: AppTypography.mono.copyWith(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
+                  color: isDark
+                      ? AppColors.textPrimaryDark
+                      : AppColors.textPrimaryLight,
                 ),
               ),
           ],
@@ -53,13 +57,17 @@ class ProcessingProgress extends StatelessWidget {
               ? LinearProgressIndicator(
                   value: progress!.clamp(0.0, 1.0),
                   minHeight: 6,
-                  backgroundColor: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
-                  valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
+                  backgroundColor:
+                      isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
+                  valueColor:
+                      const AlwaysStoppedAnimation<Color>(AppColors.primary),
                 )
               : LinearProgressIndicator(
                   minHeight: 6,
-                  backgroundColor: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
-                  valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
+                  backgroundColor:
+                      isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
+                  valueColor:
+                      const AlwaysStoppedAnimation<Color>(AppColors.primary),
                 ),
         ),
         if (onCancel != null) ...[
@@ -70,7 +78,9 @@ class ProcessingProgress extends StatelessWidget {
               child: Text(
                 'Cancel Operation',
                 style: AppTypography.caption.copyWith(
-                  color: isDark ? AppColors.textMutedDark : AppColors.textSecondaryLight,
+                  color: isDark
+                      ? AppColors.textMutedDark
+                      : AppColors.textSecondaryLight,
                   fontWeight: FontWeight.w600,
                 ),
               ),

@@ -57,7 +57,8 @@ class PdfWriter {
     }
 
     // 4. Trailer
-    buffer.add(utf8.encode('trailer\n<<\n  /Size $size\n  /Root $catalogRef\n'));
+    buffer
+        .add(utf8.encode('trailer\n<<\n  /Size $size\n  /Root $catalogRef\n'));
     if (infoRef != null) {
       buffer.add(utf8.encode('  /Info $infoRef\n'));
     }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../../data/local/tool_catalog_data.dart';
 import '../../domain/models/tool.dart';
 import '../../shared/components/category_pills.dart';
@@ -16,7 +17,7 @@ class _ToolCatalogScreenState extends State<ToolCatalogScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final allTools = ToolCatalogData.allTools;
+    const allTools = ToolCatalogData.allTools;
     final filteredTools = _selectedCategory == null
         ? allTools
         : allTools.where((t) => t.category == _selectedCategory).toList();
@@ -47,12 +48,27 @@ class _ToolCatalogScreenState extends State<ToolCatalogScreen> {
                 return ToolCard(
                   tool: tool,
                   onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('${tool.displayName} is in development (${tool.status.name}).'),
-                        duration: const Duration(seconds: 2),
-                      ),
-                    );
+                    const verifiedToolIds = {
+                      'merge-pdf',
+                      'split-pdf',
+                      'remove-pages',
+                      'extract-pages',
+                      'organize-pages',
+                      'rotate-pdf',
+                    };
+
+                    if (verifiedToolIds.contains(tool.id) ||
+                        tool.status == ToolStatus.available) {
+                      context.push(tool.route);
+                    } else {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                              '${tool.displayName} is in development (${tool.status.name}).'),
+                          duration: const Duration(seconds: 2),
+                        ),
+                      );
+                    }
                   },
                 );
               },

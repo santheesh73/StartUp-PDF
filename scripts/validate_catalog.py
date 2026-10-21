@@ -164,10 +164,27 @@ def validate_catalog() -> int:
         if t["status"] not in VALID_STATUSES:
             print(f"[!] FAILED: Tool '{tid}' has invalid status: {t['status']}")
             return 1
-
-        if t["status"] == "available" or t["availability"] == "available":
-            print(f"[!] FAILED: Tool '{tid}' falsely advertised as available")
+        if t["availability"] not in VALID_STATUSES:
+            print(f"[!] FAILED: Tool '{tid}' has invalid availability: {t['availability']}")
             return 1
+
+        verified_tools = {
+            "merge-pdf",
+            "split-pdf",
+            "remove-pages",
+            "extract-pages",
+            "organize-pages",
+            "rotate-pdf",
+        }
+
+        if tid in verified_tools:
+            if t["status"] != "available" or t["availability"] != "available":
+                print(f"[!] FAILED: Phase 4 verified tool '{tid}' must be marked as available")
+                return 1
+        else:
+            if t["status"] == "available" or t["availability"] == "available":
+                print(f"[!] FAILED: Tool '{tid}' falsely advertised as available")
+                return 1
 
     print("[+] All tool properties, routes, execution modes, and statuses validated")
 

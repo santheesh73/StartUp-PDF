@@ -42,15 +42,34 @@ void main() {
       final ids = tools.map((t) => t.id).toSet();
       expect(ids.length, equals(33), reason: 'Tool IDs must all be unique');
 
-      // Verify no tool is falsely marked as available before Phase 3+
+      // Verify Phase 4 implemented tools are verified/available, and rest remain planned
+      const phase4ToolIds = {
+        'merge-pdf',
+        'split-pdf',
+        'remove-pages',
+        'extract-pages',
+        'organize-pages',
+        'rotate-pdf',
+      };
       for (final tool in tools) {
-        expect(
-          tool.status == ToolStatus.planned ||
-              tool.status == ToolStatus.inDevelopment ||
-              tool.status == ToolStatus.underEvaluation,
-          isTrue,
-          reason: 'Tool ${tool.id} should not be marked available prior to implementation',
-        );
+        if (phase4ToolIds.contains(tool.id)) {
+          expect(
+            tool.status == ToolStatus.available ||
+                tool.status == ToolStatus.verified,
+            isTrue,
+            reason:
+                'Tool ${tool.id} should be marked available/verified in Phase 4',
+          );
+        } else {
+          expect(
+            tool.status == ToolStatus.planned ||
+                tool.status == ToolStatus.inDevelopment ||
+                tool.status == ToolStatus.underEvaluation,
+            isTrue,
+            reason:
+                'Unimplemented tool ${tool.id} should not be marked available prior to implementation',
+          );
+        }
       }
     });
 
@@ -68,14 +87,23 @@ void main() {
       expect(categories.contains(ToolCategory.ai), isTrue);
 
       // Verify tool distribution matches product specifications
-      expect(tools.where((t) => t.category == ToolCategory.organize).length, equals(5));
-      expect(tools.where((t) => t.category == ToolCategory.optimize).length, equals(2));
-      expect(tools.where((t) => t.category == ToolCategory.convertToPdf).length, equals(5));
-      expect(tools.where((t) => t.category == ToolCategory.convertFromPdf).length, equals(5));
-      expect(tools.where((t) => t.category == ToolCategory.edit).length, equals(6));
-      expect(tools.where((t) => t.category == ToolCategory.security).length, equals(6));
-      expect(tools.where((t) => t.category == ToolCategory.scan).length, equals(2));
-      expect(tools.where((t) => t.category == ToolCategory.ai).length, equals(2));
+      expect(tools.where((t) => t.category == ToolCategory.organize).length,
+          equals(5));
+      expect(tools.where((t) => t.category == ToolCategory.optimize).length,
+          equals(2));
+      expect(tools.where((t) => t.category == ToolCategory.convertToPdf).length,
+          equals(5));
+      expect(
+          tools.where((t) => t.category == ToolCategory.convertFromPdf).length,
+          equals(5));
+      expect(tools.where((t) => t.category == ToolCategory.edit).length,
+          equals(6));
+      expect(tools.where((t) => t.category == ToolCategory.security).length,
+          equals(6));
+      expect(tools.where((t) => t.category == ToolCategory.scan).length,
+          equals(2));
+      expect(
+          tools.where((t) => t.category == ToolCategory.ai).length, equals(2));
     });
 
     test('Tool routes are unique and formatted correctly', () {

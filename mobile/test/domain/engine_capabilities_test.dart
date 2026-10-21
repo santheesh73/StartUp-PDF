@@ -17,15 +17,17 @@ void main() {
       expect(engine.isReady, isTrue);
     });
 
-    test('Engine supports core Phase 3 offline tools', () {
+    test('Engine supports core Phase 4 offline tools', () {
       expect(engine.supportsTool('merge-pdf'), isTrue);
       expect(engine.supportsTool('split-pdf'), isTrue);
       expect(engine.supportsTool('extract-pages'), isTrue);
       expect(engine.supportsTool('remove-pages'), isTrue);
       expect(engine.supportsTool('rotate-pdf'), isTrue);
+      expect(engine.supportsTool('organize-pages'), isTrue);
     });
 
-    test('Engine honestly rejects unsupported tools with documented reasons', () {
+    test('Engine honestly rejects unsupported tools with documented reasons',
+        () {
       expect(engine.supportsTool('compress-pdf'), isFalse);
       expect(engine.supportsTool('ocr-pdf'), isFalse);
       expect(engine.supportsTool('word-to-pdf'), isFalse);
@@ -44,8 +46,11 @@ void main() {
       expect(engine.supportsCapability(EngineCapability.extractPages), isTrue);
       expect(engine.supportsCapability(EngineCapability.removePages), isTrue);
       expect(engine.supportsCapability(EngineCapability.rotatePages), isTrue);
-      expect(engine.supportsCapability(EngineCapability.encryptionDetection), isTrue);
-      expect(engine.supportsCapability(EngineCapability.outputValidation), isTrue);
+      expect(engine.supportsCapability(EngineCapability.organizePages), isTrue);
+      expect(engine.supportsCapability(EngineCapability.encryptionDetection),
+          isTrue);
+      expect(
+          engine.supportsCapability(EngineCapability.outputValidation), isTrue);
 
       // Honest declaration: pure Dart engine does not include a native rasterizer
       expect(engine.supportsCapability(EngineCapability.rendering), isFalse);

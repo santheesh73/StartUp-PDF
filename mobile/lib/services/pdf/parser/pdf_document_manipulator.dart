@@ -14,12 +14,14 @@ class PdfDocumentManipulator {
   Result<Uint8List, AppError> merge(List<ParsedPdfDocument> documents) {
     if (documents.isEmpty) {
       return const Failure(
-        InvalidInputError(message: 'At least one PDF document is required for merge.'),
+        InvalidInputError(
+            message: 'At least one PDF document is required for merge.'),
       );
     }
     if (documents.length == 1) {
       return const Failure(
-        InvalidInputError(message: 'Merge operation requires at least 2 PDF documents.'),
+        InvalidInputError(
+            message: 'Merge operation requires at least 2 PDF documents.'),
       );
     }
 
@@ -65,12 +67,12 @@ class PdfDocumentManipulator {
           final typeObj = remappedValue['Type'];
           if (typeObj is PdfName && typeObj.cleanName == 'Page') {
             var updated = remappedValue.set('Parent', pagesRef);
-            if (!updated.containsKey('MediaBox')) {
-              final matchingPage = doc.pages.cast<PdfPageNode?>().firstWhere(
-                    (p) => p?.pageRef.objNumber == entry.key,
-                    orElse: () => null,
-                  );
-              if (matchingPage != null) {
+            final matchingPage = doc.pages.cast<PdfPageNode?>().firstWhere(
+                  (p) => p?.pageRef.objNumber == entry.key,
+                  orElse: () => null,
+                );
+            if (matchingPage != null) {
+              if (!updated.containsKey('MediaBox')) {
                 updated = updated.set(
                   'MediaBox',
                   PdfArray([
@@ -79,6 +81,13 @@ class PdfDocumentManipulator {
                     PdfNumber(matchingPage.geometry.width),
                     PdfNumber(matchingPage.geometry.height),
                   ]),
+                );
+              }
+              if (!updated.containsKey('Rotate') &&
+                  matchingPage.geometry.rotation != 0) {
+                updated = updated.set(
+                  'Rotate',
+                  PdfNumber.integer(matchingPage.geometry.rotation),
                 );
               }
             }
@@ -106,7 +115,9 @@ class PdfDocumentManipulator {
 
     if (allPageRefs.isEmpty) {
       return const Failure(
-        PdfCorruptedError(message: 'Failed to extract valid pages from source documents for merge.'),
+        PdfCorruptedError(
+            message:
+                'Failed to extract valid pages from source documents for merge.'),
       );
     }
 
@@ -138,7 +149,7 @@ class PdfDocumentManipulator {
     );
 
     // Build /Info object
-    final infoDict = const PdfDictionary({
+    const infoDict = PdfDictionary({
       'Producer': PdfString('Startup-PDF Engine (Offline Mobile)'),
       'Title': PdfString('Merged Document'),
     });
@@ -189,7 +200,8 @@ class PdfDocumentManipulator {
 
     if (targetPages.isEmpty) {
       return const Failure(
-        InvalidInputError(message: 'None of the requested page indices exist in document.'),
+        InvalidInputError(
+            message: 'None of the requested page indices exist in document.'),
       );
     }
 
@@ -219,12 +231,12 @@ class PdfDocumentManipulator {
         final typeObj = remappedValue['Type'];
         if (typeObj is PdfName && typeObj.cleanName == 'Page') {
           var updated = remappedValue.set('Parent', pagesRef);
-          if (!updated.containsKey('MediaBox')) {
-            final matchingPage = targetPages.cast<PdfPageNode?>().firstWhere(
-                  (p) => p?.pageRef.objNumber == oldId,
-                  orElse: () => null,
-                );
-            if (matchingPage != null) {
+          final matchingPage = targetPages.cast<PdfPageNode?>().firstWhere(
+                (p) => p?.pageRef.objNumber == oldId,
+                orElse: () => null,
+              );
+          if (matchingPage != null) {
+            if (!updated.containsKey('MediaBox')) {
               updated = updated.set(
                 'MediaBox',
                 PdfArray([
@@ -233,6 +245,13 @@ class PdfDocumentManipulator {
                   PdfNumber(matchingPage.geometry.width),
                   PdfNumber(matchingPage.geometry.height),
                 ]),
+              );
+            }
+            if (!updated.containsKey('Rotate') &&
+                matchingPage.geometry.rotation != 0) {
+              updated = updated.set(
+                'Rotate',
+                PdfNumber.integer(matchingPage.geometry.rotation),
               );
             }
           }
@@ -323,12 +342,51 @@ class PdfDocumentManipulator {
       }
     }
 
-    final remainingRangeResult = ValidatedPageRange.fromIndices(remainingIndices, doc.pageCount);
+    final remainingRangeResult =
+        ValidatedPageRange.fromIndices(remainingIndices, doc.pageCount);
     if (remainingRangeResult.isFailure) {
       return Failure(remainingRangeResult.errorOrNull!);
     }
 
     return extractPages(doc, remainingRangeResult.dataOrNull!);
+  }
+
+  /// Reorder/permute all pages in [doc] according to [newZeroBasedOrder].
+  Result<Uint8List, AppError> reorderPages(
+    ParsedPdfDocument doc,
+    List<int> newZeroBasedOrder,
+  ) {
+    if (newZeroBasedOrder.length != doc.pageCount) {
+      return Failure(
+        InvalidInputError(
+          message:
+              'Reordered sequence must contain all ${doc.pageCount} pages (found ${newZeroBasedOrder.length}).',
+          details: {
+            'expected': doc.pageCount,
+            'actual': newZeroBasedOrder.length
+          },
+        ),
+      );
+    }
+
+    final set = newZeroBasedOrder.toSet();
+    if (set.length != doc.pageCount ||
+        set.any((i) => i < 0 || i >= doc.pageCount)) {
+      return const Failure(
+        InvalidInputError(
+          message:
+              'Reordered page sequence must be a valid permutation of all document pages without duplicates or out-of-bounds indices.',
+        ),
+      );
+    }
+
+    final rangeResult =
+        ValidatedPageRange.sequence(newZeroBasedOrder, doc.pageCount);
+    if (rangeResult.isFailure) {
+      return Failure(rangeResult.errorOrNull!);
+    }
+
+    return extractPages(doc, rangeResult.dataOrNull!);
   }
 
   /// Rotate specified pages by a multiple of 90 degrees (90, 180, 270).
@@ -340,7 +398,9 @@ class PdfDocumentManipulator {
     final normalizedRotation = (rotationDegrees % 360 + 360) % 360;
     if (normalizedRotation % 90 != 0 || normalizedRotation == 0) {
       return const Failure(
-        InvalidInputError(message: 'Rotation degrees must be a multiple of 90 (e.g. 90, 180, 270).'),
+        InvalidInputError(
+            message:
+                'Rotation degrees must be a multiple of 90 (e.g. 90, 180, 270).'),
       );
     }
 
@@ -356,12 +416,21 @@ class PdfDocumentManipulator {
     for (final entry in doc.objects.entries) {
       final obj = entry.value;
 
-      if (targetPageObjIds.contains(obj.objNumber) && obj.value is PdfDictionary) {
+      if (targetPageObjIds.contains(obj.objNumber) &&
+          obj.value is PdfDictionary) {
         var pageDict = obj.value as PdfDictionary;
         int currentRot = 0;
-        final rotObj = pageDict['Rotate'];
-        if (rotObj is PdfNumber) {
-          currentRot = rotObj.toInt();
+        final matchingPage = doc.pages.cast<PdfPageNode?>().firstWhere(
+              (p) => p?.pageRef.objNumber == obj.objNumber,
+              orElse: () => null,
+            );
+        if (matchingPage != null) {
+          currentRot = matchingPage.geometry.rotation;
+        } else {
+          final rotObj = pageDict['Rotate'];
+          if (rotObj is PdfNumber) {
+            currentRot = rotObj.toInt();
+          }
         }
         final newRot = (currentRot + normalizedRotation) % 360;
         pageDict = pageDict.set('Rotate', PdfNumber.integer(newRot));
@@ -434,7 +503,8 @@ class PdfDocumentManipulator {
       final newId = idMap[obj.objNumber];
       return newId != null ? PdfIndirectRef(newId, obj.genNumber) : obj;
     } else if (obj is PdfArray) {
-      return PdfArray(obj.items.map((i) => _remapReferences(i, idMap)).toList());
+      return PdfArray(
+          obj.items.map((i) => _remapReferences(i, idMap)).toList());
     } else if (obj is PdfDictionary) {
       final updated = <String, PdfObject>{};
       for (final entry in obj.entries.entries) {
@@ -442,7 +512,8 @@ class PdfDocumentManipulator {
       }
       return PdfDictionary(updated);
     } else if (obj is PdfStream) {
-      final updatedDict = _remapReferences(obj.dictionary, idMap) as PdfDictionary;
+      final updatedDict =
+          _remapReferences(obj.dictionary, idMap) as PdfDictionary;
       return PdfStream(dictionary: updatedDict, bytes: obj.bytes);
     }
     return obj;

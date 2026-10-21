@@ -43,7 +43,8 @@ void main() {
       expect(find.text('Card Content'), findsOneWidget);
     });
 
-    testWidgets('ToolCard renders tool metadata and offline badge', (tester) async {
+    testWidgets('ToolCard renders tool metadata and offline badge',
+        (tester) async {
       const tool = PdfTool(
         id: 'merge-pdf',
         displayName: 'Merge PDF',
@@ -69,7 +70,8 @@ void main() {
       expect(find.text('Offline Local'), findsOneWidget);
     });
 
-    testWidgets('CategoryPills renders categories and handles selection', (tester) async {
+    testWidgets('CategoryPills renders categories and handles selection',
+        (tester) async {
       ToolCategory? selected;
       await tester.pumpWidget(
         MaterialApp(
@@ -89,7 +91,8 @@ void main() {
       expect(selected, equals(ToolCategory.organize));
     });
 
-    testWidgets('StatusBadge renders queued and succeeded states', (tester) async {
+    testWidgets('StatusBadge renders queued and succeeded states',
+        (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
@@ -107,7 +110,8 @@ void main() {
       expect(find.text('Succeeded'), findsOneWidget);
     });
 
-    testWidgets('ProcessingProgress renders percentage and cancel action', (tester) async {
+    testWidgets('ProcessingProgress renders percentage and cancel action',
+        (tester) async {
       var cancelled = false;
       await tester.pumpWidget(
         MaterialApp(
@@ -128,7 +132,8 @@ void main() {
       expect(cancelled, isTrue);
     });
 
-    testWidgets('ErrorView renders error message and retry button', (tester) async {
+    testWidgets('ErrorView renders error message and retry button',
+        (tester) async {
       var retried = false;
       await tester.pumpWidget(
         MaterialApp(

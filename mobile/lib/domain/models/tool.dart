@@ -84,10 +84,13 @@ class PdfTool {
   String get name => _name.isNotEmpty ? _name : displayName;
   String get route => _route.isNotEmpty ? _route : '/tools/$id';
   List<String> get outputFormats =>
-      _outputFormats ?? (_outputFormat != null ? [_outputFormat!] : const ['.pdf']);
-  String get outputFormat => outputFormats.isNotEmpty ? outputFormats.first : '.pdf';
+      _outputFormats ??
+      (_outputFormat != null ? [_outputFormat] : const ['.pdf']);
+  String get outputFormat =>
+      outputFormats.isNotEmpty ? outputFormats.first : '.pdf';
 
-  bool get isReadyForUse => status == ToolStatus.available || status == ToolStatus.verified;
+  bool get isReadyForUse =>
+      status == ToolStatus.available || status == ToolStatus.verified;
   bool get isOfflineSupported =>
       mobileFeasibility == MobileFeasibility.offlineFeasible ||
       executionModes.contains(ExecutionMode.local);

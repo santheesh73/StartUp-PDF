@@ -46,7 +46,7 @@ This inventory is the product specification for all 33 tools supported by Startu
 - **Inputs:** `application/pdf`, `.pdf` (Multi-file batch)
 - **Outputs:** `application/pdf`, `.pdf`
 - **Network Required:** No
-- **Status:** `in_development`
+- **Status:** `available`
 - **Capabilities:** Multi-file input, page ordering, bookmark preservation
 - **Limitations:** Encrypted inputs must be unlocked prior to merging.
 
@@ -56,7 +56,7 @@ This inventory is the product specification for all 33 tools supported by Startu
 - **Inputs:** `application/pdf`, `.pdf`
 - **Outputs:** `application/zip`, `.zip`, `application/pdf`, `.pdf`
 - **Network Required:** No
-- **Status:** `in_development`
+- **Status:** `available`
 - **Capabilities:** Range splitting, single-page burst, even-odd split
 - **Limitations:** ZIP archive output must prevent directory traversal (ZipSlip).
 
@@ -66,7 +66,7 @@ This inventory is the product specification for all 33 tools supported by Startu
 - **Inputs:** `application/pdf`, `.pdf`
 - **Outputs:** `application/pdf`, `.pdf`
 - **Network Required:** No
-- **Status:** `in_development`
+- **Status:** `available`
 - **Capabilities:** Page deletion, blank-page detection
 - **Limitations:** Cannot delete all pages; at least one page must remain.
 
@@ -76,7 +76,7 @@ This inventory is the product specification for all 33 tools supported by Startu
 - **Inputs:** `application/pdf`, `.pdf`
 - **Outputs:** `application/pdf`, `.pdf`
 - **Network Required:** No
-- **Status:** `in_development`
+- **Status:** `available`
 - **Capabilities:** Page extraction, custom ranges, non-contiguous selection
 - **Limitations:** Selected indices must exist within document bounds.
 
@@ -86,7 +86,7 @@ This inventory is the product specification for all 33 tools supported by Startu
 - **Inputs:** `application/pdf`, `.pdf`
 - **Outputs:** `application/pdf`, `.pdf`
 - **Network Required:** No
-- **Status:** `planned`
+- **Status:** `available`
 - **Capabilities:** Visual reordering, duplicate page, interactive grid
 - **Limitations:** High memory during thumbnail rendering requires strict cache bounds.
 
@@ -232,7 +232,7 @@ This inventory is the product specification for all 33 tools supported by Startu
 - **Inputs:** `application/pdf`, `.pdf`
 - **Outputs:** `application/pdf`, `.pdf`
 - **Network Required:** No
-- **Status:** `in_development`
+- **Status:** `available`
 - **Capabilities:** 90/180/270 degree rotation, page-specific rotation, metadata update
 - **Limitations:** Non-orthogonal rotation angles not supported by PDF `/Rotate`.
 

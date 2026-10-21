@@ -9,18 +9,21 @@ class ProcessingProgressContract {
     required this.stageMessage,
     this.progressPercent,
   }) : assert(
-          progressPercent == null || (progressPercent >= 0.0 && progressPercent <= 1.0),
+          progressPercent == null ||
+              (progressPercent >= 0.0 && progressPercent <= 1.0),
           'progressPercent must be between 0.0 and 1.0, or null',
         );
 
   bool get isDeterminate => progressPercent != null;
   bool get isIndeterminate => progressPercent == null;
+  double? get progressFraction => progressPercent;
 
   factory ProcessingProgressContract.indeterminate(String stageMessage) {
     return ProcessingProgressContract(stageMessage: stageMessage);
   }
 
-  factory ProcessingProgressContract.determinate(double percent, String stageMessage) {
+  factory ProcessingProgressContract.determinate(
+      double percent, String stageMessage) {
     return ProcessingProgressContract(
       stageMessage: stageMessage,
       progressPercent: percent.clamp(0.0, 1.0),

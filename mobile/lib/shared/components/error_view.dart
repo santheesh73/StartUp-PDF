@@ -27,7 +27,9 @@ class ErrorView extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: isDark ? AppColors.stateError.withAlpha(25) : AppColors.stateError.withAlpha(15),
+        color: isDark
+            ? AppColors.stateError.withAlpha(25)
+            : AppColors.stateError.withAlpha(15),
         borderRadius: AppRadius.radiusLg,
         border: Border.all(
           color: AppColors.stateError.withAlpha(60),
@@ -65,7 +67,9 @@ class ErrorView extends StatelessWidget {
                     Text(
                       message,
                       style: AppTypography.body.copyWith(
-                        color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
+                        color: isDark
+                            ? AppColors.textPrimaryDark
+                            : AppColors.textPrimaryLight,
                       ),
                     ),
                     if (correlationId != null) ...[
@@ -74,7 +78,9 @@ class ErrorView extends StatelessWidget {
                         'Request ID: $correlationId',
                         style: AppTypography.mono.copyWith(
                           fontSize: 10,
-                          color: isDark ? AppColors.textMutedDark : AppColors.textSecondaryLight,
+                          color: isDark
+                              ? AppColors.textMutedDark
+                              : AppColors.textSecondaryLight,
                         ),
                       ),
                     ],
@@ -98,7 +104,6 @@ class ErrorView extends StatelessWidget {
                 label: 'Try Again',
                 variant: AppButtonVariant.outline,
                 onPressed: onRetry,
-                width: 120,
               ),
             ),
           ],

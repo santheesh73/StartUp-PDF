@@ -56,6 +56,9 @@ class PdfNumber extends PdfObject {
   final num value;
   final bool isInt;
 
+  factory PdfNumber(num val) =>
+      val is int ? PdfNumber.integer(val) : PdfNumber.real(val.toDouble());
+
   const PdfNumber.integer(int val)
       : value = val,
         isInt = true;
@@ -97,7 +100,10 @@ class PdfString extends PdfObject {
   @override
   void writeTo(BytesBuilder buffer) {
     if (isHex) {
-      final hex = utf8.encode(value).map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+      final hex = utf8
+          .encode(value)
+          .map((b) => b.toRadixString(16).padLeft(2, '0'))
+          .join();
       buffer.add(utf8.encode('<$hex>'));
     } else {
       final escaped = value
@@ -139,8 +145,7 @@ class PdfName extends PdfObject {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is PdfName &&
-          (name == other.name || cleanName == other.cleanName);
+      other is PdfName && (name == other.name || cleanName == other.cleanName);
 
   @override
   int get hashCode => cleanName.hashCode;
@@ -216,7 +221,8 @@ class PdfDictionary extends PdfObject {
   }
 
   @override
-  String toString() => '<<${entries.entries.map((e) => '/${e.key} ${e.value}').join(', ')}>>';
+  String toString() =>
+      '<<${entries.entries.map((e) => '/${e.key} ${e.value}').join(', ')}>>';
 }
 
 /// PDF Indirect Reference: objNumber genNumber R.
@@ -282,7 +288,8 @@ class PdfStream extends PdfObject {
 
   @override
   void writeTo(BytesBuilder buffer) {
-    final updatedDict = dictionary.set('Length', PdfNumber.integer(bytes.length));
+    final updatedDict =
+        dictionary.set('Length', PdfNumber.integer(bytes.length));
     updatedDict.writeTo(buffer);
     buffer.add(utf8.encode('\nstream\n'));
     buffer.add(bytes);

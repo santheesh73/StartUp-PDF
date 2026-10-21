@@ -33,7 +33,9 @@ final class Success<T, E> extends Result<T, E> {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is Success<T, E> && runtimeType == other.runtimeType && data == other.data;
+      other is Success<T, E> &&
+          runtimeType == other.runtimeType &&
+          data == other.data;
 
   @override
   int get hashCode => data.hashCode;
@@ -49,7 +51,9 @@ final class Failure<T, E> extends Result<T, E> {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is Failure<T, E> && runtimeType == other.runtimeType && error == other.error;
+      other is Failure<T, E> &&
+          runtimeType == other.runtimeType &&
+          error == other.error;
 
   @override
   int get hashCode => error.hashCode;

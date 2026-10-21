@@ -29,13 +29,16 @@ class ToolCard extends StatelessWidget {
                 tool.categoryLabel.toUpperCase(),
                 style: AppTypography.caption.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: isDark ? AppColors.textMutedDark : AppColors.textSecondaryLight,
+                  color: isDark
+                      ? AppColors.textMutedDark
+                      : AppColors.textSecondaryLight,
                   letterSpacing: 0.5,
                 ),
               ),
               if (tool.status != ToolStatus.available)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xxs),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.sm, vertical: AppSpacing.xxs),
                   decoration: BoxDecoration(
                     color: isDark
                         ? AppColors.stateWarning.withAlpha(50)
@@ -47,7 +50,9 @@ class ToolCard extends StatelessWidget {
                     ),
                   ),
                   child: Text(
-                    tool.status == ToolStatus.inDevelopment ? 'In Development' : 'Planned',
+                    tool.status == ToolStatus.inDevelopment
+                        ? 'In Development'
+                        : 'Planned',
                     style: AppTypography.caption.copyWith(
                       fontSize: 10,
                       fontWeight: FontWeight.w600,
@@ -61,7 +66,9 @@ class ToolCard extends StatelessWidget {
           Text(
             tool.displayName,
             style: AppTypography.h3.copyWith(
-              color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
+              color: isDark
+                  ? AppColors.textPrimaryDark
+                  : AppColors.textPrimaryLight,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -69,7 +76,9 @@ class ToolCard extends StatelessWidget {
           Text(
             tool.description,
             style: AppTypography.body.copyWith(
-              color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
+              color: isDark
+                  ? AppColors.textSecondaryDark
+                  : AppColors.textSecondaryLight,
               fontSize: 13,
             ),
             maxLines: 2,

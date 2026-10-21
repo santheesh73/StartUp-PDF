@@ -10,7 +10,8 @@ import '../../core/result/result.dart';
 /// ephemeral working directories.
 class LocalFilePipeline {
   final Directory baseTempDirectory;
-  static const int defaultMaxSizeBytes = 100 * 1024 * 1024; // 100 MB safe ceiling
+  static const int defaultMaxSizeBytes =
+      100 * 1024 * 1024; // 100 MB safe ceiling
   static const _logger = AppLogger('LocalFilePipeline');
 
   LocalFilePipeline({Directory? baseTempDir})
@@ -18,7 +19,8 @@ class LocalFilePipeline {
 
   Directory _getOperationScratchDir(String operationId) {
     final sanitizedId = operationId.replaceAll(RegExp(r'[^a-zA-Z0-9_\-]'), '_');
-    return Directory('${baseTempDirectory.path}${Platform.pathSeparator}startup_pdf_scratch${Platform.pathSeparator}$sanitizedId');
+    return Directory(
+        '${baseTempDirectory.path}${Platform.pathSeparator}startup_pdf_scratch${Platform.pathSeparator}$sanitizedId');
   }
 
   /// Validate an input file before opening or processing.
@@ -59,7 +61,8 @@ class LocalFilePipeline {
       if (stat.size > maxSizeBytes) {
         return Failure(
           InvalidInputError(
-            message: 'File size (${(stat.size / (1024 * 1024)).toStringAsFixed(1)} MB) '
+            message:
+                'File size (${(stat.size / (1024 * 1024)).toStringAsFixed(1)} MB) '
                 'exceeds maximum allowed limit (${(maxSizeBytes / (1024 * 1024)).toStringAsFixed(1)} MB).',
             details: {'fileSize': stat.size, 'maxSizeBytes': maxSizeBytes},
           ),
@@ -79,7 +82,8 @@ class LocalFilePipeline {
 
       return const Success(true);
     } on FileSystemException catch (e) {
-      if (e.osError?.errorCode == 13 || e.message.toLowerCase().contains('permission')) {
+      if (e.osError?.errorCode == 13 ||
+          e.message.toLowerCase().contains('permission')) {
         return Failure(
           PermissionDeniedError(
             message: 'Permission denied accessing document file.',
@@ -104,7 +108,8 @@ class LocalFilePipeline {
   }
 
   /// Sanitize untrusted filenames to prevent directory traversal and illegal characters.
-  String sanitizeFileName(String fileName, {String defaultName = 'document.pdf'}) {
+  String sanitizeFileName(String fileName,
+      {String defaultName = 'document.pdf'}) {
     // 1. Remove path separators and traversal tokens
     var sanitized = fileName
         .replaceAll(r'\', '/')
@@ -151,14 +156,17 @@ class LocalFilePipeline {
       final scratchDir = _getOperationScratchDir(operationId);
       await scratchDir.create(recursive: true);
 
-      final originalName = preferredFileName ?? sourceFilePath.split(RegExp(r'[/\\]')).last;
+      final originalName =
+          preferredFileName ?? sourceFilePath.split(RegExp(r'[/\\]')).last;
       final safeName = sanitizeFileName(originalName);
-      final destPath = '${scratchDir.path}${Platform.pathSeparator}input_$safeName';
+      final destPath =
+          '${scratchDir.path}${Platform.pathSeparator}input_$safeName';
 
       final sourceFile = File(sourceFilePath);
       await sourceFile.copy(destPath);
 
-      _logger.debug('Created isolated working copy at $destPath (source untouched)');
+      _logger.debug(
+          'Created isolated working copy at $destPath (source untouched)');
       return Success(destPath);
     } catch (e) {
       return Failure(
@@ -197,7 +205,8 @@ class LocalFilePipeline {
       var counter = 1;
 
       while (await File(candidatePath).exists()) {
-        candidatePath = '${dir.path}${Platform.pathSeparator}${baseName}_$counter.pdf';
+        candidatePath =
+            '${dir.path}${Platform.pathSeparator}${baseName}_$counter.pdf';
         counter++;
       }
 
@@ -222,7 +231,8 @@ class LocalFilePipeline {
         _logger.debug('Purged scratch directory for operation $operationId');
       }
     } catch (e) {
-      _logger.warning('Failed to clean up scratch artifacts for $operationId: $e');
+      _logger
+          .warning('Failed to clean up scratch artifacts for $operationId: $e');
     }
   }
 
@@ -235,7 +245,8 @@ class LocalFilePipeline {
       final file = File(filePath);
       if (!await file.exists()) {
         return Failure(
-          OutputValidationError(message: 'Output file does not exist at $filePath'),
+          OutputValidationError(
+              message: 'Output file does not exist at $filePath'),
         );
       }
 

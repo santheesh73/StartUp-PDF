@@ -36,7 +36,8 @@ class UnimplementedPdfEngine implements PdfEngine {
   bool supportsCapability(EngineCapability capability) => false;
 
   @override
-  Future<Result<PdfDocumentInfo, AppError>> inspectDocument(String filePath) async {
+  Future<Result<PdfDocumentInfo, AppError>> inspectDocument(
+      String filePath) async {
     return const Failure(
       UnsupportedOperationError(
         message: 'UnimplementedPdfEngine cannot inspect documents.',
@@ -52,7 +53,8 @@ class UnimplementedPdfEngine implements PdfEngine {
   }) async {
     return const Failure(
       UnsupportedOperationError(
-        message: 'No PDF processing engine has been compiled into the mobile runtime. '
+        message:
+            'No PDF processing engine has been compiled into the mobile runtime. '
             'PDF engine candidate evaluation is documented in docs/engineering/pdf-engine-decision.md.',
       ),
     );

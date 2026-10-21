@@ -22,9 +22,12 @@ void main() {
 
     test('sanitizeFileName strips path traversal and invalid characters', () {
       expect(pipeline.sanitizeFileName('document.pdf'), equals('document.pdf'));
-      expect(pipeline.sanitizeFileName('../../etc/passwd'), equals('passwd.pdf'));
-      expect(pipeline.sanitizeFileName(r'..\..\Windows\System32\cmd.exe'), equals('cmd.exe.pdf'));
-      expect(pipeline.sanitizeFileName('report:2026*final?.pdf'), equals('report_2026_final_.pdf'));
+      expect(
+          pipeline.sanitizeFileName('../../etc/passwd'), equals('passwd.pdf'));
+      expect(pipeline.sanitizeFileName(r'..\..\Windows\System32\cmd.exe'),
+          equals('cmd.exe.pdf'));
+      expect(pipeline.sanitizeFileName('report:2026*final?.pdf'),
+          equals('report_2026_final_.pdf'));
       expect(pipeline.sanitizeFileName(''), equals('document.pdf'));
       expect(pipeline.sanitizeFileName('my_notes'), equals('my_notes.pdf'));
 
@@ -36,14 +39,16 @@ void main() {
 
     test('validateInputFile passes on valid PDF file', () async {
       final file = File('${tempDir.path}/valid.pdf');
-      await file.writeAsBytes(SamplePdfFixtures.createSinglePagePdf(), flush: true);
+      await file.writeAsBytes(SamplePdfFixtures.createSinglePagePdf(),
+          flush: true);
 
       final result = await pipeline.validateInputFile(file.path);
       expect(result.isSuccess, isTrue);
     });
 
     test('validateInputFile rejects non-existent file', () async {
-      final result = await pipeline.validateInputFile('${tempDir.path}/missing.pdf');
+      final result =
+          await pipeline.validateInputFile('${tempDir.path}/missing.pdf');
       expect(result.isFailure, isTrue);
       expect(result.errorOrNull, isA<FileSystemError>());
     });
@@ -58,9 +63,11 @@ void main() {
       expect(result.errorOrNull?.message, contains('empty'));
     });
 
-    test('validateInputFile rejects arbitrary text without %PDF- magic bytes', () async {
+    test('validateInputFile rejects arbitrary text without %PDF- magic bytes',
+        () async {
       final file = File('${tempDir.path}/fake.pdf');
-      await file.writeAsString('Plain text file masquerading as PDF', flush: true);
+      await file.writeAsString('Plain text file masquerading as PDF',
+          flush: true);
 
       final result = await pipeline.validateInputFile(file.path);
       expect(result.isFailure, isTrue);
@@ -71,17 +78,21 @@ void main() {
     test('validateInputFile enforces maximum file size limit', () async {
       final file = File('${tempDir.path}/oversized.pdf');
       // Create small file but test with tiny max limit
-      await file.writeAsBytes(SamplePdfFixtures.createSinglePagePdf(), flush: true);
+      await file.writeAsBytes(SamplePdfFixtures.createSinglePagePdf(),
+          flush: true);
 
-      final result = await pipeline.validateInputFile(file.path, maxSizeBytes: 50);
+      final result =
+          await pipeline.validateInputFile(file.path, maxSizeBytes: 50);
       expect(result.isFailure, isTrue);
       expect(result.errorOrNull, isA<InvalidInputError>());
       expect(result.errorOrNull?.message, contains('exceeds maximum'));
     });
 
-    test('createTempWorkingCopy isolates file and leaves source intact', () async {
+    test('createTempWorkingCopy isolates file and leaves source intact',
+        () async {
       final sourceFile = File('${tempDir.path}/original.pdf');
-      final originalBytes = SamplePdfFixtures.createSinglePagePdf(title: 'Original File');
+      final originalBytes =
+          SamplePdfFixtures.createSinglePagePdf(title: 'Original File');
       await sourceFile.writeAsBytes(originalBytes, flush: true);
 
       final copyResult = await pipeline.createTempWorkingCopy(
@@ -121,9 +132,11 @@ void main() {
       expect(path2.dataOrNull!.endsWith('output_1.pdf'), isTrue);
     });
 
-    test('cleanupOperationArtifacts purges scratch dir without deleting source', () async {
+    test('cleanupOperationArtifacts purges scratch dir without deleting source',
+        () async {
       final sourceFile = File('${tempDir.path}/keep_me.pdf');
-      await sourceFile.writeAsBytes(SamplePdfFixtures.createSinglePagePdf(), flush: true);
+      await sourceFile.writeAsBytes(SamplePdfFixtures.createSinglePagePdf(),
+          flush: true);
 
       final copyResult = await pipeline.createTempWorkingCopy(
         sourceFilePath: sourceFile.path,

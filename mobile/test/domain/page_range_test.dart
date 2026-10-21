@@ -105,7 +105,8 @@ void main() {
       final removalCheck = res.dataOrNull!.validateForRemoval();
       expect(removalCheck.isFailure, isTrue);
       expect(removalCheck.errorOrNull, isA<InvalidInputError>());
-      expect(removalCheck.errorOrNull?.message, contains('Cannot delete all pages'));
+      expect(removalCheck.errorOrNull?.message,
+          contains('Cannot delete all pages'));
     });
 
     test('validateForRemoval() permits partial deletion', () {

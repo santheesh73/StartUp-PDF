@@ -7,6 +7,7 @@ enum PdfOperationType {
   extractPages,
   removePages,
   rotatePages,
+  organizePages,
   inspect,
   custom,
 }
@@ -144,12 +145,32 @@ class PdfOperationRequest {
       options: options,
     );
   }
+
+  /// Factory helper for Organize/Reorder Pages request.
+  factory PdfOperationRequest.organizePages({
+    required String operationId,
+    required String inputPath,
+    required String outputPath,
+    required ValidatedPageRange pageOrder,
+    Map<String, dynamic> options = const {},
+  }) {
+    return PdfOperationRequest(
+      operationId: operationId,
+      toolId: 'organize-pages',
+      operationType: PdfOperationType.organizePages,
+      inputFilePaths: [inputPath],
+      outputDestinationPath: outputPath,
+      pageRange: pageOrder,
+      options: options,
+    );
+  }
 }
 
 /// Metadata describing the verified result of a PDF operation.
 class PdfOperationResult {
   final String operationId;
   final String outputFilePath;
+  final List<String> outputFilePaths;
   final int outputSizeBytes;
   final int pageCount;
   final Duration executionDuration;
@@ -164,7 +185,11 @@ class PdfOperationResult {
     required this.executionDuration,
     this.isValidated = true,
     this.metadata = const {},
+    this.outputFilePaths = const [],
   });
+
+  List<String> get allOutputPaths =>
+      outputFilePaths.isNotEmpty ? outputFilePaths : [outputFilePath];
 
   OutputArtifact toArtifact() {
     final fileName = outputFilePath.split(RegExp(r'[/\\]')).last;
@@ -174,5 +199,21 @@ class PdfOperationResult {
       fileSizeBytes: outputSizeBytes,
       pageCount: pageCount,
     );
+  }
+
+  List<OutputArtifact> toArtifacts() {
+    if (outputFilePaths.isEmpty) {
+      return [toArtifact()];
+    }
+    return outputFilePaths.map((path) {
+      final name = path.split(RegExp(r'[/\\]')).last;
+      return OutputArtifact(
+        filePath: path,
+        fileName: name,
+        fileSizeBytes: outputSizeBytes ~/
+            (outputFilePaths.isEmpty ? 1 : outputFilePaths.length),
+        pageCount: 1,
+      );
+    }).toList();
   }
 }

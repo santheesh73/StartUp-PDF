@@ -99,7 +99,8 @@ class JobErrorDto {
 
   factory JobErrorDto.fromJson(Map<String, dynamic> json) => JobErrorDto(
         code: (json['code'] ?? json['error'] ?? 'UNKNOWN_ERROR') as String,
-        message: (json['message'] ?? 'An error occurred during processing.') as String,
+        message: (json['message'] ?? 'An error occurred during processing.')
+            as String,
         details: (json['details'] as Map<String, dynamic>?) ?? {},
         retryable: (json['retryable'] as bool?) ?? false,
         correlationId: json['correlationId'] as String?,
@@ -177,7 +178,9 @@ class ToolSummaryDto {
 
   factory ToolSummaryDto.fromJson(Map<String, dynamic> json) => ToolSummaryDto(
         id: json['id'] as String,
-        name: json['name'] as String? ?? json['displayName'] as String? ?? json['id'] as String,
+        name: json['name'] as String? ??
+            json['displayName'] as String? ??
+            json['id'] as String,
         displayName: json['displayName'] as String?,
         category: json['category'] as String,
         route: json['route'] as String? ?? '/tools/${json['id']}',

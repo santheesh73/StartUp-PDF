@@ -6,7 +6,8 @@ import 'package:startup_pdf_mobile/features/viewer/document_viewer_screen.dart';
 
 void main() {
   group('DocumentViewerScreen Widget Tests', () {
-    testWidgets('Renders empty state when no document is loaded', (tester) async {
+    testWidgets('Renders empty state when no document is loaded',
+        (tester) async {
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
@@ -23,7 +24,9 @@ void main() {
       expect(find.text('Load Sample Document'), findsOneWidget);
     });
 
-    testWidgets('Loading sample fixture displays document metadata and page inspector', (tester) async {
+    testWidgets(
+        'Loading sample fixture displays document metadata and page inspector',
+        (tester) async {
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
@@ -35,8 +38,11 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      // Tap Load Sample Document
-      await tester.tap(find.text('Load Sample Document'));
+      // Tap Load Sample Document within runAsync to allow real file I/O
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Load Sample Document'));
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+      });
       await tester.pumpAndSettle();
 
       // Expect document information to appear

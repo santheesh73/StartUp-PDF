@@ -37,14 +37,17 @@ class EmptyStateView extends StatelessWidget {
               child: Icon(
                 icon,
                 size: 40,
-                color: isDark ? AppColors.textMutedDark : AppColors.textMutedLight,
+                color:
+                    isDark ? AppColors.textMutedDark : AppColors.textMutedLight,
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
             Text(
               title,
               style: AppTypography.h3.copyWith(
-                color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
+                color: isDark
+                    ? AppColors.textPrimaryDark
+                    : AppColors.textPrimaryLight,
                 fontWeight: FontWeight.w600,
               ),
               textAlign: TextAlign.center,
@@ -53,7 +56,9 @@ class EmptyStateView extends StatelessWidget {
             Text(
               description,
               style: AppTypography.body.copyWith(
-                color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
+                color: isDark
+                    ? AppColors.textSecondaryDark
+                    : AppColors.textSecondaryLight,
               ),
               textAlign: TextAlign.center,
             ),

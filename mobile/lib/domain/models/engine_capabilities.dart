@@ -21,6 +21,9 @@ enum EngineCapability {
   /// Ability to rotate page orientation (90, 180, 270 degrees).
   rotatePages,
 
+  /// Ability to reorder, permute, and rearrange pages in a PDF document.
+  organizePages,
+
   /// Ability to detect password-encrypted PDF files honestly.
   encryptionDetection,
 

@@ -58,7 +58,8 @@ class ConfirmationSheet extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: isDark ? AppColors.elevatedDark : AppColors.elevatedLight,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
+        borderRadius:
+            const BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
       ),
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: SafeArea(
@@ -72,7 +73,9 @@ class ConfirmationSheet extends StatelessWidget {
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: isDark ? AppColors.borderStrongDark : AppColors.borderSubtleLight,
+                  color: isDark
+                      ? AppColors.borderStrongDark
+                      : AppColors.borderSubtleLight,
                   borderRadius: BorderRadius.circular(AppRadius.full),
                 ),
               ),
@@ -103,7 +106,9 @@ class ConfirmationSheet extends StatelessWidget {
                   child: Text(
                     title,
                     style: AppTypography.h3.copyWith(
-                      color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
+                      color: isDark
+                          ? AppColors.textPrimaryDark
+                          : AppColors.textPrimaryLight,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -114,7 +119,9 @@ class ConfirmationSheet extends StatelessWidget {
             Text(
               description,
               style: AppTypography.body.copyWith(
-                color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
+                color: isDark
+                    ? AppColors.textSecondaryDark
+                    : AppColors.textSecondaryLight,
                 height: 1.5,
               ),
             ),

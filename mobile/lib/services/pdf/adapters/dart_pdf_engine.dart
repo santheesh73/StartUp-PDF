@@ -32,6 +32,7 @@ class DartPdfEngine implements PdfEngine {
           EngineCapability.extractPages,
           EngineCapability.removePages,
           EngineCapability.rotatePages,
+          EngineCapability.organizePages,
           EngineCapability.encryptionDetection,
           EngineCapability.outputValidation,
         },
@@ -41,6 +42,7 @@ class DartPdfEngine implements PdfEngine {
           'extract-pages',
           'remove-pages',
           'rotate-pdf',
+          'organize-pages',
         },
         unsupportedReasons: {
           'rendering':
@@ -67,7 +69,8 @@ class DartPdfEngine implements PdfEngine {
       capabilities.supportsCapability(capability);
 
   @override
-  Future<Result<PdfDocumentInfo, AppError>> inspectDocument(String filePath) async {
+  Future<Result<PdfDocumentInfo, AppError>> inspectDocument(
+      String filePath) async {
     try {
       final file = File(filePath);
       if (!await file.exists()) {
@@ -157,7 +160,9 @@ class DartPdfEngine implements PdfEngine {
       // Verify input files exist and read them
       if (request.inputFilePaths.isEmpty) {
         return const Failure(
-          InvalidInputError(message: 'Operation request must provide at least one input file path.'),
+          InvalidInputError(
+              message:
+                  'Operation request must provide at least one input file path.'),
         );
       }
 
@@ -189,7 +194,8 @@ class DartPdfEngine implements PdfEngine {
       }
 
       onProgress?.call(
-        ProcessingProgressContract.indeterminate('Executing ${request.toolId}...'),
+        ProcessingProgressContract.indeterminate(
+            'Executing ${request.toolId}...'),
       );
 
       final Result<List<int>, AppError> manipulationResult;
@@ -197,7 +203,8 @@ class DartPdfEngine implements PdfEngine {
 
       switch (request.toolId) {
         case 'merge-pdf':
-          expectedOutputPages = parsedInputs.fold(0, (sum, doc) => sum + doc.pageCount);
+          expectedOutputPages =
+              parsedInputs.fold(0, (sum, doc) => sum + doc.pageCount);
           manipulationResult = _manipulator.merge(parsedInputs);
           break;
 
@@ -205,28 +212,34 @@ class DartPdfEngine implements PdfEngine {
         case 'extract-pages':
           if (request.pageRange == null) {
             return const Failure(
-              InvalidInputError(message: 'Page range must be specified for split/extract operation.'),
+              InvalidInputError(
+                  message:
+                      'Page range must be specified for split/extract operation.'),
             );
           }
           expectedOutputPages = request.pageRange!.count;
-          manipulationResult = _manipulator.extractPages(parsedInputs.first, request.pageRange!);
+          manipulationResult =
+              _manipulator.extractPages(parsedInputs.first, request.pageRange!);
           break;
 
         case 'remove-pages':
           if (request.pageRange == null) {
             return const Failure(
-              InvalidInputError(message: 'Page range must be specified for page removal.'),
+              InvalidInputError(
+                  message: 'Page range must be specified for page removal.'),
             );
           }
           final sourcePages = parsedInputs.first.pageCount;
           expectedOutputPages = sourcePages - request.pageRange!.count;
-          manipulationResult = _manipulator.removePages(parsedInputs.first, request.pageRange!);
+          manipulationResult =
+              _manipulator.removePages(parsedInputs.first, request.pageRange!);
           break;
 
         case 'rotate-pdf':
           if (request.pageRange == null) {
             return const Failure(
-              InvalidInputError(message: 'Page range must be specified for rotation.'),
+              InvalidInputError(
+                  message: 'Page range must be specified for rotation.'),
             );
           }
           expectedOutputPages = parsedInputs.first.pageCount;
@@ -235,6 +248,21 @@ class DartPdfEngine implements PdfEngine {
             parsedInputs.first,
             request.pageRange!,
             degrees,
+          );
+          break;
+
+        case 'organize-pages':
+          if (request.pageRange == null) {
+            return const Failure(
+              InvalidInputError(
+                  message:
+                      'Page order sequence must be specified for organize/reorder.'),
+            );
+          }
+          expectedOutputPages = parsedInputs.first.pageCount;
+          manipulationResult = _manipulator.reorderPages(
+            parsedInputs.first,
+            request.pageRange!.zeroBasedIndices,
           );
           break;
 
@@ -264,7 +292,8 @@ class DartPdfEngine implements PdfEngine {
       await outputFile.writeAsBytes(outputBytes, flush: true);
 
       onProgress?.call(
-        ProcessingProgressContract.indeterminate('Validating generated PDF structure...'),
+        ProcessingProgressContract.indeterminate(
+            'Validating generated PDF structure...'),
       );
 
       // Deep output validation: reopen and re-parse the generated PDF
@@ -276,7 +305,8 @@ class DartPdfEngine implements PdfEngine {
       if (validationResult.isFailure) {
         return Failure(
           OutputValidationError(
-            message: 'Generated PDF failed validation: ${validationResult.errorOrNull?.message}',
+            message:
+                'Generated PDF failed validation: ${validationResult.errorOrNull?.message}',
             cause: validationResult.errorOrNull,
           ),
         );
@@ -320,7 +350,8 @@ class DartPdfEngine implements PdfEngine {
       final file = File(outputFilePath);
       if (!await file.exists()) {
         return Failure(
-          OutputValidationError(message: 'Output file does not exist at $outputFilePath'),
+          OutputValidationError(
+              message: 'Output file does not exist at $outputFilePath'),
         );
       }
 
@@ -328,7 +359,8 @@ class DartPdfEngine implements PdfEngine {
       if (bytes.length < 32) {
         return Failure(
           OutputValidationError(
-            message: 'Output file is suspiciously small (${bytes.length} bytes)',
+            message:
+                'Output file is suspiciously small (${bytes.length} bytes)',
           ),
         );
       }
@@ -338,7 +370,8 @@ class DartPdfEngine implements PdfEngine {
       if (parseResult.isFailure) {
         return Failure(
           OutputValidationError(
-            message: 'Output PDF cannot be parsed: ${parseResult.errorOrNull?.message}',
+            message:
+                'Output PDF cannot be parsed: ${parseResult.errorOrNull?.message}',
             cause: parseResult.errorOrNull,
           ),
         );
@@ -354,8 +387,12 @@ class DartPdfEngine implements PdfEngine {
       if (expectedPageCount != null && parsed.pageCount != expectedPageCount) {
         return Failure(
           OutputValidationError(
-            message: 'Output page count mismatch: expected $expectedPageCount but found ${parsed.pageCount}',
-            details: {'expected': expectedPageCount, 'actual': parsed.pageCount},
+            message:
+                'Output page count mismatch: expected $expectedPageCount but found ${parsed.pageCount}',
+            details: {
+              'expected': expectedPageCount,
+              'actual': parsed.pageCount
+            },
           ),
         );
       }

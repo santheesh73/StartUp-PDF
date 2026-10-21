@@ -64,16 +64,20 @@ class PdfParser {
   Result<ParsedPdfDocument, AppError> parse() {
     if (bytes.length < 32) {
       return const Failure(
-        PdfCorruptedError(message: 'File is too small to be a valid PDF document.'),
+        PdfCorruptedError(
+            message: 'File is too small to be a valid PDF document.'),
       );
     }
 
     // 1. Verify %PDF- magic header
-    final headerSlice = utf8.decode(bytes.sublist(0, bytes.length > 1024 ? 1024 : bytes.length), allowMalformed: true);
+    final headerSlice = utf8.decode(
+        bytes.sublist(0, bytes.length > 1024 ? 1024 : bytes.length),
+        allowMalformed: true);
     final headerMatch = RegExp(r'%PDF-(\d+\.\d+)').firstMatch(headerSlice);
     if (headerMatch == null) {
       return const Failure(
-        PdfCorruptedError(message: 'Invalid PDF header: missing %PDF- magic bytes.'),
+        PdfCorruptedError(
+            message: 'Invalid PDF header: missing %PDF- magic bytes.'),
       );
     }
     final version = headerMatch.group(1) ?? '1.7';
@@ -97,11 +101,13 @@ class PdfParser {
     }
 
     // 4. Check for encryption (/Encrypt dictionary)
-    final bool isEncrypted = trailer.containsKey('Encrypt') || _hasEncryptionObject();
+    final bool isEncrypted =
+        trailer.containsKey('Encrypt') || _hasEncryptionObject();
     if (isEncrypted) {
       return const Failure(
         PdfPasswordRequiredError(
-          message: 'The document is password-protected and requires decryption.',
+          message:
+              'The document is password-protected and requires decryption.',
         ),
       );
     }
@@ -137,7 +143,8 @@ class PdfParser {
 
     if (catalogRef == null || !objects.containsKey(catalogRef.objNumber)) {
       return const Failure(
-        PdfCorruptedError(message: 'Document catalog (/Root) not found or corrupted.'),
+        PdfCorruptedError(
+            message: 'Document catalog (/Root) not found or corrupted.'),
       );
     }
 
@@ -152,7 +159,8 @@ class PdfParser {
     final pagesRefObj = catalogDict['Pages'];
     if (pagesRefObj is! PdfIndirectRef) {
       return const Failure(
-        PdfCorruptedError(message: 'Catalog missing valid /Pages indirect reference.'),
+        PdfCorruptedError(
+            message: 'Catalog missing valid /Pages indirect reference.'),
       );
     }
 
@@ -198,7 +206,10 @@ class PdfParser {
         // Offset starts after matched whitespace
         final matchStart = m.start;
         var offset = matchStart;
-        while (offset < bytes.length && (bytes[offset] == 10 || bytes[offset] == 13 || bytes[offset] == 32)) {
+        while (offset < bytes.length &&
+            (bytes[offset] == 10 ||
+                bytes[offset] == 13 ||
+                bytes[offset] == 32)) {
           offset++;
         }
         _objectOffsets[objId] = offset;
@@ -228,7 +239,8 @@ class PdfParser {
       }
       searchIdx = trailerIdx - 1;
       if (searchIdx < 0) {
-        return const Failure(PdfCorruptedError(message: 'Trailer is not followed by <<'));
+        return const Failure(
+            PdfCorruptedError(message: 'Trailer is not followed by <<'));
       }
     }
   }
@@ -237,11 +249,17 @@ class PdfParser {
     final lexer = PdfLexer(bytes)..seek(offset);
 
     final idToken = lexer.nextToken();
-    if (idToken.type != PdfTokenType.number || idToken.objectValue is! PdfNumber) return null;
+    if (idToken.type != PdfTokenType.number ||
+        idToken.objectValue is! PdfNumber) {
+      return null;
+    }
     final objNumber = (idToken.objectValue as PdfNumber).toInt();
 
     final genToken = lexer.nextToken();
-    if (genToken.type != PdfTokenType.number || genToken.objectValue is! PdfNumber) return null;
+    if (genToken.type != PdfTokenType.number ||
+        genToken.objectValue is! PdfNumber) {
+      return null;
+    }
     final genNumber = (genToken.objectValue as PdfNumber).toInt();
 
     final objToken = lexer.nextToken();
@@ -331,7 +349,8 @@ class PdfParser {
     final entries = <String, PdfObject>{};
     while (!lexer.isEof) {
       final keyToken = lexer.nextToken();
-      if (keyToken.type == PdfTokenType.dictClose || keyToken.type == PdfTokenType.eof) {
+      if (keyToken.type == PdfTokenType.dictClose ||
+          keyToken.type == PdfTokenType.eof) {
         break;
       }
       if (keyToken.type == PdfTokenType.name) {
@@ -349,7 +368,8 @@ class PdfParser {
     final items = <PdfObject>[];
     while (!lexer.isEof) {
       final token = lexer.nextToken();
-      if (token.type == PdfTokenType.arrayClose || token.type == PdfTokenType.eof) {
+      if (token.type == PdfTokenType.arrayClose ||
+          token.type == PdfTokenType.eof) {
         break;
       }
       lexer.seek(token.offset);
@@ -417,10 +437,18 @@ class PdfParser {
     }
 
     if (mediaBoxObj != null && mediaBoxObj.length >= 4) {
-      final x1 = (mediaBoxObj[0] is PdfNumber) ? (mediaBoxObj[0] as PdfNumber).toDouble() : 0.0;
-      final y1 = (mediaBoxObj[1] is PdfNumber) ? (mediaBoxObj[1] as PdfNumber).toDouble() : 0.0;
-      final x2 = (mediaBoxObj[2] is PdfNumber) ? (mediaBoxObj[2] as PdfNumber).toDouble() : 612.0;
-      final y2 = (mediaBoxObj[3] is PdfNumber) ? (mediaBoxObj[3] as PdfNumber).toDouble() : 792.0;
+      final x1 = (mediaBoxObj[0] is PdfNumber)
+          ? (mediaBoxObj[0] as PdfNumber).toDouble()
+          : 0.0;
+      final y1 = (mediaBoxObj[1] is PdfNumber)
+          ? (mediaBoxObj[1] as PdfNumber).toDouble()
+          : 0.0;
+      final x2 = (mediaBoxObj[2] is PdfNumber)
+          ? (mediaBoxObj[2] as PdfNumber).toDouble()
+          : 612.0;
+      final y2 = (mediaBoxObj[3] is PdfNumber)
+          ? (mediaBoxObj[3] as PdfNumber).toDouble()
+          : 792.0;
       width = (x2 - x1).abs();
       height = (y2 - y1).abs();
     }
