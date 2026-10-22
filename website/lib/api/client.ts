@@ -6,6 +6,8 @@ import {
   ErrorResponseSchema,
 } from "../schemas/catalog";
 import {
+  FileUploadResponse,
+  FileUploadResponseSchema,
   JobRequest,
   JobRequestSchema,
   JobResponse,
@@ -208,6 +210,42 @@ export class StartupPdfApiClient {
       signal,
     });
     return JobResponseSchema.parse(raw);
+  }
+
+  /**
+   * Upload a PDF file to private backend temporary storage.
+   */
+  async uploadFile(
+    file: File | Blob,
+    filename?: string,
+    options: { correlationId?: string; signal?: AbortSignal } = {}
+  ): Promise<FileUploadResponse> {
+    const formData = new FormData();
+    if (typeof File !== "undefined" && file instanceof File) {
+      formData.append("file", file);
+    } else {
+      formData.append("file", file, filename || "document.pdf");
+    }
+
+    const headers: Record<string, string> = {};
+    if (options.correlationId) {
+      headers["X-Correlation-ID"] = options.correlationId;
+    }
+
+    const raw = await this.request<unknown>("/files/upload", {
+      method: "POST",
+      headers,
+      body: formData,
+      signal: options.signal,
+    });
+    return FileUploadResponseSchema.parse(raw);
+  }
+
+  /**
+   * Get direct download URL for job output artifact.
+   */
+  getDownloadUrl(jobId: string): string {
+    return `${this.baseUrl}/jobs/${encodeURIComponent(jobId)}/download`;
   }
 }
 

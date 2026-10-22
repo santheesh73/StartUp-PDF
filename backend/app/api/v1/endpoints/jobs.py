@@ -1,24 +1,24 @@
-from datetime import UTC, datetime
-from uuid import UUID, uuid4
+from uuid import UUID
 
-from fastapi import APIRouter, Header, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Response, status
 
+from app.api.deps import get_job_service, get_storage
 from app.core.logging import logger
-from app.engines.adapters.baseline_engine import BaselinePdfEngine
 from app.schemas.error import ErrorResponse
 from app.schemas.job import (
-    JobErrorDetail,
     JobRequest,
     JobResponse,
     JobResultResponse,
     JobStatus,
 )
+from app.services.job_service import JobService
+from app.storage.interface import FileStorage
 
 router = APIRouter()
-baseline_engine = BaselinePdfEngine()
+job_service = get_job_service()
 
-# In-memory job registry for demonstration and testing without external database
-_job_store: dict[UUID, JobResponse] = {}
+# Backward compatibility alias for existing test imports
+_job_store = job_service.job_store
 
 
 @router.post(
@@ -27,13 +27,19 @@ _job_store: dict[UUID, JobResponse] = {}
     status_code=status.HTTP_202_ACCEPTED,
     responses={
         400: {"model": ErrorResponse},
+        413: {"model": ErrorResponse},
         422: {"model": ErrorResponse},
     },
+    summary="Submit PDF processing job",
+    description=(
+        "Enqueue an asynchronous PDF processing job for validated tool and file references."
+    ),
 )
 async def create_job(
     request: JobRequest,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
     x_correlation_id: str | None = Header(default=None, alias="X-Correlation-ID"),
+    service: JobService = Depends(get_job_service),
 ) -> JobResponse:
     """Submit an asynchronous PDF processing job."""
     correlation_id = x_correlation_id or request.correlationId
@@ -47,48 +53,30 @@ async def create_job(
         effective_idempotency_key,
     )
 
-    job_id = uuid4()
-    job = JobResponse(
-        jobId=job_id,
-        toolId=request.toolId,
-        status=JobStatus.QUEUED,
-        progressPercent=0,
-        createdAt=datetime.now(UTC),
+    return service.create_job(
+        request=request,
+        idempotency_key=effective_idempotency_key,
+        correlation_id=correlation_id,
     )
-
-    # Check if tool is supported by active engine
-    if not baseline_engine.supports_tool(request.toolId):
-        job.error = JobErrorDetail(
-            code="ENGINE_UNDER_EVALUATION",
-            message=(
-                f"Tool '{request.toolId}' is valid but underlying processing engine "
-                "is under evaluation."
-            ),
-            details={"candidateEngines": ["pikepdf", "qpdf", "PDFium"]},
-            retryable=False,
-            correlationId=correlation_id,
-        )
-
-    _job_store[job_id] = job
-    return job
 
 
 @router.get(
     "/jobs/{job_id}",
     response_model=JobResponse,
     responses={404: {"model": ErrorResponse}},
+    summary="Get job status",
+    description=(
+        "Retrieve the current lifecycle state, progress percentage, "
+        "and timestamps of a processing job."
+    ),
 )
 async def get_job(
     job_id: UUID,
     x_correlation_id: str | None = Header(default=None, alias="X-Correlation-ID"),
+    service: JobService = Depends(get_job_service),
 ) -> JobResponse:
     """Retrieve the current state of a processing job by ID."""
-    if job_id not in _job_store:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Job with ID '{job_id}' was not found.",
-        )
-    return _job_store[job_id]
+    return service.get_job(job_id)
 
 
 @router.get(
@@ -98,30 +86,36 @@ async def get_job(
         404: {"model": ErrorResponse},
         409: {"model": ErrorResponse},
     },
+    summary="Retrieve job result metadata",
+    description="Retrieve output artifact metadata and download URL for a succeeded job.",
 )
 async def get_job_result(
     job_id: UUID,
     x_correlation_id: str | None = Header(default=None, alias="X-Correlation-ID"),
+    service: JobService = Depends(get_job_service),
 ) -> JobResultResponse:
     """Retrieve the output artifact retrieval info of a succeeded job."""
-    if job_id not in _job_store:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Job with ID '{job_id}' was not found.",
-        )
-
-    job = _job_store[job_id]
+    job = service.get_job(job_id)
 
     if job.status not in (JobStatus.SUCCEEDED, JobStatus.COMPLETED):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail=f"Job '{job_id}' has not succeeded (current status: '{job.status}').",
+            detail={
+                "code": "CONFLICT",
+                "message": f"Job '{job_id}' has not succeeded (current status: '{job.status}').",
+                "details": {"currentStatus": job.status},
+            },
         )
 
     if not job.result:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Job '{job_id}' is marked succeeded but output artifact is missing.",
+            detail={
+                "code": "INTERNAL_SERVER_ERROR",
+                "message": (
+                    f"Job '{job_id}' is marked succeeded but output artifact descriptor is missing."
+                ),
+            },
         )
 
     return JobResultResponse(
@@ -131,41 +125,97 @@ async def get_job_result(
     )
 
 
+@router.get(
+    "/jobs/{job_id}/download",
+    responses={
+        200: {
+            "content": {"application/pdf": {}},
+            "description": "Binary PDF document stream",
+        },
+        404: {"model": ErrorResponse},
+        409: {"model": ErrorResponse},
+    },
+    summary="Download processed output artifact",
+    description="Stream the processed PDF document with Content-Disposition attachment header.",
+)
+async def download_job_result(
+    job_id: UUID,
+    x_correlation_id: str | None = Header(default=None, alias="X-Correlation-ID"),
+    service: JobService = Depends(get_job_service),
+    storage: FileStorage = Depends(get_storage),
+) -> Response:
+    """Download the output document artifact of a completed job."""
+    job = service.get_job(job_id)
+
+    if job.status not in (JobStatus.SUCCEEDED, JobStatus.COMPLETED):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={
+                "code": "CONFLICT",
+                "message": f"Job '{job_id}' is not ready for download (status: '{job.status}').",
+            },
+        )
+
+    if not job.result:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={
+                "code": "RESOURCE_NOT_FOUND",
+                "message": f"Output artifact for job '{job_id}' is not available.",
+            },
+        )
+
+    meta = storage.get_metadata(job.result.outputFileId)
+    if not meta:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={
+                "code": "RESULT_EXPIRED",
+                "message": (
+                    "The requested output artifact has expired under the retention policy "
+                    "and was purged."
+                ),
+            },
+        )
+
+    try:
+        content = storage.read_bytes(job.result.outputFileId)
+    except FileNotFoundError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={
+                "code": "RESULT_NOT_FOUND",
+                "message": "Output file was not found in storage repository.",
+            },
+        ) from None
+
+    headers = {
+        "Content-Disposition": f'attachment; filename="{job.result.filename}"',
+        "Content-Type": job.result.mimeType or "application/pdf",
+        "Content-Length": str(len(content)),
+        "X-Content-Type-Options": "nosniff",
+    }
+
+    logger.info(
+        "Serving download for job %s (%s, %d bytes)",
+        job_id,
+        job.result.filename,
+        len(content),
+    )
+    return Response(content=content, media_type="application/pdf", headers=headers)
+
+
 @router.post(
     "/jobs/{job_id}/cancel",
     response_model=JobResponse,
     responses={404: {"model": ErrorResponse}},
+    summary="Cancel ongoing job",
+    description="Abort a queued or executing job and release intermediate processing resources.",
 )
 async def cancel_job(
     job_id: UUID,
     x_correlation_id: str | None = Header(default=None, alias="X-Correlation-ID"),
+    service: JobService = Depends(get_job_service),
 ) -> JobResponse:
     """Cancel an ongoing job and return updated status."""
-    if job_id not in _job_store:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Job with ID '{job_id}' was not found.",
-        )
-
-    job = _job_store[job_id]
-
-    terminal_states = {
-        JobStatus.SUCCEEDED,
-        JobStatus.FAILED,
-        JobStatus.CANCELLED,
-        JobStatus.EXPIRED,
-        JobStatus.COMPLETED,
-    }
-
-    if job.status in terminal_states:
-        logger.info(
-            "Job %s is already in terminal state %s; cancel acknowledged without modification",
-            job_id,
-            job.status,
-        )
-        return job
-
-    job.status = JobStatus.CANCELLED
-    job.completedAt = datetime.now(UTC)
-    logger.info("Cancelled job ID: %s", job_id)
-    return job
+    return service.cancel_job(job_id, correlation_id=x_correlation_id)

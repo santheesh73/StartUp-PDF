@@ -1,9 +1,11 @@
 # Startup-PDF Job State Machine Specification
+## Formal Lifecycle States, Transitions, and Implementation Validation
 
 **Document ID:** ARC-JSM-001  
 **Project:** Startup-PDF  
-**Phase:** 2 of 14 — Shared Product Contracts, Tool Catalog, Design System & API Boundaries  
-**Date:** 2026-10-18  
+**Phase:** 6 of 14 — Secure Online Processing Backend & API Integration  
+**Date:** 2026-10-22  
+**Status:** IMPLEMENTED AND VERIFIED  
 
 ---
 
@@ -62,8 +64,9 @@ Online processing jobs follow a strictly deterministic, unidirectional state mac
 
 ---
 
-## 4. Cancellation Behavior
+## 4. Implementation & Enforcement
 
-- **When in `queued`:** Worker unlinks job from queue immediately; scratch files are scheduled for instant deletion; state transitions to `cancelled`.
-- **When in `processing`:** The backend dispatches an interrupt signal (`SIGTERM` or process termination) to the engine worker subprocess; scratch directories are purged; state transitions to `cancelled`.
-- **When in `succeeded`, `failed`, `cancelled`, or `expired`:** Job remains in its current terminal state. The server responds with `200 OK` reflecting the current state and does not throw an error.
+The state machine is formally implemented in `backend/app/services/job_state.py`:
+- `LEGAL_TRANSITIONS: dict[JobStatus, set[JobStatus]]`: Authoritative transition table.
+- `validate_transition(current: JobStatus, target: JobStatus) -> None`: Raises `InvalidStateTransitionError` on any illegal mutation attempt.
+- Tested and verified in `backend/tests/test_job_state.py`.

@@ -22,7 +22,7 @@ app = FastAPI(
 # Cross-Origin Resource Sharing (CORS) Configuration
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_origins=settings.CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -34,7 +34,16 @@ async def custom_http_exception_handler(request: Request, exc: HTTPException) ->
     """Format all HTTP exceptions into contract-compliant ErrorResponse format."""
     correlation_id = request.headers.get("x-correlation-id")
     code = f"HTTP_{exc.status_code}"
-    if exc.status_code == 404:
+    message = str(exc.detail)
+    details: dict[str, object] = {"status_code": exc.status_code}
+
+    if isinstance(exc.detail, dict):
+        code = str(exc.detail.get("code", code))
+        message = str(exc.detail.get("message", message))
+        extra_details = exc.detail.get("details")
+        if isinstance(extra_details, dict):
+            details.update(extra_details)
+    elif exc.status_code == 404:
         code = "RESOURCE_NOT_FOUND"
     elif exc.status_code == 409:
         code = "CONFLICT"
@@ -46,8 +55,8 @@ async def custom_http_exception_handler(request: Request, exc: HTTPException) ->
         content={
             "code": code,
             "error": code,
-            "message": str(exc.detail),
-            "details": {"status_code": exc.status_code},
+            "message": message,
+            "details": details,
             "correlationId": correlation_id,
             "retryable": exc.status_code >= 500 and exc.status_code != 501,
         },

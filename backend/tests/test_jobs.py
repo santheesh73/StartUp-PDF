@@ -106,7 +106,7 @@ def test_get_job_result_endpoint(client: TestClient) -> None:
 
     # 2. Incomplete (queued) job -> 409 Conflict
     create_payload = {
-        "toolId": "rotate-pdf",
+        "toolId": "compress-pdf",
         "files": [{"fileId": str(uuid.uuid4()), "filename": "page.pdf"}],
     }
     create_res = client.post("/api/v1/jobs", json=create_payload)
@@ -120,7 +120,7 @@ def test_get_job_result_endpoint(client: TestClient) -> None:
     output_file_id = uuid.uuid4()
     succeeded_job = JobResponse(
         jobId=job_id,
-        toolId="rotate-pdf",
+        toolId="compress-pdf",
         status=JobStatus.SUCCEEDED,
         progressPercent=100,
         createdAt=datetime.now(UTC),

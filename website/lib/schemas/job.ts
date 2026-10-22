@@ -23,6 +23,17 @@ export const JobFileDescriptorSchema = z.object({
 
 export type JobFileDescriptor = z.infer<typeof JobFileDescriptorSchema>;
 
+export const FileUploadResponseSchema = z.object({
+  fileId: z.string().uuid(),
+  filename: z.string().min(1),
+  sizeBytes: z.number().int().positive(),
+  contentType: z.string().default("application/pdf"),
+  expiresAt: z.string(),
+  uploadedAt: z.string(),
+});
+
+export type FileUploadResponse = z.infer<typeof FileUploadResponseSchema>;
+
 export const JobRequestSchema = z.object({
   toolId: z.string().regex(/^[a-z0-9-]+$/),
   parameters: z.record(z.unknown()).default({}),

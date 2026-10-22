@@ -75,3 +75,5 @@ desktop.ini
 scratch/
 tmp/
 *.tmp
+backend/storage/
+storage/

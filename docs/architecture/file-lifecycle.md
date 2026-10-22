@@ -1,9 +1,11 @@
 # Startup-PDF File Lifecycle & Retention Architecture
+## Private Storage Segregation, Retention Policies, and Cleanup Invariants
 
 **Document ID:** ARC-FLC-001  
 **Project:** Startup-PDF  
-**Phase:** 2 of 14 — Shared Product Contracts, Tool Catalog, Design System & API Boundaries  
-**Date:** 2026-10-18  
+**Phase:** 6 of 14 — Secure Online Processing Backend & API Integration  
+**Date:** 2026-10-22  
+**Status:** IMPLEMENTED AND VERIFIED  
 
 ---
 
@@ -12,66 +14,52 @@
 Startup-PDF enforces a strict, privacy-first file lifecycle. Documents uploaded for online processing are treated as ephemeral artifacts with automatic time-to-live (TTL) expiration and zero persistent archiving.
 
 ```
-[ Local Client File Selection ]
-              │
-              ▼
-[ Client Validation (Size, Magic Bytes, Format) ]
-              │
-              ├── (Local Engine Feasible: Mobile/Browser) ──> [ Process In-Memory / Local Cache ] ──> [ Saved to Device ]
-              │
-              └── (Cloud Conversion Required)
-                             │
-                             ▼
-              [ User Disclosure & Upload Consent ]
-                             │
-                             ▼
-              [ Ephemeral Scratch Storage (UUID Dir) ]
-                             │
-                             ▼
-              [ Server Validation & Engine Dispatch ]
-                             │
-                             ▼
-              [ Output Artifact Generation ]
-                             │
-                             ▼
-              [ Authorized Time-Limited Retrieval ]
-                             │
-                             ▼
-              [ Automated Janitor Purge (Retention SLA) ]
+[ Client Document Upload ]
+             │
+             ▼
+[ POST /api/v1/files/upload ] ──> [ Validate Size, Magic Bytes (%PDF-), EOF ]
+             │
+             ▼
+[ Storage: uploads/{UUID}.bin ] ──> [ Store Private Metadata (.meta.json) ]
+             │
+             ▼
+[ POST /api/v1/jobs ] ─────────> [ Reference File UUIDs ]
+             │
+             ▼
+[ Engine Execution ] ──────────> [ intermediates/scratch_{UUID}.tmp ]
+             │
+             ▼
+[ Validated Output ] ──────────> [ outputs/{UUID}.pdf ] + Scratch Cleaned
+             │
+             ▼
+[ GET /jobs/{id}/download ] ───> [ Stream with Content-Disposition ]
+             │
+             ▼
+[ Retention Janitor (TTL) ] ───> [ Permanent Unlink from Filesystem ]
 ```
 
 ---
 
-## 2. Nine-Stage Lifecycle Protocol
+## 2. Storage Segregation
 
-1. **Client Selection:** User chooses document(s) via mobile file picker or website drop-zone.
-2. **Pre-Flight Validation:** Client checks MIME type, file size bounds, and extension before network or memory allocation.
-3. **Explicit Consent & Disclosure:** If the requested tool requires remote execution (e.g. `word-to-pdf`), the UI explicitly discloses that the file will be uploaded to our server and processed ephemerally.
-4. **Secure Upload:** Uploaded to a per-job isolated directory identified by a cryptographic UUID. Client receives a temporary `fileId` token.
-5. **Server Ingestion Validation:** Backend checks magic bytes (`%PDF-`, `PK\x03\x04`), verifies size limits, and scans against directory traversal.
-6. **Engine Execution:** Sandboxed adapter executes the transformation within isolated process limits.
-7. **Status Transparency:** Client polls `GET /api/v1/jobs/{job_id}` for truthful progress updates.
-8. **Authorized Retrieval:** Result is made available via `GET /api/v1/jobs/{job_id}/result`. Download links expire automatically after a configured TTL.
-9. **Janitor Expiration & Purge:** An automated cleanup task permanently deletes inputs, outputs, and temporary processing caches when retention duration elapses or upon job cancellation.
+The storage layer (`backend/app/storage/local_storage.py`) enforces strict directory separation:
+
+1. **`uploads/` (`STORAGE_DIR/uploads`):** Original client documents. Stored as `{file_id}.bin` with server-generated UUIDs. Client filenames are never used as filesystem paths.
+2. **`intermediates/` (`STORAGE_DIR/intermediates`):** Temporary scratch files allocated during engine processing. Guaranteed cleanup in `finally` blocks upon success, failure, or cancellation.
+3. **`outputs/` (`STORAGE_DIR/outputs`):** Validated output artifacts. Stored as `{output_file_id}.pdf`. Streamed only via authorized download endpoints.
+4. **No Public Static Exposure:** Storage directories are never served as static assets. Direct URL access without API validation is structurally impossible.
 
 ---
 
-## 3. Configurable Policy Parameters
+## 3. Retention Policies & Janitor Pruning
 
-All operational thresholds are defined as configurable environment settings:
-
-| Configuration Key | Default Value | Description |
-|:---|:---:|:---|
-| `MAX_UPLOAD_SIZE_BYTES` | `52428800` (50 MB) | Maximum permitted size for individual input files. |
-| `MAX_BATCH_FILE_COUNT` | `20` | Maximum number of files in a single merge/convert batch. |
-| `SCRATCH_RETENTION_MINUTES` | `60` | Duration before temporary input/output files are permanently deleted. |
-| `RESULT_DOWNLOAD_TTL_MINUTES`| `15` | Window during which a signed download token remains valid. |
-| `WORKER_TIMEOUT_SECONDS` | `120` | Maximum processing runtime before job is automatically terminated with `TIMEOUT`. |
+- **Upload TTL (`FILE_RETENTION_MINUTES`, default: 60 minutes):** Input documents expire 60 minutes after intake.
+- **Output Artifact TTL (`FILE_RETENTION_MINUTES`, default: 60 minutes):** Result documents expire 60 minutes after generation.
+- **Janitor Purge (`LocalStorage.purge_expired()` / `JobService.purge_expired_jobs()`):** Sweeps registry and filesystem, unlinks expired artifacts, and transitions jobs from `succeeded` to `expired`.
+- **Non-Destructive Invariance:** Processing operations strictly open input files in read-only mode and write to separate intermediate paths. The original uploaded file is never modified or overwritten during processing.
 
 ---
 
-## 4. Local Execution Safeguards
+## 4. Forensic Media Disclosure
 
-- **Mobile First:** Mobile app strictly avoids sending files over the network when tools support `local` execution (`merge-pdf`, `rotate-pdf`, `split-pdf`, `compress-pdf`, etc.).
-- **Browser In-Memory:** In the Next.js web application, lightweight operations that support client-side WASM/JS (e.g. `pdf-lib`) execute in-browser without uploading to the backend.
-- **Zero Document Logging:** Document filenames, binary contents, extracted text layers, and embedded metadata are never written to application log files.
+*Compliance Notice:* Deletion from application-managed storage unlinks file handles and frees disk blocks within the host filesystem. It does not provide cryptographic shredding or forensic overwriting across underlying physical flash controllers, operating system swap, or infrastructure snapshots. Public deployments requiring HIPAA or DoD 5220.22-M sanitization must enforce block-level encryption (LUKS / dm-crypt) across ephemeral volumes.

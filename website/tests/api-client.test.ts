@@ -166,4 +166,40 @@ describe("StartupPdfApiClient Unit Tests", () => {
       status: 409,
     });
   });
+
+  it("uploads a file successfully and returns FileUploadResponse", async () => {
+    const mockUploadResponse = {
+      fileId: "123e4567-e89b-12d3-a456-426614174000",
+      filename: "test.pdf",
+      sizeBytes: 1024,
+      contentType: "application/pdf",
+      expiresAt: new Date().toISOString(),
+      uploadedAt: new Date().toISOString(),
+    };
+
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      headers: new Headers({ "content-type": "application/json" }),
+      json: async () => mockUploadResponse,
+    });
+
+    const blob = new Blob(["dummy content"], { type: "application/pdf" });
+    const res = await client.uploadFile(blob, "test.pdf", { correlationId: "upload-corr-1" });
+
+    expect(res.fileId).toBe("123e4567-e89b-12d3-a456-426614174000");
+    expect(res.filename).toBe("test.pdf");
+    expect(res.sizeBytes).toBe(1024);
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      "https://api.startup-pdf.test/api/v1/files/upload",
+      expect.objectContaining({
+        method: "POST",
+        headers: expect.objectContaining({ "X-Correlation-ID": "upload-corr-1" }),
+      })
+    );
+  });
+
+  it("constructs correct download URL", () => {
+    const url = client.getDownloadUrl("123e4567-e89b-12d3-a456-426614174000");
+    expect(url).toBe("https://api.startup-pdf.test/api/v1/jobs/123e4567-e89b-12d3-a456-426614174000/download");
+  });
 });

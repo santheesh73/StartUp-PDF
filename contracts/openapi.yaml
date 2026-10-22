@@ -44,6 +44,59 @@ paths:
               schema:
                 $ref: '#/components/schemas/ToolListResponse'
 
+  /files/upload:
+    post:
+      summary: Upload a PDF file
+      description: >
+        Uploads and validates a PDF document into private temporary storage.
+        Returns a time-limited file identifier reference for job processing.
+      operationId: uploadFile
+      parameters:
+        - name: X-Correlation-ID
+          in: header
+          required: false
+          schema:
+            type: string
+          description: Request correlation ID for tracing
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: The PDF file to upload
+      responses:
+        '201':
+          description: File uploaded and validated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileUploadResponse'
+        '400':
+          description: Empty upload, non-PDF file, or corrupted PDF header
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: File size exceeds maximum permitted upload limit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Multipart parsing or validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
   /jobs:
     post:
       summary: Submit a PDF processing job
@@ -170,6 +223,46 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /jobs/{job_id}/download:
+    get:
+      summary: Download job output document
+      description: >
+        Streams the processed output document artifact. Returns 409 if the job has not completed
+        or 404 if the output has expired under the retention policy.
+      operationId: downloadJobResult
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: X-Correlation-ID
+          in: header
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Binary PDF document artifact
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: Output file not found or expired under retention policy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Job is not ready for download
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
   /jobs/{job_id}/cancel:
     post:
       summary: Cancel an ongoing job
@@ -290,6 +383,39 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ToolSummary'
+
+    FileUploadResponse:
+      type: object
+      required:
+        - fileId
+        - filename
+        - sizeBytes
+        - contentType
+        - expiresAt
+        - uploadedAt
+      properties:
+        fileId:
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        filename:
+          type: string
+          example: "document.pdf"
+        sizeBytes:
+          type: integer
+          minimum: 1
+          example: 1048576
+        contentType:
+          type: string
+          example: "application/pdf"
+        expiresAt:
+          type: string
+          format: date-time
+          example: "2026-10-22T13:00:00Z"
+        uploadedAt:
+          type: string
+          format: date-time
+          example: "2026-10-22T12:00:00Z"
 
     JobFileDescriptor:
       type: object
@@ -479,3 +605,42 @@ components:
           type: boolean
           description: Whether the operation can be safely retried
           example: false
+
+    FileUploadResponse:
+      type: object
+      required:
+        - fileId
+        - filename
+        - sizeBytes
+        - contentType
+        - expiresAt
+        - uploadedAt
+      properties:
+        fileId:
+          type: string
+          format: uuid
+          description: Server-generated unique file tracking token
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        filename:
+          type: string
+          description: Sanitized client filename
+          example: "document.pdf"
+        sizeBytes:
+          type: integer
+          minimum: 1
+          description: File size in bytes
+          example: 1048576
+        contentType:
+          type: string
+          description: Verified MIME content type
+          example: "application/pdf"
+        expiresAt:
+          type: string
+          format: date-time
+          description: Timestamp when file expires under retention policy
+          example: "2026-10-18T13:00:00Z"
+        uploadedAt:
+          type: string
+          format: date-time
+          description: Timestamp of successful intake
+          example: "2026-10-18T12:00:00Z"
