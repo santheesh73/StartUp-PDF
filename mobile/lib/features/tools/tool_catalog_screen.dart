@@ -55,6 +55,13 @@ class _ToolCatalogScreenState extends State<ToolCatalogScreen> {
                       'extract-pages',
                       'organize-pages',
                       'rotate-pdf',
+                      'page-numbers',
+                      'watermark',
+                      'crop-pdf',
+                      'jpg-to-pdf',
+                      'pdf-to-jpg',
+                      'compress-pdf',
+                      'scan-to-pdf',
                     };
 
                     if (verifiedToolIds.contains(tool.id) ||

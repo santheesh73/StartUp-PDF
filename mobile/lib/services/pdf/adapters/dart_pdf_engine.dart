@@ -2,6 +2,7 @@ import 'dart:io';
 import '../../../core/errors/app_error.dart';
 import '../../../core/result/result.dart';
 import '../../../domain/models/engine_capabilities.dart';
+import '../../images/image_decoder.dart';
 import '../../../domain/models/pdf_document.dart';
 import '../../../domain/models/pdf_operation.dart';
 import '../../../domain/models/processing_progress.dart';
@@ -35,6 +36,13 @@ class DartPdfEngine implements PdfEngine {
           EngineCapability.organizePages,
           EngineCapability.encryptionDetection,
           EngineCapability.outputValidation,
+          EngineCapability.pageNumbers,
+          EngineCapability.watermark,
+          EngineCapability.crop,
+          EngineCapability.compress,
+          EngineCapability.imageToPdf,
+          EngineCapability.pdfToImage,
+          EngineCapability.scanToPdf,
         },
         supportedToolIds: {
           'merge-pdf',
@@ -43,16 +51,22 @@ class DartPdfEngine implements PdfEngine {
           'remove-pages',
           'rotate-pdf',
           'organize-pages',
+          'page-numbers',
+          'watermark',
+          'watermark-pdf',
+          'crop-pdf',
+          'jpg-to-pdf',
+          'pdf-to-jpg',
+          'compress-pdf',
+          'scan-to-pdf',
         },
         unsupportedReasons: {
           'rendering':
               'Vector-to-bitmap rasterization requires a platform native bridge (PDFium); structured preview is available.',
-          'compress-pdf':
-              'Lossy stream downsampling and JBIG2 re-encoding are scheduled for Phase 4.',
           'repair-pdf':
-              'Damaged object reconstruction is scheduled for Phase 5.',
+              'Damaged object reconstruction is scheduled for Phase 6.',
           'ocr-pdf':
-              'OCR requires on-device ML Kit models scheduled for Phase 5.',
+              'OCR requires on-device ML Kit models scheduled for Phase 6.',
         },
       );
 
@@ -157,7 +171,7 @@ class DartPdfEngine implements PdfEngine {
         ProcessingProgressContract.indeterminate('Verifying input files...'),
       );
 
-      // Verify input files exist and read them
+      // Verify input files exist
       if (request.inputFilePaths.isEmpty) {
         return const Failure(
           InvalidInputError(
@@ -166,6 +180,85 @@ class DartPdfEngine implements PdfEngine {
         );
       }
 
+      // Special handling for Image to PDF / Scan to PDF (inputs are images, not PDFs)
+      if (request.toolId == 'jpg-to-pdf' || request.toolId == 'scan-to-pdf') {
+        final List<({Uint8List bytes, int width, int height, String format})>
+            images = [];
+        for (final path in request.inputFilePaths) {
+          if (cancellationToken?.isCancelled ?? false) {
+            return const Failure(OperationCancelledError());
+          }
+          final file = File(path);
+          if (!await file.exists()) {
+            return Failure(
+                FileSystemError(message: 'Image input file not found: $path'));
+          }
+          final bytes = await file.readAsBytes();
+          final inspectResult = ImageDecoder.inspectImage(bytes);
+          if (inspectResult.isFailure) {
+            return Failure(inspectResult.errorOrNull!);
+          }
+          final meta = inspectResult.dataOrNull!;
+          images.add((
+            bytes: bytes,
+            width: meta.width,
+            height: meta.height,
+            format: meta.format.name,
+          ));
+        }
+
+        onProgress?.call(
+          ProcessingProgressContract.indeterminate(
+              'Compiling images into PDF...'),
+        );
+
+        final manipulationResult = _manipulator.createPdfFromImages(
+          images,
+          pageSize: request.options['pageSize'] as String? ?? 'fit',
+          orientation: request.options['orientation'] as String? ?? 'auto',
+          margin: (request.options['margin'] as num?)?.toDouble() ?? 0.0,
+        );
+
+        if (manipulationResult.isFailure) {
+          return Failure(manipulationResult.errorOrNull!);
+        }
+
+        final outputBytes = manipulationResult.dataOrNull!;
+        final outputFile = File(request.outputDestinationPath);
+        await outputFile.parent.create(recursive: true);
+        await outputFile.writeAsBytes(outputBytes, flush: true);
+
+        final validationResult = await validateOutput(
+          request.outputDestinationPath,
+          expectedPageCount: images.length,
+        );
+        if (validationResult.isFailure) {
+          return Failure(OutputValidationError(
+            message:
+                'Generated PDF failed validation: ${validationResult.errorOrNull?.message}',
+            cause: validationResult.errorOrNull,
+          ));
+        }
+
+        stopwatch.stop();
+        return Success(
+          PdfOperationResult(
+            operationId: request.operationId,
+            outputFilePath: request.outputDestinationPath,
+            outputSizeBytes: outputBytes.length,
+            pageCount: images.length,
+            executionDuration: stopwatch.elapsed,
+            isValidated: true,
+            metadata: {
+              'engine': engineName,
+              'toolId': request.toolId,
+              'imageCount': images.length,
+            },
+          ),
+        );
+      }
+
+      // Read PDF inputs
       final List<ParsedPdfDocument> parsedInputs = [];
       for (int i = 0; i < request.inputFilePaths.length; i++) {
         if (cancellationToken?.isCancelled ?? false) {
@@ -191,6 +284,76 @@ class DartPdfEngine implements PdfEngine {
 
       if (cancellationToken?.isCancelled ?? false) {
         return const Failure(OperationCancelledError());
+      }
+
+      // Special handling for PDF to JPG export
+      if (request.toolId == 'pdf-to-jpg') {
+        onProgress?.call(
+          ProcessingProgressContract.indeterminate(
+              'Rendering PDF pages to JPG...'),
+        );
+
+        final exportResult = _manipulator.exportPagesToJpg(
+          parsedInputs.first,
+          pageRange: request.pageRange,
+          quality: request.options['quality'] as int? ?? 85,
+        );
+        if (exportResult.isFailure) {
+          return Failure(exportResult.errorOrNull!);
+        }
+
+        final exportedPages = exportResult.dataOrNull!;
+        final List<String> generatedImagePaths = [];
+        int totalBytes = 0;
+
+        final baseDir = File(request.outputDestinationPath).parent;
+        await baseDir.create(recursive: true);
+
+        final origFileName =
+            request.outputDestinationPath.split(RegExp(r'[/\\]')).last;
+        final baseName = origFileName.endsWith('.jpg')
+            ? origFileName.substring(0, origFileName.length - 4)
+            : origFileName;
+
+        for (final pageItem in exportedPages) {
+          final String pagePath;
+          if (exportedPages.length == 1) {
+            pagePath = request.outputDestinationPath.endsWith('.jpg')
+                ? request.outputDestinationPath
+                : '${request.outputDestinationPath}.jpg';
+          } else {
+            pagePath =
+                '${baseDir.path}${Platform.pathSeparator}${baseName}_page_${pageItem.pageIndex + 1}.jpg';
+          }
+
+          final imgFile = File(pagePath);
+          await imgFile.writeAsBytes(pageItem.jpegBytes, flush: true);
+          generatedImagePaths.add(pagePath);
+          totalBytes += pageItem.jpegBytes.length;
+
+          final valRes = await validateOutput(pagePath);
+          if (valRes.isFailure) {
+            return Failure(valRes.errorOrNull!);
+          }
+        }
+
+        stopwatch.stop();
+        return Success(
+          PdfOperationResult(
+            operationId: request.operationId,
+            outputFilePath: generatedImagePaths.first,
+            outputFilePaths: generatedImagePaths,
+            outputSizeBytes: totalBytes,
+            pageCount: exportedPages.length,
+            executionDuration: stopwatch.elapsed,
+            isValidated: true,
+            metadata: {
+              'engine': engineName,
+              'toolId': request.toolId,
+              'exportedCount': exportedPages.length,
+            },
+          ),
+        );
       }
 
       onProgress?.call(
@@ -266,6 +429,65 @@ class DartPdfEngine implements PdfEngine {
           );
           break;
 
+        case 'page-numbers':
+          expectedOutputPages = parsedInputs.first.pageCount;
+          manipulationResult = _manipulator.addPageNumbers(
+            parsedInputs.first,
+            pageRange: request.pageRange,
+            startNumber: request.options['startNumber'] as int? ?? 1,
+            format:
+                request.options['format'] as String? ?? 'Page {n} of {total}',
+            verticalPosition:
+                request.options['verticalPosition'] as String? ?? 'bottom',
+            horizontalPosition:
+                request.options['horizontalPosition'] as String? ?? 'center',
+            fontSize: (request.options['fontSize'] as num?)?.toDouble() ?? 12.0,
+            marginX: (request.options['marginX'] as num?)?.toDouble() ?? 36.0,
+            marginY: (request.options['marginY'] as num?)?.toDouble() ?? 36.0,
+          );
+          break;
+
+        case 'watermark':
+        case 'watermark-pdf':
+          expectedOutputPages = parsedInputs.first.pageCount;
+          manipulationResult = _manipulator.addWatermark(
+            parsedInputs.first,
+            pageRange: request.pageRange,
+            text: request.options['text'] as String? ?? 'CONFIDENTIAL',
+            fontSize: (request.options['fontSize'] as num?)?.toDouble() ?? 48.0,
+            rotationDegrees:
+                (request.options['rotation'] as num?)?.toDouble() ?? 45.0,
+            opacity: (request.options['opacity'] as num?)?.toDouble() ?? 0.3,
+            position: request.options['position'] as String? ?? 'diagonal',
+            marginX: (request.options['marginX'] as num?)?.toDouble() ?? 36.0,
+            marginY: (request.options['marginY'] as num?)?.toDouble() ?? 36.0,
+          );
+          break;
+
+        case 'crop-pdf':
+          expectedOutputPages = parsedInputs.first.pageCount;
+          manipulationResult = _manipulator.cropPages(
+            parsedInputs.first,
+            pageRange: request.pageRange,
+            cropLeft: (request.options['cropLeft'] as num?)?.toDouble(),
+            cropBottom: (request.options['cropBottom'] as num?)?.toDouble(),
+            cropRight: (request.options['cropRight'] as num?)?.toDouble(),
+            cropTop: (request.options['cropTop'] as num?)?.toDouble(),
+            marginLeft: (request.options['marginLeft'] as num?)?.toDouble(),
+            marginBottom: (request.options['marginBottom'] as num?)?.toDouble(),
+            marginRight: (request.options['marginRight'] as num?)?.toDouble(),
+            marginTop: (request.options['marginTop'] as num?)?.toDouble(),
+          );
+          break;
+
+        case 'compress-pdf':
+          expectedOutputPages = parsedInputs.first.pageCount;
+          manipulationResult = _manipulator.compressDocument(
+            parsedInputs.first,
+            compressionLevel: request.options['compressionLevel'] as int? ?? 9,
+          );
+          break;
+
         default:
           return Failure(
             UnsupportedOperationError(
@@ -326,6 +548,10 @@ class DartPdfEngine implements PdfEngine {
             'engine': engineName,
             'toolId': request.toolId,
             'inputCount': request.inputFilePaths.length,
+            'originalSizeBytes': request.inputFilePaths.isNotEmpty &&
+                    File(request.inputFilePaths.first).existsSync()
+                ? File(request.inputFilePaths.first).lengthSync()
+                : 0,
           },
         ),
       );
@@ -356,6 +582,19 @@ class DartPdfEngine implements PdfEngine {
       }
 
       final bytes = await file.readAsBytes();
+      final lower = outputFilePath.toLowerCase();
+      if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) {
+        if (bytes.length >= 4 && bytes[0] == 0xFF && bytes[1] == 0xD8) {
+          return const Success(true);
+        }
+        return const Failure(
+          OutputValidationError(
+            message:
+                'Output image is not a valid JPEG (missing SOI 0xFF 0xD8).',
+          ),
+        );
+      }
+
       if (bytes.length < 32) {
         return Failure(
           OutputValidationError(

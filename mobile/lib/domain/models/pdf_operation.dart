@@ -8,6 +8,13 @@ enum PdfOperationType {
   removePages,
   rotatePages,
   organizePages,
+  pageNumbers,
+  watermark,
+  crop,
+  compress,
+  jpgToPdf,
+  pdfToJpg,
+  scanToPdf,
   inspect,
   custom,
 }
@@ -161,6 +168,133 @@ class PdfOperationRequest {
       inputFilePaths: [inputPath],
       outputDestinationPath: outputPath,
       pageRange: pageOrder,
+      options: options,
+    );
+  }
+
+  /// Factory helper for Page Numbers request.
+  factory PdfOperationRequest.pageNumbers({
+    required String operationId,
+    required String inputPath,
+    required String outputPath,
+    ValidatedPageRange? pageRange,
+    Map<String, dynamic> options = const {},
+  }) {
+    return PdfOperationRequest(
+      operationId: operationId,
+      toolId: 'page-numbers',
+      operationType: PdfOperationType.pageNumbers,
+      inputFilePaths: [inputPath],
+      outputDestinationPath: outputPath,
+      pageRange: pageRange,
+      options: options,
+    );
+  }
+
+  /// Factory helper for Watermark PDF request.
+  factory PdfOperationRequest.watermark({
+    required String operationId,
+    required String inputPath,
+    required String outputPath,
+    ValidatedPageRange? pageRange,
+    Map<String, dynamic> options = const {},
+  }) {
+    return PdfOperationRequest(
+      operationId: operationId,
+      toolId: 'watermark',
+      operationType: PdfOperationType.watermark,
+      inputFilePaths: [inputPath],
+      outputDestinationPath: outputPath,
+      pageRange: pageRange,
+      options: options,
+    );
+  }
+
+  /// Factory helper for Crop PDF request.
+  factory PdfOperationRequest.crop({
+    required String operationId,
+    required String inputPath,
+    required String outputPath,
+    ValidatedPageRange? pageRange,
+    Map<String, dynamic> options = const {},
+  }) {
+    return PdfOperationRequest(
+      operationId: operationId,
+      toolId: 'crop-pdf',
+      operationType: PdfOperationType.crop,
+      inputFilePaths: [inputPath],
+      outputDestinationPath: outputPath,
+      pageRange: pageRange,
+      options: options,
+    );
+  }
+
+  /// Factory helper for Compress PDF request.
+  factory PdfOperationRequest.compress({
+    required String operationId,
+    required String inputPath,
+    required String outputPath,
+    Map<String, dynamic> options = const {},
+  }) {
+    return PdfOperationRequest(
+      operationId: operationId,
+      toolId: 'compress-pdf',
+      operationType: PdfOperationType.compress,
+      inputFilePaths: [inputPath],
+      outputDestinationPath: outputPath,
+      options: options,
+    );
+  }
+
+  /// Factory helper for JPG to PDF request.
+  factory PdfOperationRequest.jpgToPdf({
+    required String operationId,
+    required List<String> inputImagePaths,
+    required String outputPath,
+    Map<String, dynamic> options = const {},
+  }) {
+    return PdfOperationRequest(
+      operationId: operationId,
+      toolId: 'jpg-to-pdf',
+      operationType: PdfOperationType.jpgToPdf,
+      inputFilePaths: inputImagePaths,
+      outputDestinationPath: outputPath,
+      options: options,
+    );
+  }
+
+  /// Factory helper for PDF to JPG request.
+  factory PdfOperationRequest.pdfToJpg({
+    required String operationId,
+    required String inputPdfPath,
+    required String outputDestinationPath,
+    ValidatedPageRange? pageRange,
+    Map<String, dynamic> options = const {},
+  }) {
+    return PdfOperationRequest(
+      operationId: operationId,
+      toolId: 'pdf-to-jpg',
+      operationType: PdfOperationType.pdfToJpg,
+      inputFilePaths: [inputPdfPath],
+      outputDestinationPath: outputDestinationPath,
+      pageRange: pageRange,
+      options: options,
+    );
+  }
+
+  /// Factory helper for Scan to PDF request.
+  factory PdfOperationRequest.scanToPdf({
+    required String operationId,
+    required List<String> scannedImagePaths,
+    required String outputPath,
+    Map<String, dynamic> options = const {},
+  }) {
+    return PdfOperationRequest(
+      operationId: operationId,
+      toolId: 'scan-to-pdf',
+      operationType: PdfOperationType.scanToPdf,
+      inputFilePaths: scannedImagePaths,
+      outputDestinationPath: outputPath,
       options: options,
     );
   }

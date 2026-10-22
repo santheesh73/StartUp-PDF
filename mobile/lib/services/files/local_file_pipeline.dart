@@ -24,10 +24,11 @@ class LocalFilePipeline {
   }
 
   /// Validate an input file before opening or processing.
-  /// Checks existence, readability, size limits, and %PDF- magic bytes.
+  /// Checks existence, readability, size limits, and %PDF- or image magic bytes.
   Future<Result<bool, AppError>> validateInputFile(
     String filePath, {
     int maxSizeBytes = defaultMaxSizeBytes,
+    bool allowImages = false,
   }) async {
     try {
       final file = File(filePath);
@@ -69,13 +70,29 @@ class LocalFilePipeline {
         );
       }
 
-      // Read initial 1024 bytes to verify %PDF- magic header
+      // Read initial 1024 bytes to verify magic header
       final headerBytes = await file.openRead(0, 1024).first;
       final headerString = utf8.decode(headerBytes, allowMalformed: true);
-      if (!headerString.contains('%PDF-')) {
-        return const Failure(
+      final isPdf = headerString.contains('%PDF-');
+
+      if (!isPdf && allowImages && headerBytes.length >= 4) {
+        final isJpeg = headerBytes[0] == 0xFF && headerBytes[1] == 0xD8;
+        final isPng = headerBytes[0] == 0x89 &&
+            headerBytes[1] == 0x50 &&
+            headerBytes[2] == 0x4E &&
+            headerBytes[3] == 0x47;
+        final isBmp = headerBytes[0] == 0x42 && headerBytes[1] == 0x4D;
+        if (isJpeg || isPng || isBmp) {
+          return const Success(true);
+        }
+      }
+
+      if (!isPdf) {
+        return Failure(
           PdfCorruptedError(
-            message: 'File does not contain valid PDF magic bytes (%PDF-).',
+            message: allowImages
+                ? 'File does not contain valid PDF or image magic bytes.'
+                : 'File does not contain valid PDF magic bytes (%PDF-).',
           ),
         );
       }
@@ -108,8 +125,11 @@ class LocalFilePipeline {
   }
 
   /// Sanitize untrusted filenames to prevent directory traversal and illegal characters.
-  String sanitizeFileName(String fileName,
-      {String defaultName = 'document.pdf'}) {
+  String sanitizeFileName(
+    String fileName, {
+    String defaultName = 'document.pdf',
+    String defaultExtension = '.pdf',
+  }) {
     // 1. Remove path separators and traversal tokens
     var sanitized = fileName
         .replaceAll(r'\', '/')
@@ -128,13 +148,21 @@ class LocalFilePipeline {
 
     // 4. Enforce length limit
     if (sanitized.length > 80) {
-      final ext = sanitized.endsWith('.pdf') ? '.pdf' : '';
+      final ext = sanitized.contains('.')
+          ? sanitized.substring(sanitized.lastIndexOf('.'))
+          : '';
       sanitized = '${sanitized.substring(0, 75)}$ext';
     }
 
-    // 5. Ensure .pdf extension
-    if (!sanitized.toLowerCase().endsWith('.pdf')) {
-      sanitized = '$sanitized.pdf';
+    // 5. Ensure valid extension
+    final lower = sanitized.toLowerCase();
+    final hasValidExt = lower.endsWith('.pdf') ||
+        lower.endsWith('.jpg') ||
+        lower.endsWith('.jpeg') ||
+        lower.endsWith('.png') ||
+        lower.endsWith('.zip');
+    if (!hasValidExt) {
+      sanitized = '$sanitized$defaultExtension';
     }
 
     return sanitized;
@@ -146,9 +174,17 @@ class LocalFilePipeline {
     required String sourceFilePath,
     required String operationId,
     String? preferredFileName,
+    bool allowImages = false,
   }) async {
     try {
-      final validation = await validateInputFile(sourceFilePath);
+      final isImageExt = sourceFilePath.toLowerCase().endsWith('.jpg') ||
+          sourceFilePath.toLowerCase().endsWith('.jpeg') ||
+          sourceFilePath.toLowerCase().endsWith('.png') ||
+          sourceFilePath.toLowerCase().endsWith('.bmp');
+      final validation = await validateInputFile(
+        sourceFilePath,
+        allowImages: allowImages || isImageExt,
+      );
       if (validation.isFailure) {
         return Failure(validation.errorOrNull!);
       }
@@ -199,14 +235,17 @@ class LocalFilePipeline {
       await dir.create(recursive: true);
 
       final safeName = sanitizeFileName(suggestedFileName);
-      final baseName = safeName.substring(0, safeName.length - 4); // strip .pdf
+      final lastDot = safeName.lastIndexOf('.');
+      final baseName =
+          lastDot != -1 ? safeName.substring(0, lastDot) : safeName;
+      final ext = lastDot != -1 ? safeName.substring(lastDot) : '.pdf';
 
       var candidatePath = '${dir.path}${Platform.pathSeparator}$safeName';
       var counter = 1;
 
       while (await File(candidatePath).exists()) {
         candidatePath =
-            '${dir.path}${Platform.pathSeparator}${baseName}_$counter.pdf';
+            '${dir.path}${Platform.pathSeparator}${baseName}_$counter$ext';
         counter++;
       }
 
@@ -260,6 +299,20 @@ class LocalFilePipeline {
       }
 
       final header = await file.openRead(0, minBytes).first;
+      final lowerPath = filePath.toLowerCase();
+
+      if (lowerPath.endsWith('.jpg') || lowerPath.endsWith('.jpeg')) {
+        if (header.length >= 2 && header[0] == 0xFF && header[1] == 0xD8) {
+          return const Success(true);
+        }
+        return const Failure(
+          OutputValidationError(
+            message:
+                'Output JPEG file is missing valid SOI marker (0xFF 0xD8).',
+          ),
+        );
+      }
+
       final headerStr = utf8.decode(header, allowMalformed: true);
       if (!headerStr.contains('%PDF-')) {
         return const Failure(

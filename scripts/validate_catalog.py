@@ -175,11 +175,18 @@ def validate_catalog() -> int:
             "extract-pages",
             "organize-pages",
             "rotate-pdf",
+            "page-numbers",
+            "watermark",
+            "crop-pdf",
+            "jpg-to-pdf",
+            "pdf-to-jpg",
+            "compress-pdf",
+            "scan-to-pdf",
         }
 
         if tid in verified_tools:
             if t["status"] != "available" or t["availability"] != "available":
-                print(f"[!] FAILED: Phase 4 verified tool '{tid}' must be marked as available")
+                print(f"[!] FAILED: Verified tool '{tid}' must be marked as available")
                 return 1
         else:
             if t["status"] == "available" or t["availability"] == "available":

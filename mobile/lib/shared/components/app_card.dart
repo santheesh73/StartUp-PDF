@@ -3,6 +3,7 @@ import '../../app/theme/app_theme.dart';
 
 class AppCard extends StatelessWidget {
   final Widget child;
+  final String? title;
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
   final Color? backgroundColor;
@@ -10,6 +11,7 @@ class AppCard extends StatelessWidget {
   const AppCard({
     super.key,
     required this.child,
+    this.title,
     this.padding = const EdgeInsets.all(AppSpacing.md),
     this.onTap,
     this.backgroundColor,
@@ -25,6 +27,27 @@ class AppCard extends StatelessWidget {
     final bg = backgroundColor ??
         (isDark ? AppColors.surfaceDark : AppColors.elevatedLight);
 
+    Widget content = child;
+    if (title != null) {
+      content = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            title!,
+            style: AppTypography.h3.copyWith(
+              color: isDark
+                  ? AppColors.textPrimaryDark
+                  : AppColors.textPrimaryLight,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          child,
+        ],
+      );
+    }
+
     final cardContent = Container(
       decoration: BoxDecoration(
         color: bg,
@@ -32,7 +55,7 @@ class AppCard extends StatelessWidget {
         border: Border.fromBorderSide(border),
       ),
       padding: padding,
-      child: child,
+      child: content,
     );
 
     if (onTap != null) {

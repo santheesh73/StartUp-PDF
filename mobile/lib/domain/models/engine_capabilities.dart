@@ -32,6 +32,27 @@ enum EngineCapability {
 
   /// Ability to parse, inspect, and validate generated output PDF integrity.
   outputValidation,
+
+  /// Ability to insert page numbering into PDF headers or footers.
+  pageNumbers,
+
+  /// Ability to stamp custom text or image watermarks onto PDF pages.
+  watermark,
+
+  /// Ability to adjust visible page crop box and margins.
+  crop,
+
+  /// Ability to optimize and compress PDF streams and structures.
+  compress,
+
+  /// Ability to convert image formats into PDF documents.
+  imageToPdf,
+
+  /// Ability to export PDF pages as raster image files (JPEG).
+  pdfToImage,
+
+  /// Ability to process and compile scanned images into PDF documents.
+  scanToPdf,
 }
 
 /// Comprehensive report of engine capabilities and supported tool IDs.

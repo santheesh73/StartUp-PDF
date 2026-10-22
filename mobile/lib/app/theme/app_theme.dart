@@ -50,6 +50,13 @@ class AppColors {
 
   static const Color stateInfo = Color(0xFF2563EB);
   static const Color stateInfoLight = Color(0xFF3B82F6);
+
+  // Aliases for component convenience
+  static const Color error = stateError;
+  static const Color success = stateSuccess;
+  static const Color warning = stateWarning;
+  static const Color neutral700 = Color(0xFF616161);
+  static const Color neutral900 = Color(0xFF212121);
 }
 
 /// Standardized Spacing Scale

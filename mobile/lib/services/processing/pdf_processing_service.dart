@@ -270,6 +270,235 @@ class PdfProcessingService {
     );
   }
 
+  /// Execute a page numbering operation.
+  Future<Result<PdfOperationResult, AppError>> addPageNumbers({
+    required String operationId,
+    required String inputFilePath,
+    ValidatedPageRange? pageRange,
+    int startNumber = 1,
+    String format = 'Page {n} of {total}',
+    String verticalPosition = 'bottom',
+    String horizontalPosition = 'center',
+    double fontSize = 12.0,
+    double marginX = 36.0,
+    double marginY = 36.0,
+    String? outputDirectory,
+    String suggestedOutputName = 'numbered_document.pdf',
+    void Function(ProcessingProgressContract progress)? onProgress,
+    CancellationToken? cancellationToken,
+  }) async {
+    return _executeWorkflow(
+      operationId: operationId,
+      toolId: 'page-numbers',
+      operationType: PdfOperationType.pageNumbers,
+      inputFilePaths: [inputFilePath],
+      pageRange: pageRange,
+      outputDirectory: outputDirectory,
+      suggestedOutputName: suggestedOutputName,
+      options: {
+        'startNumber': startNumber,
+        'format': format,
+        'verticalPosition': verticalPosition,
+        'horizontalPosition': horizontalPosition,
+        'fontSize': fontSize,
+        'marginX': marginX,
+        'marginY': marginY,
+      },
+      onProgress: onProgress,
+      cancellationToken: cancellationToken,
+    );
+  }
+
+  /// Execute a watermark stamping operation.
+  Future<Result<PdfOperationResult, AppError>> addWatermark({
+    required String operationId,
+    required String inputFilePath,
+    required String text,
+    ValidatedPageRange? pageRange,
+    double fontSize = 48.0,
+    double rotationDegrees = 45.0,
+    double opacity = 0.3,
+    String position = 'diagonal',
+    double marginX = 36.0,
+    double marginY = 36.0,
+    String? outputDirectory,
+    String suggestedOutputName = 'watermarked_document.pdf',
+    void Function(ProcessingProgressContract progress)? onProgress,
+    CancellationToken? cancellationToken,
+  }) async {
+    return _executeWorkflow(
+      operationId: operationId,
+      toolId: 'watermark',
+      operationType: PdfOperationType.watermark,
+      inputFilePaths: [inputFilePath],
+      pageRange: pageRange,
+      outputDirectory: outputDirectory,
+      suggestedOutputName: suggestedOutputName,
+      options: {
+        'text': text,
+        'fontSize': fontSize,
+        'rotation': rotationDegrees,
+        'opacity': opacity,
+        'position': position,
+        'marginX': marginX,
+        'marginY': marginY,
+      },
+      onProgress: onProgress,
+      cancellationToken: cancellationToken,
+    );
+  }
+
+  /// Execute a crop operation on document pages.
+  Future<Result<PdfOperationResult, AppError>> cropDocument({
+    required String operationId,
+    required String inputFilePath,
+    ValidatedPageRange? pageRange,
+    double? cropLeft,
+    double? cropBottom,
+    double? cropRight,
+    double? cropTop,
+    double? marginLeft,
+    double? marginBottom,
+    double? marginRight,
+    double? marginTop,
+    String? outputDirectory,
+    String suggestedOutputName = 'cropped_document.pdf',
+    void Function(ProcessingProgressContract progress)? onProgress,
+    CancellationToken? cancellationToken,
+  }) async {
+    return _executeWorkflow(
+      operationId: operationId,
+      toolId: 'crop-pdf',
+      operationType: PdfOperationType.crop,
+      inputFilePaths: [inputFilePath],
+      pageRange: pageRange,
+      outputDirectory: outputDirectory,
+      suggestedOutputName: suggestedOutputName,
+      options: {
+        if (cropLeft != null) 'cropLeft': cropLeft,
+        if (cropBottom != null) 'cropBottom': cropBottom,
+        if (cropRight != null) 'cropRight': cropRight,
+        if (cropTop != null) 'cropTop': cropTop,
+        if (marginLeft != null) 'marginLeft': marginLeft,
+        if (marginBottom != null) 'marginBottom': marginBottom,
+        if (marginRight != null) 'marginRight': marginRight,
+        if (marginTop != null) 'marginTop': marginTop,
+      },
+      onProgress: onProgress,
+      cancellationToken: cancellationToken,
+    );
+  }
+
+  /// Execute a PDF compression and stream optimization operation.
+  Future<Result<PdfOperationResult, AppError>> compressDocument({
+    required String operationId,
+    required String inputFilePath,
+    int compressionLevel = 9,
+    String? outputDirectory,
+    String suggestedOutputName = 'compressed_document.pdf',
+    void Function(ProcessingProgressContract progress)? onProgress,
+    CancellationToken? cancellationToken,
+  }) async {
+    return _executeWorkflow(
+      operationId: operationId,
+      toolId: 'compress-pdf',
+      operationType: PdfOperationType.compress,
+      inputFilePaths: [inputFilePath],
+      outputDirectory: outputDirectory,
+      suggestedOutputName: suggestedOutputName,
+      options: {
+        'compressionLevel': compressionLevel,
+      },
+      onProgress: onProgress,
+      cancellationToken: cancellationToken,
+    );
+  }
+
+  /// Convert one or multiple images into a unified PDF document.
+  Future<Result<PdfOperationResult, AppError>> convertJpgToPdf({
+    required String operationId,
+    required List<String> inputImagePaths,
+    String pageSize = 'fit',
+    String orientation = 'auto',
+    double margin = 0.0,
+    String? outputDirectory,
+    String suggestedOutputName = 'images_converted.pdf',
+    void Function(ProcessingProgressContract progress)? onProgress,
+    CancellationToken? cancellationToken,
+  }) async {
+    return _executeWorkflow(
+      operationId: operationId,
+      toolId: 'jpg-to-pdf',
+      operationType: PdfOperationType.jpgToPdf,
+      inputFilePaths: inputImagePaths,
+      outputDirectory: outputDirectory,
+      suggestedOutputName: suggestedOutputName,
+      options: {
+        'pageSize': pageSize,
+        'orientation': orientation,
+        'margin': margin,
+      },
+      onProgress: onProgress,
+      cancellationToken: cancellationToken,
+    );
+  }
+
+  /// Export PDF pages to separate or single JPEG images.
+  Future<Result<PdfOperationResult, AppError>> convertPdfToJpg({
+    required String operationId,
+    required String inputPdfPath,
+    ValidatedPageRange? pageRange,
+    int quality = 85,
+    String? outputDirectory,
+    String suggestedOutputName = 'page_export.jpg',
+    void Function(ProcessingProgressContract progress)? onProgress,
+    CancellationToken? cancellationToken,
+  }) async {
+    return _executeWorkflow(
+      operationId: operationId,
+      toolId: 'pdf-to-jpg',
+      operationType: PdfOperationType.pdfToJpg,
+      inputFilePaths: [inputPdfPath],
+      pageRange: pageRange,
+      outputDirectory: outputDirectory,
+      suggestedOutputName: suggestedOutputName,
+      options: {
+        'quality': quality,
+      },
+      onProgress: onProgress,
+      cancellationToken: cancellationToken,
+    );
+  }
+
+  /// Compile processed document scans into an ISO 32000-1 PDF document.
+  Future<Result<PdfOperationResult, AppError>> processScanToPdf({
+    required String operationId,
+    required List<String> scannedImagePaths,
+    String pageSize = 'a4',
+    String orientation = 'auto',
+    double margin = 20.0,
+    String? outputDirectory,
+    String suggestedOutputName = 'scanned_document.pdf',
+    void Function(ProcessingProgressContract progress)? onProgress,
+    CancellationToken? cancellationToken,
+  }) async {
+    return _executeWorkflow(
+      operationId: operationId,
+      toolId: 'scan-to-pdf',
+      operationType: PdfOperationType.scanToPdf,
+      inputFilePaths: scannedImagePaths,
+      outputDirectory: outputDirectory,
+      suggestedOutputName: suggestedOutputName,
+      options: {
+        'pageSize': pageSize,
+        'orientation': orientation,
+        'margin': margin,
+      },
+      onProgress: onProgress,
+      cancellationToken: cancellationToken,
+    );
+  }
+
   Future<Result<PdfOperationResult, AppError>> _executeWorkflow({
     required String operationId,
     required String toolId,
@@ -279,6 +508,7 @@ class PdfProcessingService {
     int? rotationDegrees,
     String? outputDirectory,
     required String suggestedOutputName,
+    Map<String, dynamic> options = const {},
     void Function(ProcessingProgressContract progress)? onProgress,
     CancellationToken? cancellationToken,
   }) async {
@@ -289,9 +519,14 @@ class PdfProcessingService {
     onProgress?.call(
         ProcessingProgressContract.indeterminate('Validating inputs...'));
 
+    final isImageInput = toolId == 'jpg-to-pdf' || toolId == 'scan-to-pdf';
+
     // Step 1: Validate input files
     for (final path in inputFilePaths) {
-      final valResult = await filePipeline.validateInputFile(path);
+      final valResult = await filePipeline.validateInputFile(
+        path,
+        allowImages: isImageInput,
+      );
       if (valResult.isFailure) {
         return Failure(valResult.errorOrNull!);
       }
@@ -301,10 +536,15 @@ class PdfProcessingService {
     final List<String> workingCopyPaths = [];
     try {
       for (int i = 0; i < inputFilePaths.length; i++) {
+        final src = inputFilePaths[i];
+        final ext = src.contains('.')
+            ? src.substring(src.lastIndexOf('.'))
+            : (isImageInput ? '.jpg' : '.pdf');
         final copyResult = await filePipeline.createTempWorkingCopy(
-          sourceFilePath: inputFilePaths[i],
+          sourceFilePath: src,
           operationId: operationId,
-          preferredFileName: 'doc_$i.pdf',
+          preferredFileName: 'doc_$i$ext',
+          allowImages: isImageInput,
         );
         if (copyResult.isFailure) {
           return Failure(copyResult.errorOrNull!);
@@ -336,6 +576,7 @@ class PdfProcessingService {
         outputDestinationPath: destinationPath,
         pageRange: pageRange,
         rotationDegrees: rotationDegrees,
+        options: options,
       );
 
       final engineResult = await engine.executeOperation(
@@ -351,10 +592,14 @@ class PdfProcessingService {
       // Step 5: Post-operation artifact validation
       onProgress?.call(ProcessingProgressContract.indeterminate(
           'Verifying output integrity...'));
-      final artifactCheck =
-          await filePipeline.validateOutputArtifact(destinationPath);
-      if (artifactCheck.isFailure) {
-        return Failure(artifactCheck.errorOrNull!);
+
+      final allPaths =
+          engineResult.dataOrNull?.allOutputPaths ?? [destinationPath];
+      for (final p in allPaths) {
+        final artifactCheck = await filePipeline.validateOutputArtifact(p);
+        if (artifactCheck.isFailure) {
+          return Failure(artifactCheck.errorOrNull!);
+        }
       }
 
       _logger

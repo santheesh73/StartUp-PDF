@@ -100,7 +100,7 @@ This inventory is the product specification for all 33 tools supported by Startu
 - **Inputs:** `application/pdf`, `.pdf`
 - **Outputs:** `application/pdf`, `.pdf`
 - **Network Required:** No
-- **Status:** `in_development`
+- **Status:** `available`
 - **Capabilities:** Image downsampling, stream deflation, font deduplication, compression presets
 - **Limitations:** Extreme compression levels may reduce raster image clarity.
 
@@ -124,7 +124,7 @@ This inventory is the product specification for all 33 tools supported by Startu
 - **Inputs:** `.jpg`, `.jpeg`, `.png`, `.webp`, `.bmp`
 - **Outputs:** `application/pdf`, `.pdf`
 - **Network Required:** No
-- **Status:** `in_development`
+- **Status:** `available`
 - **Capabilities:** Multi-image merge, auto-orientation, margin control, fit-to-page
 - **Limitations:** High megapixel images require memory throttling.
 
@@ -178,7 +178,7 @@ This inventory is the product specification for all 33 tools supported by Startu
 - **Inputs:** `application/pdf`, `.pdf`
 - **Outputs:** `application/zip`, `.zip`, `image/jpeg`, `.jpg`
 - **Network Required:** No
-- **Status:** `in_development`
+- **Status:** `available`
 - **Capabilities:** DPI selection (72, 150, 300), format selection, page range rendering
 - **Limitations:** Extremely high DPI on large documents requires chunked rendering.
 
@@ -242,7 +242,7 @@ This inventory is the product specification for all 33 tools supported by Startu
 - **Inputs:** `application/pdf`, `.pdf`
 - **Outputs:** `application/pdf`, `.pdf`
 - **Network Required:** No
-- **Status:** `planned`
+- **Status:** `available`
 - **Capabilities:** Format patterns (e.g. "Page {n} of {total}"), position alignment, font controls
 - **Limitations:** Wide margins may overlap edge vector graphics.
 
@@ -252,7 +252,7 @@ This inventory is the product specification for all 33 tools supported by Startu
 - **Inputs:** `application/pdf`, `.pdf`
 - **Outputs:** `application/pdf`, `.pdf`
 - **Network Required:** No
-- **Status:** `in_development`
+- **Status:** `available`
 - **Capabilities:** Text watermark, image watermark, opacity slider, diagonal angle, foreground/background layer
 - **Limitations:** Opaque overlays without alpha transparency obscure document text.
 
@@ -262,7 +262,7 @@ This inventory is the product specification for all 33 tools supported by Startu
 - **Inputs:** `application/pdf`, `.pdf`
 - **Outputs:** `application/pdf`, `.pdf`
 - **Network Required:** No
-- **Status:** `planned`
+- **Status:** `available`
 - **Capabilities:** Visual bounding-box crop, margin trimming, batch page crop
 - **Limitations:** Content outside `/CropBox` remains in PDF object stream unless sanitized.
 
@@ -360,7 +360,7 @@ This inventory is the product specification for all 33 tools supported by Startu
 - **Inputs:** `.jpg`, `.png`, `.heic` (camera frames)
 - **Outputs:** `application/pdf`, `.pdf`
 - **Network Required:** No
-- **Status:** `planned`
+- **Status:** `available`
 - **Capabilities:** Camera capture, quadrilateral perspective correction, binarization/clean filters, multi-page scan
 - **Limitations:** Requires device camera hardware and user permission.
 

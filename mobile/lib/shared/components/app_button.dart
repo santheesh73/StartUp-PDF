@@ -26,6 +26,42 @@ class AppButton extends StatelessWidget {
     this.width,
   });
 
+  const AppButton.primary({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.isLoading = false,
+    this.icon,
+    this.width,
+  }) : variant = AppButtonVariant.primary;
+
+  const AppButton.secondary({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.isLoading = false,
+    this.icon,
+    this.width,
+  }) : variant = AppButtonVariant.secondary;
+
+  const AppButton.outline({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.isLoading = false,
+    this.icon,
+    this.width,
+  }) : variant = AppButtonVariant.outline;
+
+  const AppButton.danger({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.isLoading = false,
+    this.icon,
+    this.width,
+  }) : variant = AppButtonVariant.danger;
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;

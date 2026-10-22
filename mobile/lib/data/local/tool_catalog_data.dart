@@ -133,7 +133,7 @@ class ToolCatalogData {
       supportsBatch: true,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
-      status: ToolStatus.inDevelopment,
+      status: ToolStatus.available,
       candidateEngines: ['qpdf', 'pikepdf'],
     ),
     PdfTool(
@@ -175,7 +175,7 @@ class ToolCatalogData {
       supportsBatch: true,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
-      status: ToolStatus.inDevelopment,
+      status: ToolStatus.available,
       candidateEngines: ['image / pdf Dart', 'PDFium'],
     ),
     PdfTool(
@@ -275,7 +275,7 @@ class ToolCatalogData {
       supportsBatch: false,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
-      status: ToolStatus.inDevelopment,
+      status: ToolStatus.available,
       candidateEngines: ['PDFium rendering FFI'],
     ),
     PdfTool(
@@ -395,7 +395,7 @@ class ToolCatalogData {
       supportsBatch: false,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
-      status: ToolStatus.planned,
+      status: ToolStatus.available,
       candidateEngines: ['PDFium', 'Dart pdf'],
     ),
     PdfTool(
@@ -417,7 +417,7 @@ class ToolCatalogData {
       supportsBatch: true,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
-      status: ToolStatus.inDevelopment,
+      status: ToolStatus.available,
       candidateEngines: ['PDFium', 'syncfusion_flutter_pdf'],
     ),
     PdfTool(
@@ -439,7 +439,7 @@ class ToolCatalogData {
       supportsBatch: false,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
-      status: ToolStatus.planned,
+      status: ToolStatus.available,
       candidateEngines: ['PDFium FFI'],
     ),
     PdfTool(
@@ -626,7 +626,7 @@ class ToolCatalogData {
       supportsBatch: true,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
-      status: ToolStatus.planned,
+      status: ToolStatus.available,
       candidateEngines: ['ML Kit Document Scanner'],
     ),
     PdfTool(

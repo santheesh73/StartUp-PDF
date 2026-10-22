@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+import '../../services/images/jpeg_encoder.dart';
 
 /// Generates valid, standards-compliant ISO 32000-1 sample PDF documents
 /// for local offline testing, mock input selection, and demonstration workflows.
@@ -84,6 +85,59 @@ class SampleDocumentGenerator {
       pageGeometries: pageGeometries,
     );
     final tempDir = await Directory.systemTemp.createTemp('sample_pdf_');
+    final file = File('${tempDir.path}${Platform.pathSeparator}$fileName');
+    await file.writeAsBytes(bytes, flush: true);
+    return file;
+  }
+
+  /// Create a raw RGB pixel buffer (3 bytes per pixel).
+  static Uint8List createSampleRgbBytes({
+    int width = 160,
+    int height = 120,
+    int r = 59,
+    int g = 130,
+    int b = 246,
+  }) {
+    final rgb = Uint8List(width * height * 3);
+    for (int y = 0; y < height; y++) {
+      for (int x = 0; x < width; x++) {
+        final idx = (y * width + x) * 3;
+        rgb[idx] = (r + (x * 40 ~/ width)).clamp(0, 255);
+        rgb[idx + 1] = (g + (y * 30 ~/ height)).clamp(0, 255);
+        rgb[idx + 2] = b.clamp(0, 255);
+      }
+    }
+    return rgb;
+  }
+
+  /// Create a valid sample JPEG byte array.
+  static Uint8List createSampleJpegBytes({
+    int width = 160,
+    int height = 120,
+    int r = 59,
+    int g = 130,
+    int b = 246,
+  }) {
+    final rgb = createSampleRgbBytes(
+      width: width,
+      height: height,
+      r: r,
+      g: g,
+      b: b,
+    );
+    // Encode with pure Dart JpegEncoder
+    final encoder = JpegEncoder(quality: 85);
+    return encoder.encodeRgb(rgb, width, height);
+  }
+
+  /// Create a temporary sample JPEG image on local disk and return its File handle.
+  static Future<File> createTempSampleJpeg({
+    int width = 160,
+    int height = 120,
+    String fileName = 'sample_image.jpg',
+  }) async {
+    final bytes = createSampleJpegBytes(width: width, height: height);
+    final tempDir = await Directory.systemTemp.createTemp('sample_img_');
     final file = File('${tempDir.path}${Platform.pathSeparator}$fileName');
     await file.writeAsBytes(bytes, flush: true);
     return file;
