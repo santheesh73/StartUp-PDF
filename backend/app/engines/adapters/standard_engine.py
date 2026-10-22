@@ -33,7 +33,7 @@ class OutputValidationError(ValueError):
 class StandardPdfEngine(BackendPdfEngine):
     """Permissive ISO 32000-1 PDF processing engine."""
 
-    SUPPORTED_TOOLS = {"rotate-pdf"}
+    SUPPORTED_TOOLS = {"rotate-pdf", "organize-pages", "remove-pages", "extract-pages"}
 
     @property
     def name(self) -> str:
@@ -179,7 +179,119 @@ class StandardPdfEngine(BackendPdfEngine):
         }
 
     # --------------------------------------------------------------------------
-    # Transformation Execution: rotate-pdf
+    # Page Selection & Tree Manipulation Helpers
+    # --------------------------------------------------------------------------
+
+    @classmethod
+    def _parse_page_selection(cls, target_pages_param: Any, page_count: int) -> list[int]:
+        """Parse target pages parameter into a sorted, deduplicated list of 0-based page indices.
+
+        Supports:
+        - None or 'all' -> all pages
+        - 'odd' -> odd-numbered pages (1-based: 1, 3, 5...)
+        - 'even' -> even-numbered pages (1-based: 2, 4, 6...)
+        - Range string e.g. '1-3, 5' or '1; 2; 3'
+        - list/tuple of integers or string numbers
+        """
+        if target_pages_param is None or target_pages_param == "all":
+            return list(range(page_count))
+
+        if isinstance(target_pages_param, str):
+            trimmed = target_pages_param.strip().lower()
+            if trimmed == "all" or not trimmed:
+                return list(range(page_count))
+            if trimmed == "odd":
+                return [i for i in range(page_count) if (i + 1) % 2 != 0]
+            if trimmed == "even":
+                return [i for i in range(page_count) if (i + 1) % 2 == 0]
+
+            tokens = re.split(r"[,;\s]+", target_pages_param.strip())
+            selected: set[int] = set()
+            for token in tokens:
+                if not token:
+                    continue
+                if "-" in token:
+                    parts = token.split("-")
+                    if len(parts) != 2:
+                        raise ValueError(f"Invalid page range token: {token!r}")
+                    try:
+                        start_n = int(parts[0].strip())
+                        end_n = int(parts[1].strip())
+                    except ValueError as err:
+                        raise ValueError(f"Invalid integer in page range: {token!r}") from err
+                    if start_n < 1 or end_n > page_count or start_n > end_n:
+                        raise ValueError(
+                            f"Page range '{token}' is out of document bounds (1..{page_count})."
+                        )
+                    for p in range(start_n, end_n + 1):
+                        selected.add(p - 1)
+                else:
+                    try:
+                        p = int(token.strip())
+                    except ValueError as err:
+                        raise ValueError(f"Invalid page number token: {token!r}") from err
+                    if p < 1 or p > page_count:
+                        raise ValueError(f"Page number {p} out of bounds (1..{page_count}).")
+                    selected.add(p - 1)
+            return sorted(selected)
+
+        if isinstance(target_pages_param, (list, tuple)):
+            selected = set()
+            for item in target_pages_param:
+                try:
+                    p = int(item)
+                except (ValueError, TypeError) as err:
+                    raise ValueError(f"Invalid page number in list: {item!r}") from err
+                if p < 1 or p > page_count:
+                    raise ValueError(f"Page number {p} out of bounds (1..{page_count}).")
+                selected.add(p - 1)
+            return sorted(selected)
+
+        raise ValueError(f"Invalid 'pages' parameter format: {target_pages_param!r}")
+
+    @staticmethod
+    def _update_pages_root(pages_body: bytes, new_page_ids: list[int]) -> bytes:
+        """Update or replace the /Kids array and /Count attribute in a /Pages dictionary."""
+        new_kids_str = " ".join(f"{pid} 0 R" for pid in new_page_ids)
+        new_kids_bytes = f"/Kids [ {new_kids_str} ]".encode("ascii")
+        new_count_bytes = f"/Count {len(new_page_ids)}".encode("ascii")
+
+        if re.search(rb"/Kids\s*\[.*?\]", pages_body, re.DOTALL):
+            updated = re.sub(rb"/Kids\s*\[.*?\]", new_kids_bytes, pages_body, flags=re.DOTALL)
+        else:
+            dict_end = pages_body.rfind(b">>")
+            if dict_end != -1:
+                updated = (
+                    pages_body[:dict_end] + b" " + new_kids_bytes + b" " + pages_body[dict_end:]
+                )
+            else:
+                updated = pages_body + b" " + new_kids_bytes
+
+        if re.search(rb"/Count\s+\d+", updated):
+            updated = re.sub(rb"/Count\s+\d+", new_count_bytes, updated)
+        else:
+            dict_end = updated.rfind(b">>")
+            if dict_end != -1:
+                updated = updated[:dict_end] + b" " + new_count_bytes + b" " + updated[dict_end:]
+            else:
+                updated = updated + b" " + new_count_bytes
+
+        return updated
+
+    @staticmethod
+    def _ensure_parent_ref(page_body: bytes, pages_root_id: int) -> bytes:
+        """Ensure /Page dictionary has /Parent pointing to pages_root_id."""
+        parent_bytes = f"/Parent {pages_root_id} 0 R".encode("ascii")
+        if re.search(rb"/Parent\s+\d+\s+\d+\s+R", page_body):
+            return re.sub(rb"/Parent\s+\d+\s+\d+\s+R", parent_bytes, page_body)
+        dict_start = page_body.find(b"<<")
+        if dict_start != -1:
+            pos = dict_start + 2
+            return page_body[:pos] + b" " + parent_bytes + b" " + page_body[pos:]
+        return page_body
+
+    # --------------------------------------------------------------------------
+    # Transformation Execution: rotate-pdf, organize-pages, remove-pages, extract-pages
     # --------------------------------------------------------------------------
 
     async def process_job(
@@ -190,37 +302,26 @@ class StandardPdfEngine(BackendPdfEngine):
         parameters: dict[str, Any],
     ) -> dict[str, Any]:
         """Execute server-side PDF manipulation job."""
-        if tool_id != "rotate-pdf":
+        if tool_id not in self.SUPPORTED_TOOLS:
             raise NotImplementedError(
                 f"Tool '{tool_id}' is not supported by {self.name}."
             )
 
         if not input_paths:
-            raise ValueError("No input files provided for PDF rotation.")
+            raise ValueError(f"No input files provided for tool '{tool_id}'.")
 
         source_path = Path(input_paths[0])
         if not source_path.is_file():
             raise FileNotFoundError(f"Input file not found: {source_path}")
 
-        # 1. Parse and validate options
-        raw_angle = parameters.get("angle", 90)
-        try:
-            angle = int(raw_angle)
-        except (ValueError, TypeError) as err:
-            raise ValueError(f"Invalid rotation angle: {raw_angle!r}") from err
-
-        if angle % 90 != 0:
-            raise ValueError(f"Rotation angle must be a multiple of 90 degrees (got {angle}).")
-        normalized_angle = angle % 360
-
-        target_pages_param = parameters.get("pages")  # None, "all", or list of 1-based page numbers
-
-        # 2. Read and parse input
+        # 1. Read and parse input document
         input_bytes = source_path.read_bytes()
         inspection = self.inspect_pdf(input_bytes)
         page_count = inspection["pageCount"]
         page_ids = inspection["pageObjectIds"]
         existing_rotations = inspection["pageRotations"]
+        catalog_id = inspection["catalogId"]
+        pages_root_id = inspection["pagesRootId"]
 
         if page_count == 0:
             raise PdfParsingError("Source document contains 0 renderable pages.")
@@ -231,83 +332,194 @@ class StandardPdfEngine(BackendPdfEngine):
                 f"{settings.MAX_PAGES_PER_JOB} pages."
             )
 
-        # 3. Determine target pages
-        if target_pages_param is None or target_pages_param == "all":
-            selected_indices = list(range(page_count))
-        elif isinstance(target_pages_param, list):
-            selected_indices = []
-            for p in target_pages_param:
-                p_num = int(p)
-                if p_num < 1 or p_num > page_count:
-                    raise ValueError(
-                        f"Page number {p_num} out of bounds (1..{page_count})."
-                    )
-                selected_indices.append(p_num - 1)
-        else:
-            raise ValueError(f"Invalid 'pages' parameter format: {target_pages_param!r}")
-
-        # 4. Compute updated rotations
-        new_rotations: list[int] = list(existing_rotations)
-        for idx in selected_indices:
-            new_rotations[idx] = (existing_rotations[idx] + normalized_angle) % 360
-
-        # 5. Extract and update objects
         objects = self._extract_objects(input_bytes)
 
-        for idx, page_id in enumerate(page_ids):
-            gen, body = objects[page_id]
-            target_rot = new_rotations[idx]
+        # 2. Dispatch based on tool_id
+        if tool_id == "rotate-pdf":
+            raw_angle = parameters.get("angle", 90)
+            try:
+                angle = int(raw_angle)
+            except (ValueError, TypeError) as err:
+                raise ValueError(f"Invalid rotation angle: {raw_angle!r}") from err
 
-            # Update or insert /Rotate attribute in /Page dictionary
-            if re.search(rb"/Rotate\s+-?\d+", body):
-                updated_body = re.sub(
-                    rb"/Rotate\s+-?\d+",
-                    f"/Rotate {target_rot}".encode("ascii"),
-                    body,
-                )
-            else:
-                # Insert right after opening <<
-                dict_start = body.find(b"<<")
-                if dict_start != -1:
-                    insert_pos = dict_start + 2
-                    insert_bytes = f" /Rotate {target_rot} ".encode("ascii")
-                    updated_body = body[:insert_pos] + insert_bytes + body[insert_pos:]
+            if angle % 90 != 0:
+                raise ValueError(f"Rotation angle must be a multiple of 90 degrees (got {angle}).")
+            normalized_angle = angle % 360
+
+            target_pages_param = parameters.get("pages")
+            selected_indices = self._parse_page_selection(target_pages_param, page_count)
+
+            new_rotations: list[int] = list(existing_rotations)
+            for idx in selected_indices:
+                new_rotations[idx] = (existing_rotations[idx] + normalized_angle) % 360
+
+            for idx, page_id in enumerate(page_ids):
+                gen, body = objects[page_id]
+                target_rot = new_rotations[idx]
+                if re.search(rb"/Rotate\s+-?\d+", body):
+                    updated_body = re.sub(
+                        rb"/Rotate\s+-?\d+",
+                        f"/Rotate {target_rot}".encode("ascii"),
+                        body,
+                    )
                 else:
-                    updated_body = body
+                    dict_start = body.find(b"<<")
+                    if dict_start != -1:
+                        insert_pos = dict_start + 2
+                        insert_bytes = f" /Rotate {target_rot} ".encode("ascii")
+                        updated_body = body[:insert_pos] + insert_bytes + body[insert_pos:]
+                    else:
+                        updated_body = body
+                objects[page_id] = (gen, updated_body)
 
-            objects[page_id] = (gen, updated_body)
+            output_bytes = self._serialize_pdf(objects, catalog_id, input_bytes)
+            self._verify_output_invariants(
+                output_bytes=output_bytes,
+                expected_page_count=page_count,
+                expected_rotations=new_rotations,
+            )
 
-        # 6. Serialize updated ISO 32000-1 document
-        output_bytes = self._serialize_pdf(objects, inspection["catalogId"], input_bytes)
+            result_meta = {
+                "toolId": "rotate-pdf",
+                "pageCount": page_count,
+                "rotatedPages": [i + 1 for i in selected_indices],
+                "angle": normalized_angle,
+            }
 
-        # 7. Write to output file
+        elif tool_id == "organize-pages":
+            raw_order = parameters.get("order") or parameters.get("pages")
+            if not raw_order:
+                raise ValueError("Missing 'order' parameter for organize-pages.")
+
+            if isinstance(raw_order, str):
+                tokens = re.split(r"[,;\s]+", raw_order.strip())
+                order = [int(t) for t in tokens if t]
+            elif isinstance(raw_order, (list, tuple)):
+                order = [int(x) for x in raw_order]
+            else:
+                raise ValueError(f"Invalid 'order' format: {raw_order!r}")
+
+            if len(order) != page_count or set(order) != set(range(1, page_count + 1)):
+                raise ValueError(
+                    f"Invalid permutation sequence. Expected exactly pages 1 to {page_count} "
+                    f"without duplicates, got {order}."
+                )
+
+            new_page_ids = [page_ids[p - 1] for p in order]
+            gen, pages_body = objects[pages_root_id]
+            updated_pages_body = self._update_pages_root(pages_body, new_page_ids)
+            objects[pages_root_id] = (gen, updated_pages_body)
+
+            for pid in new_page_ids:
+                p_gen, p_body = objects[pid]
+                objects[pid] = (p_gen, self._ensure_parent_ref(p_body, pages_root_id))
+
+            output_bytes = self._serialize_pdf(objects, catalog_id, input_bytes)
+            self._verify_output_invariants(
+                output_bytes=output_bytes, expected_page_count=page_count
+            )
+
+            result_meta = {
+                "toolId": "organize-pages",
+                "pageCount": page_count,
+                "order": order,
+            }
+
+        elif tool_id == "remove-pages":
+            target_pages_param = parameters.get("pages")
+            if not target_pages_param:
+                raise ValueError("Missing 'pages' parameter for remove-pages.")
+
+            to_remove = set(self._parse_page_selection(target_pages_param, page_count))
+            if not to_remove:
+                raise ValueError("No valid pages specified to remove.")
+
+            if len(to_remove) >= page_count:
+                raise ValueError(
+                    f"Cannot remove all {page_count} pages from document. "
+                    "At least one page must remain."
+                )
+
+            kept_page_ids = [pid for idx, pid in enumerate(page_ids) if idx not in to_remove]
+            gen, pages_body = objects[pages_root_id]
+            updated_pages_body = self._update_pages_root(pages_body, kept_page_ids)
+            objects[pages_root_id] = (gen, updated_pages_body)
+
+            for pid in kept_page_ids:
+                p_gen, p_body = objects[pid]
+                objects[pid] = (p_gen, self._ensure_parent_ref(p_body, pages_root_id))
+
+            # Remove unreferenced deleted pages from object dictionary
+            for idx in to_remove:
+                deleted_pid = page_ids[idx]
+                objects.pop(deleted_pid, None)
+
+            output_bytes = self._serialize_pdf(objects, catalog_id, input_bytes)
+            self._verify_output_invariants(
+                output_bytes=output_bytes, expected_page_count=len(kept_page_ids)
+            )
+
+            result_meta = {
+                "toolId": "remove-pages",
+                "pageCount": len(kept_page_ids),
+                "removedPages": [i + 1 for i in sorted(to_remove)],
+            }
+
+        elif tool_id == "extract-pages":
+            target_pages_param = parameters.get("pages")
+            if not target_pages_param:
+                raise ValueError("Missing 'pages' parameter for extract-pages.")
+
+            selected_indices = self._parse_page_selection(target_pages_param, page_count)
+            if not selected_indices:
+                raise ValueError("No valid pages specified to extract.")
+
+            extracted_page_ids = [page_ids[idx] for idx in selected_indices]
+            gen, pages_body = objects[pages_root_id]
+            updated_pages_body = self._update_pages_root(pages_body, extracted_page_ids)
+            objects[pages_root_id] = (gen, updated_pages_body)
+
+            for pid in extracted_page_ids:
+                p_gen, p_body = objects[pid]
+                objects[pid] = (p_gen, self._ensure_parent_ref(p_body, pages_root_id))
+
+            kept_set = set(extracted_page_ids)
+            for pid in page_ids:
+                if pid not in kept_set:
+                    objects.pop(pid, None)
+
+            output_bytes = self._serialize_pdf(objects, catalog_id, input_bytes)
+            self._verify_output_invariants(
+                output_bytes=output_bytes, expected_page_count=len(extracted_page_ids)
+            )
+
+            result_meta = {
+                "toolId": "extract-pages",
+                "pageCount": len(extracted_page_ids),
+                "extractedPages": [i + 1 for i in selected_indices],
+            }
+
+        else:
+            raise NotImplementedError(f"Tool '{tool_id}' not implemented in process_job.")
+
+        # 3. Write to destination file
         dest = Path(output_path)
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(output_bytes)
 
-        # 8. Deep Output Invariant Verification
-        self._verify_output_invariants(
-            output_bytes=output_bytes,
-            expected_page_count=page_count,
-            expected_rotations=new_rotations,
+        result_meta.update(
+            {
+                "outputSizeBytes": len(output_bytes),
+                "engine": self.name,
+            }
         )
-
         logger.info(
-            "Successfully rotated PDF '%s' (pages=%d, angle=%d, output_size=%d bytes)",
+            "Successfully processed '%s' on PDF '%s' (output_size=%d bytes)",
+            tool_id,
             source_path.name,
-            page_count,
-            angle,
             len(output_bytes),
         )
-
-        return {
-            "toolId": "rotate-pdf",
-            "pageCount": page_count,
-            "rotatedPages": [i + 1 for i in selected_indices],
-            "angle": normalized_angle,
-            "outputSizeBytes": len(output_bytes),
-            "engine": self.name,
-        }
+        return result_meta
 
     # --------------------------------------------------------------------------
     # Output Serialization & Verification
@@ -354,7 +566,7 @@ class StandardPdfEngine(BackendPdfEngine):
         self,
         output_bytes: bytes,
         expected_page_count: int,
-        expected_rotations: list[int],
+        expected_rotations: list[int] | None = None,
     ) -> None:
         """Deep invariant check re-opening and validating the output document."""
         if len(output_bytes) < 64:
@@ -374,9 +586,11 @@ class StandardPdfEngine(BackendPdfEngine):
                 f"got {actual_page_count}."
             )
 
-        actual_rotations = inspected["pageRotations"]
-        if actual_rotations != expected_rotations:
-            raise OutputValidationError(
-                f"Page rotation mismatch in output: expected {expected_rotations}, "
-                f"got {actual_rotations}."
-            )
+        if expected_rotations is not None:
+            actual_rotations = inspected["pageRotations"]
+            if actual_rotations != expected_rotations:
+                raise OutputValidationError(
+                    f"Page rotation mismatch in output: expected {expected_rotations}, "
+                    f"got {actual_rotations}."
+                )
+

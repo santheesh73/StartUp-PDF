@@ -86,8 +86,11 @@ describe("Catalog & Capability Resolution Tests", () => {
 
     it("filters search results by capability mode", () => {
       const onlineResults = searchTools("", "all", "online");
-      expect(onlineResults).toHaveLength(1);
-      expect(onlineResults[0].id).toBe("rotate-pdf");
+      expect(onlineResults).toHaveLength(4);
+      expect(onlineResults.some((t) => t.id === "rotate-pdf")).toBe(true);
+      expect(onlineResults.some((t) => t.id === "organize-pages")).toBe(true);
+      expect(onlineResults.some((t) => t.id === "remove-pages")).toBe(true);
+      expect(onlineResults.some((t) => t.id === "extract-pages")).toBe(true);
 
       const mobileResults = searchTools("", "all", "mobile");
       expect(mobileResults).toHaveLength(13);

@@ -10,6 +10,7 @@ import { validatePdfFile, validateRotationParameters, parsePageRanges } from "@/
 import { ToolHeader } from "./tool-header";
 import { FileSelector } from "./file-selector";
 import { RotateSettings } from "./rotate-settings";
+import { PageSelectionSettings } from "./page-selection-settings";
 import { PreflightReview } from "./preflight-review";
 import { JobLifecycleTracker } from "./job-lifecycle-tracker";
 import { JobResultCard } from "./job-result-card";
@@ -79,6 +80,13 @@ export function WorkspaceView({
       }
       return true;
     }
+    if (selectedTool.id === "remove-pages" || selectedTool.id === "extract-pages") {
+      const res = parsePageRanges(customPages);
+      return res.valid && Boolean(res.pages && res.pages.length > 0);
+    }
+    if (selectedTool.id === "organize-pages") {
+      return customPages.trim().length > 0;
+    }
     return false;
   }, [selectedTool, pageMode, customPages]);
 
@@ -86,6 +94,15 @@ export function WorkspaceView({
     if (selectedTool.id === "rotate-pdf") {
       const pageDesc = pageMode === "all" ? "All pages" : `Pages ${customPages || "(unspecified)"}`;
       return `${angle}° clockwise on ${pageDesc}`;
+    }
+    if (selectedTool.id === "remove-pages") {
+      return `Remove pages: ${customPages || "(unspecified)"}`;
+    }
+    if (selectedTool.id === "extract-pages") {
+      return `Extract pages: ${customPages || "(unspecified)"}`;
+    }
+    if (selectedTool.id === "organize-pages") {
+      return `New order: ${customPages || "(unspecified)"}`;
     }
     return "Default settings";
   }, [selectedTool, angle, pageMode, customPages]);
@@ -106,20 +123,45 @@ export function WorkspaceView({
       return;
     }
 
-    let parsedPages: "all" | number[] = "all";
-    if (pageMode === "custom") {
-      const res = parsePageRanges(customPages);
-      if (!res.valid || !res.pages) {
-        setGeneralError(res.error || "Invalid custom page ranges");
+    let parameters: Record<string, unknown> = {};
+
+    if (selectedTool.id === "rotate-pdf") {
+      let parsedPages: "all" | number[] = "all";
+      if (pageMode === "custom") {
+        const res = parsePageRanges(customPages);
+        if (!res.valid || !res.pages) {
+          setGeneralError(res.error || "Invalid custom page ranges");
+          return;
+        }
+        parsedPages = res.pages;
+      }
+
+      const paramsCheck = validateRotationParameters({ angle, pages: parsedPages });
+      if (!paramsCheck.valid) {
+        setGeneralError(paramsCheck.error || "Invalid parameters");
         return;
       }
-      parsedPages = res.pages;
-    }
-
-    const paramsCheck = validateRotationParameters({ angle, pages: parsedPages });
-    if (!paramsCheck.valid) {
-      setGeneralError(paramsCheck.error || "Invalid parameters");
-      return;
+      parameters = {
+        angle: paramsCheck.angle,
+        pages: paramsCheck.pages,
+      };
+    } else if (selectedTool.id === "remove-pages" || selectedTool.id === "extract-pages") {
+      const res = parsePageRanges(customPages);
+      if (!res.valid || !res.pages) {
+        setGeneralError(res.error || "Please enter valid page numbers or ranges.");
+        return;
+      }
+      parameters = {
+        pages: customPages.trim(),
+      };
+    } else if (selectedTool.id === "organize-pages") {
+      if (!customPages.trim()) {
+        setGeneralError("Please enter the page permutation sequence (e.g. 2, 1, 3).");
+        return;
+      }
+      parameters = {
+        order: customPages.trim(),
+      };
     }
 
     setIsSubmitting(true);
@@ -132,10 +174,7 @@ export function WorkspaceView({
       // 2. Submit Job
       const jobRes = await apiClient.createJob({
         toolId: selectedTool.id,
-        parameters: {
-          angle: paramsCheck.angle,
-          pages: paramsCheck.pages,
-        },
+        parameters,
         files: [
           {
             fileId: uploadRes.fileId,
@@ -238,7 +277,13 @@ export function WorkspaceView({
             className="w-full sm:w-64 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
           >
             <optgroup label="Verified Online Engine">
-              <option value="rotate-pdf">Rotate PDF (Online Ready)</option>
+              {allTools
+                .filter((t) => t.isOnlineSupported)
+                .map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name} (Online Ready)
+                  </option>
+                ))}
             </optgroup>
             <optgroup label="Mobile Offline Available">
               {allTools
@@ -275,15 +320,24 @@ export function WorkspaceView({
                   disabled={isSubmitting || Boolean(activeJob)}
                 />
 
-                <RotateSettings
-                  angle={angle}
-                  onAngleChange={setAngle}
-                  pageMode={pageMode}
-                  onPageModeChange={setPageMode}
-                  customPages={customPages}
-                  onCustomPagesChange={setCustomPages}
-                  disabled={isSubmitting || Boolean(activeJob)}
-                />
+                {selectedTool.id === "rotate-pdf" ? (
+                  <RotateSettings
+                    angle={angle}
+                    onAngleChange={setAngle}
+                    pageMode={pageMode}
+                    onPageModeChange={setPageMode}
+                    customPages={customPages}
+                    onCustomPagesChange={setCustomPages}
+                    disabled={isSubmitting || Boolean(activeJob)}
+                  />
+                ) : (
+                  <PageSelectionSettings
+                    toolId={selectedTool.id}
+                    value={customPages}
+                    onChange={setCustomPages}
+                    disabled={isSubmitting || Boolean(activeJob)}
+                  />
+                )}
 
                 <PreflightReview
                   toolName={selectedTool.name}

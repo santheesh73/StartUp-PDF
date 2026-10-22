@@ -18,9 +18,14 @@ export interface EnrichedToolItem extends ToolItem {
 }
 
 /**
- * Tools genuinely supported by the Phase 6 backend StandardPdfEngine.
+ * Tools genuinely supported by the Phase 6/8 backend StandardPdfEngine.
  */
-export const ONLINE_VERIFIED_TOOLS = new Set<string>(["rotate-pdf"]);
+export const ONLINE_VERIFIED_TOOLS = new Set<string>([
+  "rotate-pdf",
+  "organize-pages",
+  "remove-pages",
+  "extract-pages",
+]);
 
 /**
  * Tools genuinely implemented and verified for 100% offline mobile execution in Phases 4 & 5.
