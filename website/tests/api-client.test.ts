@@ -11,6 +11,7 @@ describe("StartupPdfApiClient Unit Tests", () => {
 
   afterEach(() => {
     globalThis.fetch = originalFetch;
+    vi.restoreAllMocks();
   });
 
   it("fetches health response successfully", async () => {
@@ -201,5 +202,157 @@ describe("StartupPdfApiClient Unit Tests", () => {
   it("constructs correct download URL", () => {
     const url = client.getDownloadUrl("123e4567-e89b-12d3-a456-426614174000");
     expect(url).toBe("https://api.startup-pdf.test/api/v1/jobs/123e4567-e89b-12d3-a456-426614174000/download");
+  });
+
+  it("supports configurable NEXT_PUBLIC_API_BASE_URL", () => {
+    const customClient = new StartupPdfApiClient({
+      baseUrl: "https://custom-domain.com/v1",
+    });
+    expect(customClient.getBaseUrl()).toBe("https://custom-domain.com/v1");
+  });
+
+  it("polls job status until reaching terminal succeeded state", async () => {
+    const jobId = "123e4567-e89b-12d3-a456-426614174000";
+    const jobQueued = {
+      jobId,
+      toolId: "rotate-pdf",
+      status: "queued",
+      progressPercent: 0,
+      createdAt: new Date().toISOString(),
+    };
+    const jobProcessing = {
+      jobId,
+      toolId: "rotate-pdf",
+      status: "processing",
+      progressPercent: 40,
+      createdAt: new Date().toISOString(),
+    };
+    const jobSucceeded = {
+      jobId,
+      toolId: "rotate-pdf",
+      status: "succeeded",
+      progressPercent: 100,
+      createdAt: new Date().toISOString(),
+      completedAt: new Date().toISOString(),
+      result: {
+        outputFileId: "223e4567-e89b-12d3-a456-426614174002",
+        filename: "rotated.pdf",
+        sizeBytes: 2048,
+        downloadUrl: `/api/v1/jobs/${jobId}/download`,
+      },
+    };
+
+    let callCount = 0;
+    globalThis.fetch = vi.fn().mockImplementation(async () => {
+      callCount++;
+      const body = callCount === 1 ? jobQueued : callCount === 2 ? jobProcessing : jobSucceeded;
+      return {
+        ok: true,
+        headers: new Headers({ "content-type": "application/json" }),
+        json: async () => body,
+      };
+    });
+
+    const progressReports: number[] = [];
+    const finalJob = await client.pollJobStatus(jobId, {
+      intervalMs: 10,
+      backoffMultiplier: 1.0,
+      onProgress: (j) => progressReports.push(j.progressPercent),
+    });
+
+    expect(finalJob.status).toBe("succeeded");
+    expect(progressReports).toEqual([0, 40, 100]);
+    expect(callCount).toBe(3);
+  });
+
+  it("aborts polling when caller AbortSignal triggers", async () => {
+    const jobId = "123e4567-e89b-12d3-a456-426614174000";
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      headers: new Headers({ "content-type": "application/json" }),
+      json: async () => ({
+        jobId,
+        toolId: "rotate-pdf",
+        status: "processing",
+        progressPercent: 20,
+        createdAt: new Date().toISOString(),
+      }),
+    });
+
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(), 15);
+
+    await expect(
+      client.pollJobStatus(jobId, {
+        intervalMs: 50,
+        signal: controller.signal,
+      })
+    ).rejects.toMatchObject({
+      code: "POLLING_ABORTED",
+    });
+  });
+
+  it("downloads job output, verifies %PDF- signature, and returns DownloadResult", async () => {
+    const jobId = "123e4567-e89b-12d3-a456-426614174000";
+    const validPdfBytes = new TextEncoder().encode("%PDF-1.7\n1 0 obj\n<<>>\nendobj\n");
+    const blob = new Blob([validPdfBytes], { type: "application/pdf" });
+
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      headers: new Headers({
+        "content-type": "application/pdf",
+        "content-disposition": 'attachment; filename="output_rotated.pdf"',
+      }),
+      blob: async () => blob,
+    });
+
+    const result = await client.downloadJobOutput(jobId);
+    expect(result.filename).toBe("output_rotated.pdf");
+    expect(result.isValidPdf).toBe(true);
+    expect(result.sizeBytes).toBe(validPdfBytes.length);
+  });
+
+  it("rejects downloaded output if %PDF- signature is corrupted", async () => {
+    const jobId = "123e4567-e89b-12d3-a456-426614174000";
+    const corruptBytes = new TextEncoder().encode("NOT A PDF FILE DATA");
+    const blob = new Blob([corruptBytes], { type: "application/pdf" });
+
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      headers: new Headers({ "content-type": "application/pdf" }),
+      blob: async () => blob,
+    });
+
+    await expect(
+      client.downloadJobOutput(jobId, { validatePdfSignature: true })
+    ).rejects.toMatchObject({
+      code: "CORRUPTED_OUTPUT_SIGNATURE",
+      status: 502,
+    });
+  });
+
+  it("cancels ongoing job via POST /jobs/{job_id}/cancel", async () => {
+    const jobId = "123e4567-e89b-12d3-a456-426614174000";
+    const cancelledJob = {
+      jobId,
+      toolId: "rotate-pdf",
+      status: "cancelled",
+      progressPercent: 30,
+      createdAt: new Date().toISOString(),
+      completedAt: new Date().toISOString(),
+    };
+
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      headers: new Headers({ "content-type": "application/json" }),
+      json: async () => cancelledJob,
+    });
+
+    const res = await client.cancelJob(jobId);
+    expect(res.status).toBe("cancelled");
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      `https://api.startup-pdf.test/api/v1/jobs/${jobId}/cancel`,
+      expect.objectContaining({ method: "POST" })
+    );
   });
 });

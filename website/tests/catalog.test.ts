@@ -1,0 +1,104 @@
+import { describe, it, expect } from "vitest";
+import {
+  getAllTools,
+  getToolById,
+  getToolsByCategory,
+  getCategories,
+  searchTools,
+  ONLINE_VERIFIED_TOOLS,
+  MOBILE_OFFLINE_TOOLS,
+} from "../lib/catalog";
+
+describe("Catalog & Capability Resolution Tests", () => {
+  it("loads exactly 33 canonical tools from the specification", () => {
+    const tools = getAllTools();
+    expect(tools).toHaveLength(33);
+  });
+
+  it("accurately classifies rotate-pdf as online_verified", () => {
+    const rotateTool = getToolById("rotate-pdf");
+    expect(rotateTool).toBeDefined();
+    expect(rotateTool?.capabilityStatus).toBe("online_verified");
+    expect(rotateTool?.isOnlineSupported).toBe(true);
+    expect(rotateTool?.capabilityBadgeText).toBe("Online Ready");
+    expect(ONLINE_VERIFIED_TOOLS.has("rotate-pdf")).toBe(true);
+  });
+
+  it("accurately classifies mobile offline tools and planned tools", () => {
+    const tools = getAllTools();
+
+    // Verify 13 mobile offline tools
+    expect(MOBILE_OFFLINE_TOOLS.size).toBe(13);
+    const mobileTools = tools.filter((t) => t.isMobileSupported);
+    expect(mobileTools).toHaveLength(13);
+
+    // Verify 20 planned tools (not yet verified in mobile or online engine)
+    const plannedTools = tools.filter((t) => t.capabilityStatus === "planned");
+    expect(plannedTools).toHaveLength(20);
+
+    for (const tool of plannedTools) {
+      expect(tool.isOnlineSupported).toBe(false);
+      expect(tool.isMobileSupported).toBe(false);
+      expect(tool.capabilityBadgeText).toBe("Planned");
+    }
+  });
+
+  it("retrieves tool by ID or returns undefined for unknown ID", () => {
+    const merge = getToolById("merge-pdf");
+    expect(merge?.id).toBe("merge-pdf");
+    expect(merge?.category).toBe("organize");
+
+    const nonExistent = getToolById("unknown-tool-id");
+    expect(nonExistent).toBeUndefined();
+  });
+
+  it("filters tools correctly by category", () => {
+    const organizeTools = getToolsByCategory("organize");
+    expect(organizeTools.length).toBeGreaterThan(0);
+    expect(organizeTools.every((t) => t.category === "organize")).toBe(true);
+
+    const editTools = getToolsByCategory("edit");
+    expect(editTools.some((t) => t.id === "rotate-pdf")).toBe(true);
+  });
+
+  it("provides all 8 standard categories with counts summing to 33", () => {
+    const categories = getCategories();
+    expect(categories).toHaveLength(8);
+
+    const totalCount = categories.reduce((sum, cat) => sum + cat.count, 0);
+    expect(totalCount).toBe(33);
+  });
+
+  describe("searchTools", () => {
+    it("searches by tool name and keyword", () => {
+      const results = searchTools("rotate");
+      expect(results.some((t) => t.id === "rotate-pdf")).toBe(true);
+
+      const splitResults = searchTools("divide");
+      expect(splitResults.some((t) => t.id === "split-pdf")).toBe(true);
+    });
+
+    it("filters search results by category", () => {
+      const editResults = searchTools("", "edit");
+      expect(editResults.every((t) => t.category === "edit")).toBe(true);
+      expect(editResults.some((t) => t.id === "rotate-pdf")).toBe(true);
+    });
+
+    it("filters search results by capability mode", () => {
+      const onlineResults = searchTools("", "all", "online");
+      expect(onlineResults).toHaveLength(1);
+      expect(onlineResults[0].id).toBe("rotate-pdf");
+
+      const mobileResults = searchTools("", "all", "mobile");
+      expect(mobileResults).toHaveLength(13);
+
+      const plannedResults = searchTools("", "all", "planned");
+      expect(plannedResults).toHaveLength(20);
+    });
+
+    it("returns empty array when search query matches nothing", () => {
+      const results = searchTools("nonexistenttoolquery12345");
+      expect(results).toHaveLength(0);
+    });
+  });
+});

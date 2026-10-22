@@ -1,0 +1,399 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { Laptop, Clock, ArrowRight, ShieldCheck } from "lucide-react";
+import { getAllTools, getToolById, EnrichedToolItem } from "@/lib/catalog";
+import { apiClient } from "@/lib/api/client";
+import { JobResponse } from "@/lib/schemas/job";
+import { validatePdfFile, validateRotationParameters, parsePageRanges } from "@/lib/validation";
+import { ToolHeader } from "./tool-header";
+import { FileSelector } from "./file-selector";
+import { RotateSettings } from "./rotate-settings";
+import { PreflightReview } from "./preflight-review";
+import { JobLifecycleTracker } from "./job-lifecycle-tracker";
+import { JobResultCard } from "./job-result-card";
+import { Button } from "@/components/ui/button";
+
+export interface WorkspaceViewProps {
+  initialToolId?: string;
+  allowToolSwitching?: boolean;
+}
+
+export function WorkspaceView({
+  initialToolId = "rotate-pdf",
+  allowToolSwitching = true,
+}: WorkspaceViewProps) {
+  const allTools = React.useMemo(() => getAllTools(), []);
+  const [selectedToolId, setSelectedToolId] = React.useState<string>(initialToolId);
+  const selectedTool: EnrichedToolItem = React.useMemo(() => {
+    return getToolById(selectedToolId) || getToolById("rotate-pdf")!;
+  }, [selectedToolId]);
+
+  // File state
+  const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
+
+  // Rotate settings
+  const [angle, setAngle] = React.useState<number>(90);
+  const [pageMode, setPageMode] = React.useState<"all" | "custom">("all");
+  const [customPages, setCustomPages] = React.useState<string>("");
+
+  // Lifecycle state
+  const [isSubmitting, setIsSubmitting] = React.useState<boolean>(false);
+  const [activeJob, setActiveJob] = React.useState<JobResponse | null>(null);
+  const [isPolling, setIsPolling] = React.useState<boolean>(false);
+  const [isCancelling, setIsCancelling] = React.useState<boolean>(false);
+  const [generalError, setGeneralError] = React.useState<string | null>(null);
+
+  // Abort controller ref for in-flight polling
+  const pollingAbortControllerRef = React.useRef<AbortController | null>(null);
+
+  // Clean up polling controller on unmount
+  React.useEffect(() => {
+    return () => {
+      if (pollingAbortControllerRef.current) {
+        pollingAbortControllerRef.current.abort();
+      }
+    };
+  }, []);
+
+  const handleToolChange = (newToolId: string) => {
+    if (newToolId === selectedToolId) return;
+    if (pollingAbortControllerRef.current) {
+      pollingAbortControllerRef.current.abort();
+    }
+    setSelectedToolId(newToolId);
+    setSelectedFile(null);
+    setActiveJob(null);
+    setIsPolling(false);
+    setIsCancelling(false);
+    setGeneralError(null);
+  };
+
+  const isSettingsValid = React.useMemo(() => {
+    if (!selectedTool.isOnlineSupported) return false;
+    if (selectedTool.id === "rotate-pdf") {
+      if (pageMode === "custom") {
+        const res = parsePageRanges(customPages);
+        return res.valid;
+      }
+      return true;
+    }
+    return false;
+  }, [selectedTool, pageMode, customPages]);
+
+  const settingsDescription = React.useMemo(() => {
+    if (selectedTool.id === "rotate-pdf") {
+      const pageDesc = pageMode === "all" ? "All pages" : `Pages ${customPages || "(unspecified)"}`;
+      return `${angle}° clockwise on ${pageDesc}`;
+    }
+    return "Default settings";
+  }, [selectedTool, angle, pageMode, customPages]);
+
+  const isReadyToProcess = Boolean(
+    selectedTool.isOnlineSupported && selectedFile && isSettingsValid && !activeJob
+  );
+
+  const handleSubmit = async () => {
+    if (!selectedFile) {
+      setGeneralError("Please select a valid PDF file before proceeding.");
+      return;
+    }
+
+    const fileCheck = validatePdfFile(selectedFile);
+    if (!fileCheck.valid) {
+      setGeneralError(fileCheck.error || "Invalid PDF file");
+      return;
+    }
+
+    let parsedPages: "all" | number[] = "all";
+    if (pageMode === "custom") {
+      const res = parsePageRanges(customPages);
+      if (!res.valid || !res.pages) {
+        setGeneralError(res.error || "Invalid custom page ranges");
+        return;
+      }
+      parsedPages = res.pages;
+    }
+
+    const paramsCheck = validateRotationParameters({ angle, pages: parsedPages });
+    if (!paramsCheck.valid) {
+      setGeneralError(paramsCheck.error || "Invalid parameters");
+      return;
+    }
+
+    setIsSubmitting(true);
+    setGeneralError(null);
+
+    try {
+      // 1. Upload File
+      const uploadRes = await apiClient.uploadFile(selectedFile, selectedFile.name);
+
+      // 2. Submit Job
+      const jobRes = await apiClient.createJob({
+        toolId: selectedTool.id,
+        parameters: {
+          angle: paramsCheck.angle,
+          pages: paramsCheck.pages,
+        },
+        files: [
+          {
+            fileId: uploadRes.fileId,
+            filename: uploadRes.filename,
+            sizeBytes: uploadRes.sizeBytes,
+            contentType: uploadRes.contentType,
+          },
+        ],
+      });
+
+      setActiveJob(jobRes);
+      setIsSubmitting(false);
+
+      // 3. Begin Polling
+      setIsPolling(true);
+      const abortCtrl = new AbortController();
+      pollingAbortControllerRef.current = abortCtrl;
+
+      const finalJob = await apiClient.pollJobStatus(jobRes.jobId, {
+        signal: abortCtrl.signal,
+        intervalMs: 1200,
+        backoffMultiplier: 1.15,
+        maxIntervalMs: 3000,
+        onProgress: (updated) => {
+          setActiveJob(updated);
+        },
+      });
+
+      setActiveJob(finalJob);
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === "AbortError") {
+        return;
+      }
+      const msg = err instanceof Error ? err.message : "Job submission failed";
+      setGeneralError(msg);
+    } finally {
+      setIsSubmitting(false);
+      setIsPolling(false);
+      pollingAbortControllerRef.current = null;
+    }
+  };
+
+  const handleCancel = async () => {
+    if (!activeJob) return;
+    setIsCancelling(true);
+
+    try {
+      if (pollingAbortControllerRef.current) {
+        pollingAbortControllerRef.current.abort();
+      }
+      const cancelledJob = await apiClient.cancelJob(activeJob.jobId);
+      setActiveJob(cancelledJob);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to cancel job.";
+      setGeneralError(msg);
+    } finally {
+      setIsCancelling(false);
+      setIsPolling(false);
+    }
+  };
+
+  const handleReset = () => {
+    if (pollingAbortControllerRef.current) {
+      pollingAbortControllerRef.current.abort();
+    }
+    setSelectedFile(null);
+    setActiveJob(null);
+    setIsPolling(false);
+    setIsCancelling(false);
+    setGeneralError(null);
+    setPageMode("all");
+    setCustomPages("");
+  };
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      {/* Tool Header */}
+      <ToolHeader tool={selectedTool} showBackLink={true} />
+
+      {/* Tool Selector Bar (if tool switching is allowed) */}
+      {allowToolSwitching && (
+        <div className="mb-8 p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <label
+              htmlFor="workspace-tool-picker"
+              className="text-xs font-semibold text-zinc-500 uppercase tracking-wider block mb-1"
+            >
+              Active Tool
+            </label>
+            <p className="text-xs text-zinc-600 dark:text-zinc-400">
+              Select one of the 33 canonical tools to view its capability and configuration.
+            </p>
+          </div>
+
+          <select
+            id="workspace-tool-picker"
+            value={selectedToolId}
+            onChange={(e) => handleToolChange(e.target.value)}
+            disabled={isSubmitting || Boolean(activeJob && !activeJob.completedAt)}
+            className="w-full sm:w-64 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
+          >
+            <optgroup label="Verified Online Engine">
+              <option value="rotate-pdf">Rotate PDF (Online Ready)</option>
+            </optgroup>
+            <optgroup label="Mobile Offline Available">
+              {allTools
+                .filter((t) => t.isMobileSupported && !t.isOnlineSupported)
+                .map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name} (Mobile App)
+                  </option>
+                ))}
+            </optgroup>
+            <optgroup label="Planned Tools">
+              {allTools
+                .filter((t) => !t.isMobileSupported && !t.isOnlineSupported)
+                .map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name} (Planned)
+                  </option>
+                ))}
+            </optgroup>
+          </select>
+        </div>
+      )}
+
+      {/* Workspace Body */}
+      {selectedTool.isOnlineSupported ? (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Left 2 Columns: File Input, Configuration & Results */}
+          <div className="lg:col-span-2 space-y-6">
+            {!activeJob?.result ? (
+              <>
+                <FileSelector
+                  selectedFile={selectedFile}
+                  onFileSelect={setSelectedFile}
+                  disabled={isSubmitting || Boolean(activeJob)}
+                />
+
+                <RotateSettings
+                  angle={angle}
+                  onAngleChange={setAngle}
+                  pageMode={pageMode}
+                  onPageModeChange={setPageMode}
+                  customPages={customPages}
+                  onCustomPagesChange={setCustomPages}
+                  disabled={isSubmitting || Boolean(activeJob)}
+                />
+
+                <PreflightReview
+                  toolName={selectedTool.name}
+                  selectedFile={selectedFile}
+                  settingsDescription={settingsDescription}
+                  isReady={isReadyToProcess}
+                  isSubmitting={isSubmitting}
+                  errorMessage={generalError}
+                  onSubmit={handleSubmit}
+                />
+              </>
+            ) : (
+              <JobResultCard job={activeJob} onReset={handleReset} />
+            )}
+          </div>
+
+          {/* Right Column: Processing Status and Privacy Guarantee */}
+          <div className="space-y-6">
+            <JobLifecycleTracker
+              job={activeJob}
+              isPolling={isPolling}
+              onCancel={handleCancel}
+              onRetry={handleReset}
+              isCancelling={isCancelling}
+            />
+
+            <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/50 p-5 text-xs text-zinc-600 dark:text-zinc-400 space-y-3">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
+                <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                Confidentiality Assurance
+              </h4>
+              <p className="leading-relaxed">
+                Documents submitted via this workspace are sent directly to the Startup-PDF processing
+                API and processed using an ISO 32000-1 pure-Python engine.
+              </p>
+              <ul className="space-y-1.5 list-disc pl-4 text-zinc-500">
+                <li>No analytics or OCR data capture on document content</li>
+                <li>Intermediate memory purged immediately after processing</li>
+                <li>Outputs deleted automatically after 60 minutes</li>
+                <li>For 100% offline local processing, use our mobile application</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      ) : (
+        /* Notice for Offline-Only or Planned Tools */
+        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-8 shadow-sm text-center max-w-2xl mx-auto space-y-6">
+          <div className="inline-flex p-3 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300">
+            {selectedTool.isMobileSupported ? (
+              <Laptop className="w-8 h-8 text-blue-600" />
+            ) : (
+              <Clock className="w-8 h-8 text-amber-600" />
+            )}
+          </div>
+
+          <div>
+            <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">
+              {selectedTool.displayName || selectedTool.name}
+            </h2>
+            <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+              {selectedTool.isMobileSupported
+                ? "This tool is fully implemented and verified for 100% offline local execution on your mobile device. Online server processing is currently under evaluation."
+                : "This tool specification is officially cataloged in our canonical product contract. Processing engine integration is planned on the technical roadmap."}
+            </p>
+          </div>
+
+          <div className="p-4 rounded-lg bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200/60 dark:border-zinc-700/60 text-xs text-left space-y-2">
+            <div className="flex justify-between">
+              <span className="font-medium text-zinc-500">Execution Status:</span>
+              <span className="font-semibold text-zinc-800 dark:text-zinc-200">
+                {selectedTool.capabilityBadgeText}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="font-medium text-zinc-500">Supported Formats:</span>
+              <span className="text-zinc-700 dark:text-zinc-300">
+                {selectedTool.inputTypes.join(", ")} &rarr; {selectedTool.outputTypes.join(", ")}
+              </span>
+            </div>
+            {selectedTool.candidateEngines && (
+              <div className="flex justify-between">
+                <span className="font-medium text-zinc-500">Evaluated Engines:</span>
+                <span className="text-zinc-700 dark:text-zinc-300">
+                  {selectedTool.candidateEngines.join(", ")}
+                </span>
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            {selectedTool.isMobileSupported ? (
+              <Link href="/download">
+                <Button className="flex items-center gap-2">
+                  <Laptop className="w-4 h-4" />
+                  <span>Get Offline Mobile App</span>
+                </Button>
+              </Link>
+            ) : null}
+
+            <Button
+              variant="outline"
+              onClick={() => handleToolChange("rotate-pdf")}
+              className="flex items-center gap-2"
+            >
+              <span>Try Online Rotate PDF</span>
+              <ArrowRight className="w-4 h-4" />
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

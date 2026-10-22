@@ -8,22 +8,22 @@ export default function HomePage() {
       {/* Hero Section */}
       <section className="w-full py-20 px-4 sm:px-6 lg:px-8 text-center max-w-5xl mx-auto">
         <div className="inline-flex items-center rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-medium text-brand-700 dark:border-brand-900 dark:bg-brand-950 dark:text-brand-300 mb-6">
-          Phase 1 Foundation — Architecture & Contracts Verified
+          Phase 7 Online Workspace &bull; ISO 32000-1 Verified Processing
         </div>
         <h1 className="text-4xl sm:text-6xl font-extrabold tracking-tight text-zinc-900 dark:text-zinc-50">
           The Privacy-First PDF Productivity Platform
         </h1>
         <p className="mt-6 text-lg sm:text-xl text-zinc-600 dark:text-zinc-400 max-w-3xl mx-auto leading-relaxed">
           Startup-PDF is engineered for document confidentiality. Our mobile app operates
-          entirely offline, and our browser workspace provides transparent, contract-validated
+          entirely offline, and our online workspace provides transparent, contract-validated
           PDF processing without tracking or hidden data extraction.
         </p>
         <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
           <Link href="/workspace">
-            <Button size="lg">Explore Workspace Foundation</Button>
+            <Button size="lg">Open Online Workspace</Button>
           </Link>
-          <Link href="/features">
-            <Button variant="outline" size="lg">Browse 33 Planned Tools</Button>
+          <Link href="/tools">
+            <Button variant="outline" size="lg">Explore 33 Tools</Button>
           </Link>
         </div>
       </section>

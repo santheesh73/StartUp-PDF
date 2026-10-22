@@ -15,7 +15,14 @@ import {
   JobResultResponse,
   JobResultResponseSchema,
 } from "../schemas/job";
-import { ApiClientConfig, ApiError } from "./types";
+import {
+  ApiClientConfig,
+  ApiError,
+  DownloadOptions,
+  DownloadResult,
+  JobPollingOptions,
+} from "./types";
+import { isPdfSignatureValid, sanitizeFilename } from "../validation";
 
 const DEFAULT_TIMEOUT_MS = 30_000;
 
@@ -25,13 +32,19 @@ export class StartupPdfApiClient {
   private readonly defaultHeaders: Record<string, string>;
 
   constructor(config: ApiClientConfig = {}) {
-    // Fall back to relative /api/v1 or environment variable
-    this.baseUrl = (config.baseUrl ?? process.env.NEXT_PUBLIC_API_URL ?? "/api/v1").replace(/\/+$/, "");
+    // Configurable API base URL: check config -> NEXT_PUBLIC_API_BASE_URL -> NEXT_PUBLIC_API_URL -> /api/v1
+    const envBase =
+      process.env.NEXT_PUBLIC_API_BASE_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "/api/v1";
+    this.baseUrl = (config.baseUrl ?? envBase).replace(/\/+$/, "");
     this.timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     this.defaultHeaders = {
       Accept: "application/json",
       ...config.defaultHeaders,
     };
+  }
+
+  getBaseUrl(): string {
+    return this.baseUrl;
   }
 
   private async request<T>(
@@ -66,7 +79,8 @@ export class StartupPdfApiClient {
         let code = `HTTP_${response.status}`;
         let message = response.statusText || `Request failed with status ${response.status}`;
         let details: Record<string, unknown> | undefined;
-        let correlationId: string | undefined = response.headers.get("x-correlation-id") || undefined;
+        let correlationId: string | undefined =
+          response.headers.get("x-correlation-id") || undefined;
         let retryable = response.status >= 500 && response.status !== 501;
 
         if (isJson) {
@@ -246,6 +260,203 @@ export class StartupPdfApiClient {
    */
   getDownloadUrl(jobId: string): string {
     return `${this.baseUrl}/jobs/${encodeURIComponent(jobId)}/download`;
+  }
+
+  /**
+   * Poll job status until reaching a terminal state (succeeded, failed, cancelled, expired).
+   * Implements exponential backoff and caller abort cancellation.
+   */
+  async pollJobStatus(
+    jobId: string,
+    options: JobPollingOptions = {}
+  ): Promise<JobResponse> {
+    const intervalMs = options.intervalMs ?? 1500;
+    const maxAttempts = options.maxAttempts ?? 60;
+    const backoffMultiplier = options.backoffMultiplier ?? 1.2;
+    const maxIntervalMs = options.maxIntervalMs ?? 5000;
+
+    let currentDelay = intervalMs;
+    let attempts = 0;
+
+    while (attempts < maxAttempts) {
+      if (options.signal?.aborted) {
+        throw new ApiError({
+          code: "POLLING_ABORTED",
+          message: "Job status polling was cancelled by caller.",
+          status: 0,
+          retryable: false,
+        });
+      }
+
+      const job = await this.getJob(jobId, options.signal);
+      options.onProgress?.(job);
+
+      if (
+        job.status === "succeeded" ||
+        job.status === "failed" ||
+        job.status === "cancelled" ||
+        job.status === "expired" ||
+        job.status === "completed"
+      ) {
+        return job;
+      }
+
+      attempts++;
+      if (attempts >= maxAttempts) break;
+
+      await new Promise<void>((resolve, reject) => {
+        const timer = setTimeout(() => resolve(), currentDelay);
+        if (options.signal) {
+          options.signal.addEventListener(
+            "abort",
+            () => {
+              clearTimeout(timer);
+              reject(
+                new ApiError({
+                  code: "POLLING_ABORTED",
+                  message: "Job status polling was cancelled by caller.",
+                  status: 0,
+                  retryable: false,
+                })
+              );
+            },
+            { once: true }
+          );
+        }
+      });
+
+      currentDelay = Math.min(currentDelay * backoffMultiplier, maxIntervalMs);
+    }
+
+    throw new ApiError({
+      code: "POLLING_TIMEOUT",
+      message: `Job ${jobId} did not reach a terminal state within ${maxAttempts} polling attempts.`,
+      status: 408,
+      retryable: true,
+    });
+  }
+
+  /**
+   * Download processed output document and validate file signature.
+   */
+  async downloadJobOutput(
+    jobId: string,
+    options: DownloadOptions = {}
+  ): Promise<DownloadResult> {
+    const url = this.getDownloadUrl(jobId);
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), this.timeoutMs);
+
+    if (options.signal) {
+      options.signal.addEventListener("abort", () => controller.abort());
+    }
+
+    try {
+      const response = await fetch(url, {
+        method: "GET",
+        signal: controller.signal,
+        headers: {
+          Accept: "application/pdf, application/octet-stream",
+        },
+      });
+
+      if (!response.ok) {
+        let code = `HTTP_${response.status}`;
+        let message = `Failed to download output document (${response.statusText || response.status}).`;
+
+        try {
+          const raw = await response.json();
+          if (raw && typeof raw === "object") {
+            const bodyObj = raw as Record<string, unknown>;
+            code = String(bodyObj.code || code);
+            message = String(bodyObj.message || bodyObj.detail || message);
+          }
+        } catch {
+          // Response is not JSON (e.g. standard 404/500 text)
+        }
+
+        throw new ApiError({
+          code,
+          message,
+          status: response.status,
+          retryable: response.status >= 500,
+        });
+      }
+
+      let filename = options.overrideFilename;
+      if (!filename) {
+        const disposition = response.headers.get("content-disposition");
+        if (disposition) {
+          const match = disposition.match(/filename=["']?([^"';]+)["']?/i);
+          if (match && match[1]) {
+            filename = match[1].trim();
+          }
+        }
+      }
+      filename = sanitizeFilename(filename || `startup_pdf_${jobId.slice(0, 8)}.pdf`);
+
+      const blob = await response.blob();
+      let isValidPdf = true;
+
+      if (options.validatePdfSignature !== false) {
+        const buffer = await blob.slice(0, 1024).arrayBuffer();
+        isValidPdf = isPdfSignatureValid(buffer);
+        if (!isValidPdf) {
+          throw new ApiError({
+            code: "CORRUPTED_OUTPUT_SIGNATURE",
+            message: "Downloaded document failed ISO 32000-1 %PDF- signature validation.",
+            status: 502,
+            retryable: false,
+          });
+        }
+      }
+
+      return {
+        blob,
+        filename,
+        sizeBytes: blob.size,
+        isValidPdf,
+      };
+    } catch (err) {
+      if (err instanceof ApiError) throw err;
+      if (err instanceof Error && err.name === "AbortError") {
+        throw new ApiError({
+          code: "DOWNLOAD_TIMEOUT",
+          message: "Download request timed out or was aborted.",
+          status: 408,
+          retryable: true,
+        });
+      }
+      throw new ApiError({
+        code: "NETWORK_ERROR",
+        message: err instanceof Error ? err.message : "Download failed due to network error",
+        status: 0,
+        retryable: true,
+      });
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  /**
+   * Helper to trigger browser file download with prompt cleanup of object URL.
+   */
+  triggerBrowserDownload(result: DownloadResult | { blob: Blob; filename: string }): void {
+    if (typeof window === "undefined" || !window.URL) return;
+    const objectUrl = window.URL.createObjectURL(result.blob);
+    try {
+      const anchor = document.createElement("a");
+      anchor.href = objectUrl;
+      anchor.download = sanitizeFilename(result.filename);
+      anchor.style.display = "none";
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+    } finally {
+      setTimeout(() => {
+        window.URL.revokeObjectURL(objectUrl);
+      }, 1000);
+    }
   }
 }
 

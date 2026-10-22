@@ -10,11 +10,14 @@ export function Navbar() {
             <span>Startup-PDF</span>
           </Link>
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-zinc-600 dark:text-zinc-400">
-            <Link href="/features" className="hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors">
-              Features
+            <Link href="/tools" className="hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors">
+              Tools
             </Link>
             <Link href="/workspace" className="hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors">
               Workspace
+            </Link>
+            <Link href="/features" className="hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors">
+              Inventory
             </Link>
             <Link href="/faq" className="hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors">
               FAQ

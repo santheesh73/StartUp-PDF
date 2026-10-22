@@ -1,3 +1,5 @@
+import type { JobResponse } from "../schemas/job";
+
 export type {
   JobRequest,
   JobResponse,
@@ -6,6 +8,7 @@ export type {
   JobResult,
   JobStatus,
   JobErrorDetail,
+  FileUploadResponse,
 } from "../schemas/job";
 
 export type {
@@ -55,4 +58,26 @@ export interface ApiClientConfig {
   baseUrl?: string;
   timeoutMs?: number;
   defaultHeaders?: Record<string, string>;
+}
+
+export interface JobPollingOptions {
+  intervalMs?: number;
+  maxAttempts?: number;
+  backoffMultiplier?: number;
+  maxIntervalMs?: number;
+  signal?: AbortSignal;
+  onProgress?: (job: JobResponse) => void;
+}
+
+export interface DownloadResult {
+  blob: Blob;
+  filename: string;
+  sizeBytes: number;
+  isValidPdf: boolean;
+}
+
+export interface DownloadOptions {
+  signal?: AbortSignal;
+  validatePdfSignature?: boolean;
+  overrideFilename?: string;
 }

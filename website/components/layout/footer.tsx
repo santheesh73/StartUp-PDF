@@ -8,8 +8,9 @@ export function Footer() {
           <div>
             <h4 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Product</h4>
             <ul className="mt-4 space-y-2 text-sm text-zinc-600 dark:text-zinc-400">
-              <li><Link href="/features" className="hover:underline">33 PDF Tools</Link></li>
-              <li><Link href="/workspace" className="hover:underline">Web Workspace</Link></li>
+              <li><Link href="/tools" className="hover:underline">Tools Catalog</Link></li>
+              <li><Link href="/workspace" className="hover:underline">Online Workspace</Link></li>
+              <li><Link href="/features" className="hover:underline">Tool Inventory</Link></li>
               <li><Link href="/download" className="hover:underline">Offline Mobile App</Link></li>
             </ul>
           </div>
@@ -18,7 +19,7 @@ export function Footer() {
             <ul className="mt-4 space-y-2 text-sm text-zinc-600 dark:text-zinc-400">
               <li><Link href="/privacy" className="hover:underline">Privacy Model</Link></li>
               <li><Link href="/faq" className="hover:underline">Architecture & FAQ</Link></li>
-              <li><a href="https://github.com" target="_blank" rel="noreferrer" className="hover:underline">Open Source</a></li>
+              <li><a href="https://github.com/santheesh73/StartUp-PDF" target="_blank" rel="noreferrer" className="hover:underline">Open Source</a></li>
             </ul>
           </div>
           <div>
@@ -31,7 +32,7 @@ export function Footer() {
           <div>
             <h4 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Startup-PDF</h4>
             <p className="mt-4 text-xs text-zinc-500 leading-relaxed">
-              Phase 1 Engineering Foundation. Privacy-first, local-capable PDF tools with zero silent telemetry.
+              Phase 7 Online Workspace. Privacy-first, local-capable PDF tools with zero silent telemetry and ISO 32000-1 verified processing.
             </p>
           </div>
         </div>
