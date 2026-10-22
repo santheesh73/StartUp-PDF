@@ -136,11 +136,15 @@ Five exhaustive technical specifications were authored and committed to `docs/en
 
 | Verification Suite | Target & Method | Exit Code / Result | Verified Outcome |
 | :--- | :--- | :---: | :--- |
-| **Catalog & Contracts** | `scripts/validate_catalog.py` & `contracts/tool-catalog.json` | `0` | **PASSED:** 33/33 tools, 8 categories, 13 verified available tools, all schemas valid |
+| **Catalog & Contracts** | `contracts/validate_catalog.py` & `contracts/tool-catalog.json` | `0` | **PASSED:** 33/33 tools, 8 categories, 13 verified available tools, all schemas valid |
 | **Tool Inventory** | `docs/product/tool-inventory.md` | `0` | **PASSED:** Synchronized tool inventory matching contract exactly |
 | **Mobile Tool Catalog** | `mobile/lib/data/local/tool_catalog_data.dart` | `0` | **PASSED:** All 13 verified tools set to `ToolStatus.available` |
-| **Image Processing Suite** | `mobile/test/services/image_processing_test.dart` | `0` | **PASSED:** 7 unit tests covering `ImageDecoder`, `JpegEncoder`, and `ScanProcessor` (rotate, grayscale, contrast, Otsu binarization, crop) |
+| **Dart Code Formatter** | `dart format --output=none --set-exit-if-changed lib test` | `0` | **PASSED:** Formatted 80 files (0 changed) |
+| **Flutter Static Analysis** | `flutter analyze --no-fatal-infos` | `0` | **PASSED:** 0 errors, 0 warnings (clean codebase) |
+| **Full Flutter Test Suite** | `flutter test` (all 16 test suites) | `0` | **PASSED:** 134/134 tests passed |
+| **Image Processing Suite** | `mobile/test/services/image_processing_test.dart` | `0` | **PASSED:** 9 unit tests covering `ImageDecoder`, `JpegEncoder`, and `ScanProcessor` (rotate, grayscale, contrast, Otsu binarization, crop) |
 | **Phase 5 Integration Suite** | `mobile/test/services/phase5_processing_test.dart` | `0` | **PASSED:** 7 end-to-end integration tests covering all Phase 5 tools (page numbers, watermark, crop, compress, jpg-to-pdf, pdf-to-jpg, scan-to-pdf) |
+| **Tool Screen Widget Suite** | `mobile/test/features/tools_screens_test.dart` | `0` | **PASSED:** 13 widget tests rendering all Phase 4 & 5 tool workflow screens |
 
 ---
 

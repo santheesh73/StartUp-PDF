@@ -17,25 +17,33 @@ void main() {
       expect(engine.isReady, isTrue);
     });
 
-    test('Engine supports core Phase 4 offline tools', () {
+    test('Engine supports core Phase 4 and Phase 5 offline tools', () {
       expect(engine.supportsTool('merge-pdf'), isTrue);
       expect(engine.supportsTool('split-pdf'), isTrue);
       expect(engine.supportsTool('extract-pages'), isTrue);
       expect(engine.supportsTool('remove-pages'), isTrue);
       expect(engine.supportsTool('rotate-pdf'), isTrue);
       expect(engine.supportsTool('organize-pages'), isTrue);
+      // Phase 5 tools
+      expect(engine.supportsTool('page-numbers'), isTrue);
+      expect(engine.supportsTool('watermark'), isTrue);
+      expect(engine.supportsTool('crop-pdf'), isTrue);
+      expect(engine.supportsTool('jpg-to-pdf'), isTrue);
+      expect(engine.supportsTool('pdf-to-jpg'), isTrue);
+      expect(engine.supportsTool('compress-pdf'), isTrue);
+      expect(engine.supportsTool('scan-to-pdf'), isTrue);
     });
 
     test('Engine honestly rejects unsupported tools with documented reasons',
         () {
-      expect(engine.supportsTool('compress-pdf'), isFalse);
+      expect(engine.supportsTool('repair-pdf'), isFalse);
       expect(engine.supportsTool('ocr-pdf'), isFalse);
       expect(engine.supportsTool('word-to-pdf'), isFalse);
       expect(engine.supportsTool('ai-summarizer'), isFalse);
 
       final caps = engine.capabilities;
-      expect(caps.unsupportedReason('compress-pdf'), contains('Phase 4'));
-      expect(caps.unsupportedReason('ocr-pdf'), contains('Phase 5'));
+      expect(caps.unsupportedReason('repair-pdf'), contains('Phase 6'));
+      expect(caps.unsupportedReason('ocr-pdf'), contains('Phase 6'));
       expect(caps.unsupportedReason('word-to-pdf'), contains('not supported'));
     });
 

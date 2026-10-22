@@ -377,7 +377,7 @@ void main() {
       final result = await engine.executeOperation(request);
       expect(result.isFailure, isTrue);
       expect(result.errorOrNull, isA<UnsupportedOperationError>());
-      expect(result.errorOrNull?.message, contains('Phase 5'));
+      expect(result.errorOrNull?.message, contains('Phase 6'));
     });
   });
 }

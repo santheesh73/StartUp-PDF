@@ -1339,15 +1339,6 @@ class PdfDocumentManipulator {
     if (rootObj == null) return;
 
     _scanForRefs(rootObj.value, (refId) {
-      // Do not traverse back up to Pages root
-      final candidateObj = objects[refId];
-      if (candidateObj?.value is PdfDictionary) {
-        final dict = candidateObj!.value as PdfDictionary;
-        final typeObj = dict['Type'];
-        if (typeObj is PdfName && typeObj.cleanName == 'Pages') {
-          return;
-        }
-      }
       if (reachableIds.add(refId)) {
         _findReachableObjects(refId, objects, reachableIds);
       }
