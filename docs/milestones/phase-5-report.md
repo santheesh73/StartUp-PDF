@@ -18,7 +18,7 @@ Phase 5 successfully delivers seven core local, offline PDF and image processing
 3. **Crop PDF (`crop-pdf`)**: Visual margin and bounding box (`/CropBox`) adjustment with real-time preview and explicit non-redaction security disclosure.
 4. **JPG to PDF (`jpg-to-pdf`)**: Multi-image batch compilation (JPEG, PNG, BMP) into standardized PDF documents with auto-orientation, margins, and page size presets (A4, Letter, Fit).
 5. **PDF to JPG (`pdf-to-jpg`)**: High-fidelity page rasterization and JPEG extraction with configurable DPI and quality, emitting valid JFIF streams.
-6. **Compress PDF (`compress-pdf`)**: Stream deflation via `zlib.deflate(level: 9)`, structural reachability graph pruning, orphan object removal, and clean xref table re-indexing.
+6. **Compress PDF (`compress-pdf`)**: Stream deflation via `ZLibCodec(level: 9).encode(...)`, structural reachability graph pruning, orphan object removal, and clean xref table re-indexing.
 7. **Scan to PDF (`scan-to-pdf`)**: Mobile document scanner pipeline with rotation, brightness/contrast tuning, Otsu black-and-white binarization, and ISO 32000-1 PDF assembly.
 
 ### Final Status:
@@ -53,7 +53,7 @@ Phase 5 successfully delivers seven core local, offline PDF and image processing
   - `addPageNumbers`: Calculates alignment coordinates, injects Type 1 `/Helvetica` font descriptors, generates text object streams (`BT ... ET`), and appends stream references to page `/Contents`.
   - `addWatermark`: Defines `/ExtGState` indirect objects for non-stroking and stroking alpha transparency (`/ca` and `/CA`), computes 2D translation and rotation transformation matrices (`cm`), and stamps centered watermark strings.
   - `cropPages`: Adjusts `/CropBox` rectangles in PDF user coordinates, clamping margins to guarantee positive visible dimensions.
-  - `compressDocument`: Traverses object reachability from root dictionaries, strips orphaned indirect objects, deflates uncompressed content streams using `zlib.deflate(level: 9)` with `/Filter /FlateDecode`, and re-indexes xref tables into contiguous offsets.
+  - `compressDocument`: Traverses object reachability from root dictionaries, strips orphaned indirect objects, deflates uncompressed content streams using `ZLibCodec(level: 9).encode(...)` with `/Filter /FlateDecode`, and re-indexes xref tables into contiguous offsets.
   - `createPdfFromImages`: Embeds JPEG byte streams directly into PDF `/XObject /Subtype /Image` using `/Filter /DCTDecode` without generational loss or re-encoding time, mapping to standard A4, Letter, or image-native page geometries.
   - `exportPagesToJpg`: Renders PDF pages into raster bitmaps and encodes valid ITU-T T.81 JPEG streams with SOI/EOI markers.
 
@@ -110,7 +110,7 @@ Five exhaustive technical specifications were authored and committed to `docs/en
    - Multi-image page formatting, standard page dimensions, and auto-orientation.
 4. **`docs/engineering/pdf-compression.md` (ENG-COMP-008)**:
    - Reachability graph traversal and orphan object pruning.
-   - Stream deflation using RFC 1951 `zlib.deflate(level: 9)` and `/Filter /FlateDecode`.
+   - Stream deflation using RFC 1951 `ZLibCodec(level: 9).encode(...)` and `/Filter /FlateDecode`.
    - Cross-reference table reconstruction and minimal trailer generation.
 5. **`docs/engineering/scan-processing.md` (ENG-SCAN-009)**:
    - Camera frame acquisition and local scratch lifecycle.

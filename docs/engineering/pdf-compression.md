@@ -15,7 +15,7 @@
 PDF files produced by word processors, scanners, and export utilities frequently contain uncompressed text streams, duplicate font descriptors, verbose metadata trees, and orphaned indirect objects. The **Compress PDF (`compress-pdf`)** tool reduces file size locally on mobile devices without degrading vector graphics or text legibility.
 
 ### Core Tenets
-- **100% Offline Processing**: Uses pure Dart `zlib.deflate` and structural graph pruning in `PdfDocumentManipulator`.
+- **100% Offline Processing**: Uses pure Dart `ZLibCodec(level: 9).encode(...)` and structural graph pruning in `PdfDocumentManipulator`.
 - **Zero Cloud or Network Requirements**: Executes on-device within strict memory bounds.
 - **Structural Integrity**: Reconstructs a clean, contiguous cross-reference table and minimizes trailer footprint.
 - **Safety Fallback**: If optimization does not reduce file size (e.g. for already densely compressed documents), the pipeline gracefully preserves the original data.
@@ -57,7 +57,7 @@ PDF files produced by word processors, scanners, and export utilities frequently
 
 ### 2.2 Stream Inspection & Re-Compression
 PDF streams store page vector instructions, font programs, and embedded rasters:
-- **Uncompressed Streams**: Streams lacking a `/Filter` dictionary entry are compressed using RFC 1951 Deflate (`zlib.deflate(streamBytes, level: 9)`). The `/Filter /FlateDecode` attribute is added, and `/Length` is updated to the compressed length.
+- **Uncompressed Streams**: Streams lacking a `/Filter` dictionary entry are compressed using RFC 1951 Deflate (`ZLibCodec(level: 9).encode(streamBytes)`). The `/Filter /FlateDecode` attribute is added, and `/Length` is updated to the compressed length.
 - **Pre-Compressed Flate Streams**: For existing `/FlateDecode` streams compressed with fast or low-level algorithms, the stream is inflated and re-compressed at maximum compression level (`level: 9`). If re-compression reduces byte length by more than 5%, the smaller stream is retained.
 - **Direct Image Streams**: Lossy image streams (e.g. `/DCTDecode`) are preserved intact to prevent generational degradation unless downsampling is explicitly requested.
 

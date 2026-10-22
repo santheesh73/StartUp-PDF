@@ -5,7 +5,6 @@ import 'dart:typed_data';
 import '../../../core/errors/app_error.dart';
 import '../../../core/result/result.dart';
 import '../../../domain/models/page_range.dart';
-import '../../images/image_decoder.dart';
 import '../../images/jpeg_encoder.dart';
 import 'pdf_parser.dart';
 import 'pdf_types.dart';
@@ -958,7 +957,7 @@ class PdfDocumentManipulator {
         if (filter == null) {
           // Uncompressed stream: compress with zlib
           try {
-            final compressed = zlib.deflate(bytes, level: compressionLevel);
+            final compressed = ZLibCodec(level: compressionLevel).encode(bytes);
             if (compressed.length < bytes.length) {
               dict = dict
                   .set('Filter', const PdfName('FlateDecode'))
@@ -970,7 +969,7 @@ class PdfDocumentManipulator {
           // Try decompressing and recompressing with optimal level
           try {
             final uncompressed = zlib.decode(bytes);
-            final recompressed = zlib.deflate(uncompressed, level: 9);
+            final recompressed = ZLibCodec(level: 9).encode(uncompressed);
             if (recompressed.length < bytes.length) {
               dict = dict.set('Length', PdfNumber.integer(recompressed.length));
               bytes = Uint8List.fromList(recompressed);

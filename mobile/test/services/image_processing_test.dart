@@ -74,8 +74,8 @@ void main() {
 
       // In 90 CW rotation, (x, y) moves to (height - 1 - y, x)
       // (0, 0) moves to (2 - 1 - 0, 0) = (1, 0)
-      final newX = 1;
-      final newY = 0;
+      const newX = 1;
+      const newY = 0;
       final targetIdx = (newY * rotated.width + newX) * 3;
       expect(rotated.rgbBytes[targetIdx], equals(255));
     });
@@ -140,8 +140,6 @@ void main() {
 
     test('ScanProcessor adjustContrastAndBrightness handles boundary values',
         () {
-      const width = 2;
-      const height = 1;
       final rgb = Uint8List.fromList([128, 128, 128, 200, 50, 10]);
 
       // Zero adjustment should keep pixels unchanged

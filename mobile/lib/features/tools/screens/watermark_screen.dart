@@ -320,6 +320,47 @@ class _WatermarkScreenState extends ConsumerState<WatermarkScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Text('Position & Alignment',
+                      style: theme.textTheme.labelMedium),
+                  const SizedBox(height: AppSpacing.xs),
+                  Wrap(
+                    spacing: AppSpacing.sm,
+                    children: [
+                      ChoiceChip(
+                        label: const Text('Diagonal'),
+                        selected: _position == 'diagonal',
+                        onSelected: (s) => setState(() {
+                          _position = 'diagonal';
+                          _rotation = 45.0;
+                        }),
+                      ),
+                      ChoiceChip(
+                        label: const Text('Center'),
+                        selected: _position == 'center',
+                        onSelected: (s) => setState(() {
+                          _position = 'center';
+                          _rotation = 0.0;
+                        }),
+                      ),
+                      ChoiceChip(
+                        label: const Text('Top'),
+                        selected: _position == 'top',
+                        onSelected: (s) => setState(() {
+                          _position = 'top';
+                          _rotation = 0.0;
+                        }),
+                      ),
+                      ChoiceChip(
+                        label: const Text('Bottom'),
+                        selected: _position == 'bottom',
+                        onSelected: (s) => setState(() {
+                          _position = 'bottom';
+                          _rotation = 0.0;
+                        }),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
                   Text('Opacity: ${(_opacity * 100).round()}%',
                       style: theme.textTheme.labelMedium),
                   Slider(

@@ -98,7 +98,8 @@ void main() {
       expect(find.widgetWithText(AppBar, 'Page Numbers'), findsOneWidget);
       expect(find.text('Target PDF Document'), findsOneWidget);
       expect(
-          find.text('Select or generate a PDF document to insert page numbers.'),
+          find.text(
+              'Select or generate a PDF document to insert page numbers.'),
           findsOneWidget);
     });
 

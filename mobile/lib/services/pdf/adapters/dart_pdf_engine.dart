@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 import '../../../core/errors/app_error.dart';
 import '../../../core/result/result.dart';
 import '../../../domain/models/engine_capabilities.dart';

@@ -206,7 +206,7 @@ class ImageDecoder {
     if (colorType == 6) components = 4; // RGBA
 
     if (width <= 0 || height <= 0) {
-      return const Failure(
+      return Failure(
         PdfCorruptedError(
             message: 'PNG image has invalid dimensions ($width x $height).'),
       );
@@ -238,7 +238,7 @@ class ImageDecoder {
             .abs();
 
     if (width <= 0 || height <= 0) {
-      return const Failure(
+      return Failure(
         PdfCorruptedError(
             message: 'BMP image has invalid dimensions ($width x $height).'),
       );

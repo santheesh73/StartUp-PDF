@@ -20,20 +20,16 @@ class _ScannedPageItem {
   final Uint8List rawRgb;
   final int width;
   final int height;
-  ScanColorFilter filter;
-  int rotation;
-  int brightness;
-  int contrast;
+  ScanColorFilter filter = ScanColorFilter.blackAndWhite;
+  int rotation = 0;
+  int brightness = 10;
+  int contrast = 20;
 
   _ScannedPageItem({
     required this.sourceFile,
     required this.rawRgb,
     required this.width,
     required this.height,
-    this.filter = ScanColorFilter.blackAndWhite,
-    this.rotation = 0,
-    this.brightness = 10,
-    this.contrast = 20,
   });
 }
 
