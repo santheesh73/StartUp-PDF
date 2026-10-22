@@ -1,4 +1,5 @@
 from typing import Any
+
 from app.engines.interfaces.engine import BackendPdfEngine
 
 
@@ -30,5 +31,6 @@ class BaselinePdfEngine(BackendPdfEngine):
     ) -> dict[str, Any]:
         raise NotImplementedError(
             f"Tool '{tool_id}' cannot be executed. PDF engines are currently under evaluation "
-            "(documented in docs/engineering/pdf-engine-decision.md). Native integration is planned for Phase 2."
+            "(documented in docs/engineering/pdf-engine-decision.md). "
+            "Native integration is planned."
         )

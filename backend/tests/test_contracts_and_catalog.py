@@ -1,6 +1,6 @@
 import json
 from pathlib import Path
-import re
+
 import pytest
 
 REQUIRED_TOOL_IDS = [
@@ -142,21 +142,48 @@ def test_catalog_tool_properties_and_enums(catalog_data: dict) -> None:
             "limitations",
             "status",
         ]:
-            assert required_prop in tool, f"Tool '{tool.get('id')}' missing required field: {required_prop}"
+            assert (
+                required_prop in tool
+            ), f"Tool '{tool.get('id')}' missing required field: {required_prop}"
 
         # Route collision check
-        assert tool["route"] not in seen_routes, f"Duplicate route '{tool['route']}' for tool {tool['id']}"
+        assert (
+            tool["route"] not in seen_routes
+        ), f"Duplicate route '{tool['route']}' for tool {tool['id']}"
         seen_routes.add(tool["route"])
-        assert tool["route"].startswith("/tools/"), f"Route '{tool['route']}' does not start with /tools/"
+        assert tool["route"].startswith(
+            "/tools/"
+        ), f"Route '{tool['route']}' does not start with /tools/"
 
         # Execution modes check
         for mode in tool["executionModes"]:
-            assert mode in VALID_EXECUTION_MODES, f"Invalid execution mode '{mode}' in tool {tool['id']}"
+            assert (
+                mode in VALID_EXECUTION_MODES
+            ), f"Invalid execution mode '{mode}' in tool {tool['id']}"
 
-        # Status check - honest status, none marked available
+        # Status check - honest status: implemented tools are available, rest are planned
         assert tool["status"] in VALID_STATUSES
-        assert tool["status"] != "available", f"Tool '{tool['id']}' falsely advertised as available in Phase 2"
-        assert tool["availability"] != "available"
+        implemented_tools = {
+            "merge-pdf",
+            "split-pdf",
+            "remove-pages",
+            "extract-pages",
+            "organize-pages",
+            "rotate-pdf",
+            "page-numbers",
+            "watermark",
+            "crop-pdf",
+            "jpg-to-pdf",
+            "pdf-to-jpg",
+            "compress-pdf",
+            "scan-to-pdf",
+        }
+        if tool["id"] in implemented_tools:
+            assert tool["status"] == "available"
+            assert tool["availability"] == "available"
+        else:
+            assert tool["status"] != "available"
+            assert tool["availability"] != "available"
 
 
 def test_tool_inventory_markdown_matches_catalog(repo_root: Path, catalog_data: dict) -> None:
@@ -165,7 +192,9 @@ def test_tool_inventory_markdown_matches_catalog(repo_root: Path, catalog_data: 
 
     content = inventory_file.read_text(encoding="utf-8")
     for tool_id in REQUIRED_TOOL_IDS:
-        assert f"`{tool_id}`" in content or tool_id in content, f"Tool ID '{tool_id}' missing from tool-inventory.md"
+        assert (
+            f"`{tool_id}`" in content or tool_id in content
+        ), f"Tool ID '{tool_id}' missing from tool-inventory.md"
 
 
 def test_openapi_contract_file_validity(repo_root: Path) -> None:
@@ -187,9 +216,13 @@ def test_openapi_contract_file_validity(repo_root: Path) -> None:
 
 
 def test_mobile_catalog_matches_contract(repo_root: Path) -> None:
-    mobile_catalog_file = repo_root / "mobile" / "lib" / "data" / "local" / "tool_catalog_data.dart"
+    mobile_catalog_file = (
+        repo_root / "mobile" / "lib" / "data" / "local" / "tool_catalog_data.dart"
+    )
     assert mobile_catalog_file.is_file(), "mobile tool_catalog_data.dart missing"
 
     content = mobile_catalog_file.read_text(encoding="utf-8")
     for tool_id in REQUIRED_TOOL_IDS:
-        assert f"id: '{tool_id}'" in content, f"Tool ID '{tool_id}' missing from mobile tool_catalog_data.dart"
+        assert (
+            f"id: '{tool_id}'" in content
+        ), f"Tool ID '{tool_id}' missing from mobile tool_catalog_data.dart"

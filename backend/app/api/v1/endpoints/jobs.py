@@ -1,6 +1,8 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
+
 from fastapi import APIRouter, Header, HTTPException, status
+
 from app.core.logging import logger
 from app.engines.adapters.baseline_engine import BaselinePdfEngine
 from app.schemas.error import ErrorResponse
@@ -51,14 +53,17 @@ async def create_job(
         toolId=request.toolId,
         status=JobStatus.QUEUED,
         progressPercent=0,
-        createdAt=datetime.now(timezone.utc),
+        createdAt=datetime.now(UTC),
     )
 
     # Check if tool is supported by active engine
     if not baseline_engine.supports_tool(request.toolId):
         job.error = JobErrorDetail(
             code="ENGINE_UNDER_EVALUATION",
-            message=f"Tool '{request.toolId}' is valid but underlying processing engine is under Phase 2 evaluation.",
+            message=(
+                f"Tool '{request.toolId}' is valid but underlying processing engine "
+                "is under evaluation."
+            ),
             details={"candidateEngines": ["pikepdf", "qpdf", "PDFium"]},
             retryable=False,
             correlationId=correlation_id,
@@ -153,10 +158,14 @@ async def cancel_job(
     }
 
     if job.status in terminal_states:
-        logger.info("Job %s is already in terminal state %s; cancel acknowledged without modification", job_id, job.status)
+        logger.info(
+            "Job %s is already in terminal state %s; cancel acknowledged without modification",
+            job_id,
+            job.status,
+        )
         return job
 
     job.status = JobStatus.CANCELLED
-    job.completedAt = datetime.now(timezone.utc)
+    job.completedAt = datetime.now(UTC)
     logger.info("Cancelled job ID: %s", job_id)
     return job

@@ -29,18 +29,18 @@ export function ConfirmationDialog({
   const cancelBtnRef = React.useRef<HTMLButtonElement>(null);
 
   React.useEffect(() => {
-    if (isOpen) {
-      // Focus cancel button by default for safety
-      cancelBtnRef.current?.focus();
+    if (!isOpen) return undefined;
 
-      const handleKeyDown = (e: KeyboardEvent) => {
-        if (e.key === "Escape") {
-          onCancel();
-        }
-      };
-      window.addEventListener("keydown", handleKeyDown);
-      return () => window.removeEventListener("keydown", handleKeyDown);
-    }
+    // Focus cancel button by default for safety
+    cancelBtnRef.current?.focus();
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onCancel();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onCancel]);
 
   if (!isOpen) return null;

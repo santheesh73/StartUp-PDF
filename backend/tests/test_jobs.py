@@ -1,6 +1,8 @@
-from datetime import datetime, timezone
 import uuid
+from datetime import UTC, datetime
+
 from fastapi.testclient import TestClient
+
 from app.api.v1.endpoints.jobs import _job_store
 from app.schemas.job import JobResponse, JobResult, JobStatus
 
@@ -121,8 +123,8 @@ def test_get_job_result_endpoint(client: TestClient) -> None:
         toolId="rotate-pdf",
         status=JobStatus.SUCCEEDED,
         progressPercent=100,
-        createdAt=datetime.now(timezone.utc),
-        completedAt=datetime.now(timezone.utc),
+        createdAt=datetime.now(UTC),
+        completedAt=datetime.now(UTC),
         result=JobResult(
             outputFileId=output_file_id,
             filename="rotated_page.pdf",

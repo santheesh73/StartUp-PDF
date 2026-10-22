@@ -30,8 +30,26 @@ def test_list_tools_returns_all_33_tools(client: TestClient) -> None:
         assert "status" in tool
         assert tool["category"] in CANONICAL_CATEGORIES
         assert len(tool["executionModes"]) >= 1
-        # No tool should be advertised as available
-        assert tool["status"] != "available"
+        # Implemented tools are available; planned tools are not available
+        implemented_tools = {
+            "merge-pdf",
+            "split-pdf",
+            "remove-pages",
+            "extract-pages",
+            "organize-pages",
+            "rotate-pdf",
+            "page-numbers",
+            "watermark",
+            "crop-pdf",
+            "jpg-to-pdf",
+            "pdf-to-jpg",
+            "compress-pdf",
+            "scan-to-pdf",
+        }
+        if tool["id"] in implemented_tools:
+            assert tool["status"] == "available"
+        else:
+            assert tool["status"] != "available"
 
     # Verify unique IDs
     ids = [t["id"] for t in data["tools"]]

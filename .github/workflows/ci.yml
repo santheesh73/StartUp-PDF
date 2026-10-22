@@ -23,19 +23,8 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Validate Tool Catalog JSON (Count and Structure)
-        run: |
-          python -c "
-          import json, sys
-          with open('contracts/tool-catalog.json', 'r', encoding='utf-8') as f:
-              data = json.load(f)
-          tools = data.get('tools', [])
-          print(f'Total tools found: {len(tools)}')
-          assert len(tools) == 33, f'Expected 33 tools, found {len(tools)}'
-          ids = [t['id'] for t in tools]
-          assert len(ids) == len(set(ids)), 'Duplicate tool IDs detected'
-          print('Tool catalog validation PASSED.')
-          "
+      - name: Validate Tool Catalog JSON and Contracts
+        run: python contracts/validate_catalog.py
 
   mobile:
     name: Flutter Mobile CI
@@ -50,12 +39,14 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.24.x'
           channel: 'stable'
           cache: true
 
       - name: Install dependencies
         run: flutter pub get
+
+      - name: Format Dart code
+        run: dart format --output=none --set-exit-if-changed lib test
 
       - name: Analyze Dart code
         run: flutter analyze --no-fatal-infos

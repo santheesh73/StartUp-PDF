@@ -1,12 +1,15 @@
 import json
 from pathlib import Path
+from typing import Any
+
 from fastapi import APIRouter
+
 from app.schemas.tool import ToolListResponse, ToolSummary
 
 router = APIRouter()
 
 # Fallback definition for the 33 canonical tools across 8 categories
-DEFAULT_TOOLS: list[dict[str, object]] = [
+DEFAULT_TOOLS: list[dict[str, Any]] = [
     # 1. Organize PDF (5)
     {
         "id": "merge-pdf",
@@ -410,7 +413,7 @@ def _load_tool_catalog() -> list[ToolSummary]:
         except Exception:
             pass
 
-    return [ToolSummary(**item) for item in DEFAULT_TOOLS]
+    return [ToolSummary.model_validate(item) for item in DEFAULT_TOOLS]
 
 
 @router.get("/tools", response_model=ToolListResponse)

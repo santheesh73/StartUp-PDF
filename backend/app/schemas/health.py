@@ -1,4 +1,5 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+
 from pydantic import BaseModel, Field
 
 
@@ -6,7 +7,7 @@ class HealthResponse(BaseModel):
     status: str = Field(..., description="Overall service status (healthy, degraded, unhealthy)")
     version: str = Field(..., description="API service semantic version")
     timestamp: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc),
+        default_factory=lambda: datetime.now(UTC),
         description="Current server UTC timestamp",
     )
     engines: dict[str, str] = Field(

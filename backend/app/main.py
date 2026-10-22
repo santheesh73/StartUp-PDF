@@ -2,6 +2,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+
 from app.api.v1.api import api_router
 from app.core.config import settings
 from app.core.logging import logger
@@ -54,7 +55,9 @@ async def custom_http_exception_handler(request: Request, exc: HTTPException) ->
 
 
 @app.exception_handler(RequestValidationError)
-async def validation_exception_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+async def validation_exception_handler(
+    request: Request, exc: RequestValidationError
+) -> JSONResponse:
     """Format schema validation errors into contract-compliant ErrorResponse format."""
     correlation_id = request.headers.get("x-correlation-id")
     return JSONResponse(
@@ -72,7 +75,7 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 
 @app.exception_handler(Exception)
 async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
-    """Format unhandled server exceptions into contract-compliant ErrorResponse without leaking internal details."""
+    """Format unhandled server exceptions into contract-compliant ErrorResponse safely."""
     correlation_id = request.headers.get("x-correlation-id")
     logger.exception("Unhandled server exception: %s", exc)
     return JSONResponse(

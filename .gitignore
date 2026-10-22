@@ -35,6 +35,8 @@ website/build/
 website/.env.local
 website/.env.*.local
 website/*.log
+website/*.tsbuildinfo
+*.tsbuildinfo
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*

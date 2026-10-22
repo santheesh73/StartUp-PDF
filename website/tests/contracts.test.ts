@@ -37,6 +37,23 @@ describe("Cross-Platform Product Contracts Validation (Website)", () => {
       expect(res.success).toBe(false);
     });
 
+    it("validates JobRequest schema with valid payload", () => {
+      const payload = {
+        toolId: "merge-pdf",
+        parameters: { outputName: "combined.pdf" },
+        files: [
+          {
+            fileId: "123e4567-e89b-12d3-a456-426614174000",
+            filename: "part1.pdf",
+            sizeBytes: 1024,
+            contentType: "application/pdf",
+          },
+        ],
+      };
+      const res = JobRequestSchema.safeParse(payload);
+      expect(res.success).toBe(true);
+    });
+
     it("validates JobResponse with retryable error and correlation ID", () => {
       const payload = {
         jobId: "123e4567-e89b-12d3-a456-426614174000",
@@ -122,10 +139,40 @@ describe("Cross-Platform Product Contracts Validation (Website)", () => {
       expect(seenRoutes.size).toBe(33);
     });
 
-    it("verifies no tool is falsely advertised as available before Phase 3+", () => {
+    it("validates ToolListResponse schema with catalog data", () => {
+      const payload = {
+        count: toolCatalogData.tools.length,
+        tools: toolCatalogData.tools,
+      };
+      const res = ToolListResponseSchema.safeParse(payload);
+      expect(res.success).toBe(true);
+    });
+
+    it("verifies only implemented tools are marked available and rest remain planned", () => {
+      const implementedToolIds = new Set([
+        "merge-pdf",
+        "split-pdf",
+        "remove-pages",
+        "extract-pages",
+        "organize-pages",
+        "rotate-pdf",
+        "page-numbers",
+        "watermark",
+        "crop-pdf",
+        "jpg-to-pdf",
+        "pdf-to-jpg",
+        "compress-pdf",
+        "scan-to-pdf",
+      ]);
+
       for (const tool of toolCatalogData.tools) {
-        expect(tool.status).not.toBe("available");
-        expect(tool.availability).not.toBe("available");
+        if (implementedToolIds.has(tool.id)) {
+          expect(tool.status).toBe("available");
+          expect(tool.availability).toBe("available");
+        } else {
+          expect(tool.status).not.toBe("available");
+          expect(tool.availability).not.toBe("available");
+        }
       }
     });
   });
