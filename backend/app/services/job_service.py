@@ -14,6 +14,7 @@ from fastapi import HTTPException, status
 from app.core.config import settings
 from app.core.logging import logger
 from app.engines.adapters.standard_engine import StandardPdfEngine
+from app.engines.conversion.manager import conversion_manager
 from app.engines.interfaces.engine import BackendPdfEngine
 from app.schemas.job import (
     JobErrorDetail,
@@ -96,8 +97,12 @@ class JobService:
             createdAt=now,
         )
 
-        # 3. Check if tool is supported by the active engine
-        if self.engine.supports_tool(request.toolId):
+        # 3. Check if tool is supported by the active engine or conversion manager
+        is_supported = (
+            self.engine.supports_tool(request.toolId)
+            or conversion_manager.supports_tool(request.toolId)
+        )
+        if is_supported:
             # Verify that referenced files exist in storage
             for file_desc in request.files:
                 meta = self.storage.get_metadata(file_desc.fileId)
@@ -107,9 +112,9 @@ class JobService:
                         detail={
                             "code": "INVALID_FILE_REFERENCE",
                             "message": (
-                                f"Referenced file ID '{file_desc.fileId}' was not found in storage "
-                                "or has expired. Files must be uploaded via /api/v1/files/upload "
-                                "before job creation."
+                                f"Referenced file ID '{file_desc.fileId}' was not found "
+                                "in storage or has expired. Files must be uploaded via "
+                                "/api/v1/files/upload before job creation."
                             ),
                             "details": {"fileId": str(file_desc.fileId)},
                         },
@@ -174,37 +179,80 @@ class JobService:
                         )
                     input_paths.append(str(path))
 
-                # 2. Allocate scratch output path
-                scratch_path = self.storage.create_intermediate_path(
-                    prefix=f"job_{job_id}", suffix=".pdf"
+                # 2. Determine target format and allocate scratch output path
+                docx_mime = (
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                 )
+                xlsx_mime = (
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                )
+                pptx_mime = (
+                    "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+                )
+                tool_output_specs: dict[str, tuple[str, str]] = {
+                    "pdf-to-word": (".docx", docx_mime),
+                    "pdf-to-excel": (".xlsx", xlsx_mime),
+                    "pdf-to-powerpoint": (".pptx", pptx_mime),
+                    "pdf-to-markdown": (".md", "text/markdown; charset=utf-8"),
+                    "pdf-to-jpg": (".jpg", "image/jpeg"),
+                    "word-to-pdf": (".pdf", "application/pdf"),
+                    "powerpoint-to-pdf": (".pdf", "application/pdf"),
+                    "excel-to-pdf": (".pdf", "application/pdf"),
+                    "html-to-pdf": (".pdf", "application/pdf"),
+                    "jpg-to-pdf": (".pdf", "application/pdf"),
+                    "pdf-to-pdfa": (".pdf", "application/pdf"),
+                }
+                target_ext, target_mime = tool_output_specs.get(
+                    request.toolId, (".pdf", "application/pdf")
+                )
+
+                scratch_path = self.storage.create_intermediate_path(
+                    prefix=f"job_{job_id}", suffix=target_ext
+                )
+                assert scratch_path is not None, "Intermediate scratch path must be allocated"
 
                 job.progressPercent = 40
 
                 # 3. Execute engine transformation within timeout boundary
                 timeout_sec = settings.PROCESSING_TIMEOUT_SECONDS
                 async with asyncio.timeout(timeout_sec):
-                    op_metadata = await self.engine.process_job(
-                        tool_id=request.toolId,
-                        input_paths=input_paths,
-                        output_path=str(scratch_path),
-                        parameters=request.parameters,
-                    )
+                    if conversion_manager.supports_tool(request.toolId):
+                        conv_res = await conversion_manager.execute_conversion(
+                            tool_id=request.toolId,
+                            input_paths=[Path(p) for p in input_paths],
+                            output_path=scratch_path,
+                            parameters=request.parameters,
+                        )
+                        op_metadata = {
+                            "toolId": request.toolId,
+                            "outputFormat": conv_res.output_format,
+                            "pageCount": conv_res.page_count,
+                            "warnings": conv_res.warnings,
+                            "metadata": conv_res.metadata,
+                            "fidelityCapabilities": conv_res.fidelity_capabilities,
+                        }
+                    else:
+                        op_metadata = await self.engine.process_job(
+                            tool_id=request.toolId,
+                            input_paths=input_paths,
+                            output_path=str(scratch_path),
+                            parameters=request.parameters,
+                        )
 
                 job.progressPercent = 85
 
                 # 4. Save validated output artifact into storage
                 output_bytes = scratch_path.read_bytes()
                 output_file_id = uuid4()
-                orig_name = request.files[0].filename if request.files else "output.pdf"
+                orig_name = request.files[0].filename if request.files else f"output{target_ext}"
                 stem = Path(orig_name).stem
-                output_filename = f"{stem}_processed.pdf"
+                output_filename = f"{stem}_processed{target_ext}"
 
                 out_meta = self.storage.save_output(
                     file_id=output_file_id,
                     filename=output_filename,
                     content=output_bytes,
-                    content_type="application/pdf",
+                    content_type=target_mime,
                     ttl_minutes=settings.FILE_RETENTION_MINUTES,
                 )
 
@@ -221,7 +269,7 @@ class JobService:
                     filename=output_filename,
                     sizeBytes=len(output_bytes),
                     downloadUrl=download_url,
-                    mimeType="application/pdf",
+                    mimeType=target_mime,
                     expiresAt=out_meta.expires_at,
                     metadata=op_metadata,
                 )

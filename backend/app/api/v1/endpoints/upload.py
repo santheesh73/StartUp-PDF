@@ -1,3 +1,4 @@
+import io
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, File, Header, HTTPException, UploadFile, status
@@ -82,19 +83,126 @@ async def upload_file(
             },
         )
 
-    # 4. Validate ISO 32000-1 PDF content structure
-    if not is_valid_pdf_content(content):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail={
-                "code": "INVALID_PDF",
-                "message": (
-                    "Uploaded file does not appear to be a valid PDF document. "
-                    "File must begin with '%PDF-' header and conform to ISO 32000-1 specifications."
-                ),
-                "details": {"filename": raw_filename},
-            },
-        )
+    # 4. Format-aware validation and content type resolution
+    lower_name = raw_filename.lower()
+    content_type = "application/pdf"
+
+    if lower_name.endswith(".pdf"):
+        if not is_valid_pdf_content(content):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={
+                    "code": "INVALID_PDF",
+                    "message": (
+                        "Uploaded file does not appear to be a valid PDF document. "
+                        "File must begin with '%PDF-' header and conform to ISO 32000-1 "
+                        "specifications."
+                    ),
+                    "details": {"filename": raw_filename},
+                },
+            )
+        content_type = "application/pdf"
+
+    elif lower_name.endswith((".docx", ".doc")):
+        import zipfile
+        if not zipfile.is_zipfile(io.BytesIO(content)):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={
+                    "code": "INVALID_FORMAT",
+                    "message": (
+                        f"Uploaded file '{raw_filename}' is not a valid "
+                        "OpenXML Word document (.docx)."
+                    ),
+                    "details": {"filename": raw_filename},
+                },
+            )
+        content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+    elif lower_name.endswith((".pptx", ".ppt")):
+        import zipfile
+        if not zipfile.is_zipfile(io.BytesIO(content)):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={
+                    "code": "INVALID_FORMAT",
+                    "message": (
+                        f"Uploaded file '{raw_filename}' is not a valid "
+                        "OpenXML PowerPoint presentation (.pptx)."
+                    ),
+                    "details": {"filename": raw_filename},
+                },
+            )
+        content_type = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+
+    elif lower_name.endswith((".xlsx", ".xls")):
+        import zipfile
+        if not zipfile.is_zipfile(io.BytesIO(content)):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={
+                    "code": "INVALID_FORMAT",
+                    "message": (
+                        f"Uploaded file '{raw_filename}' is not a valid "
+                        "OpenXML Excel workbook (.xlsx)."
+                    ),
+                    "details": {"filename": raw_filename},
+                },
+            )
+        content_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+    elif lower_name.endswith((".html", ".htm")):
+        content_type = "text/html"
+
+    elif lower_name.endswith((".jpg", ".jpeg")):
+        if not (len(content) >= 3 and content[:3] == b"\xff\xd8\xff"):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={
+                    "code": "INVALID_FORMAT",
+                    "message": (
+                        f"Uploaded file '{raw_filename}' does not contain "
+                        "valid JPEG image data."
+                    ),
+                    "details": {"filename": raw_filename},
+                },
+            )
+        content_type = "image/jpeg"
+
+    elif lower_name.endswith(".png"):
+        if not (len(content) >= 8 and content[:8] == b"\x89PNG\r\n\x1a\n"):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={
+                    "code": "INVALID_FORMAT",
+                    "message": (
+                        f"Uploaded file '{raw_filename}' does not contain "
+                        "valid PNG image data."
+                    ),
+                    "details": {"filename": raw_filename},
+                },
+            )
+        content_type = "image/png"
+
+    elif lower_name.endswith((".webp", ".bmp")):
+        content_type = "image/webp" if lower_name.endswith(".webp") else "image/bmp"
+
+    else:
+        # Default fallback: check if it's a valid PDF
+        if not is_valid_pdf_content(content):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={
+                    "code": "INVALID_PDF",
+                    "message": (
+                        "Uploaded file does not appear to be a valid PDF document. "
+                        "File must begin with '%PDF-' header and conform to ISO 32000-1 "
+                        "specifications."
+                    ),
+                    "details": {"filename": raw_filename},
+                },
+            )
+        content_type = "application/pdf"
 
     # 5. Generate server-side UUID storage token
     file_id = uuid4()
@@ -102,7 +210,7 @@ async def upload_file(
         file_id=file_id,
         filename=raw_filename,
         content=content,
-        content_type="application/pdf",
+        content_type=content_type,
         ttl_minutes=settings.FILE_RETENTION_MINUTES,
     )
 

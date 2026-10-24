@@ -3,10 +3,10 @@
 import * as React from "react";
 import Link from "next/link";
 import { Laptop, Clock, ArrowRight, ShieldCheck } from "lucide-react";
-import { getAllTools, getToolById, EnrichedToolItem } from "@/lib/catalog";
+import { getAllTools, getToolById, isConversionTool, EnrichedToolItem } from "@/lib/catalog";
 import { apiClient } from "@/lib/api/client";
 import { JobResponse } from "@/lib/schemas/job";
-import { validatePdfFile, validateRotationParameters, parsePageRanges } from "@/lib/validation";
+import { validateToolFile, validateRotationParameters, parsePageRanges } from "@/lib/validation";
 import { ToolHeader } from "./tool-header";
 import { FileSelector } from "./file-selector";
 import { RotateSettings } from "./rotate-settings";
@@ -71,8 +71,12 @@ export function WorkspaceView({
     setGeneralError(null);
   };
 
+  const isOnlineSupported = React.useMemo(() => {
+    return selectedTool.isOnlineSupported || isConversionTool(selectedTool.id);
+  }, [selectedTool]);
+
   const isSettingsValid = React.useMemo(() => {
-    if (!selectedTool.isOnlineSupported) return false;
+    if (!isOnlineSupported) return false;
     if (selectedTool.id === "rotate-pdf") {
       if (pageMode === "custom") {
         const res = parsePageRanges(customPages);
@@ -87,8 +91,9 @@ export function WorkspaceView({
     if (selectedTool.id === "organize-pages") {
       return customPages.trim().length > 0;
     }
-    return false;
-  }, [selectedTool, pageMode, customPages]);
+    // Conversion tools require no extra parameters and are valid by default
+    return true;
+  }, [selectedTool, isOnlineSupported, pageMode, customPages]);
 
   const settingsDescription = React.useMemo(() => {
     if (selectedTool.id === "rotate-pdf") {
@@ -104,22 +109,34 @@ export function WorkspaceView({
     if (selectedTool.id === "organize-pages") {
       return `New order: ${customPages || "(unspecified)"}`;
     }
-    return "Default settings";
+    const conversionDescriptions: Record<string, string> = {
+      "word-to-pdf": "Preserve headings, paragraphs, and tables into PDF",
+      "powerpoint-to-pdf": "Export slides to 16:9 widescreen PDF",
+      "excel-to-pdf": "Render spreadsheet grid and data to landscape PDF",
+      "html-to-pdf": "Secure sandbox rendering with SSRF protection",
+      "jpg-to-pdf": "Lossless image passthrough with original dimensions",
+      "pdf-to-word": "Extract text and flow layout into editable DOCX",
+      "pdf-to-excel": "Detect structured tables and export to XLSX workbook",
+      "pdf-to-powerpoint": "Generate presentation slides from document pages",
+      "pdf-to-markdown": "Extract structured headings, tables, and lists into CommonMark",
+      "pdf-to-pdfa": "Convert to ISO 19005 archival standard (PDF/A-1b)",
+    };
+    return conversionDescriptions[selectedTool.id] || "Standard conversion settings";
   }, [selectedTool, angle, pageMode, customPages]);
 
   const isReadyToProcess = Boolean(
-    selectedTool.isOnlineSupported && selectedFile && isSettingsValid && !activeJob
+    isOnlineSupported && selectedFile && isSettingsValid && !activeJob
   );
 
   const handleSubmit = async () => {
     if (!selectedFile) {
-      setGeneralError("Please select a valid PDF file before proceeding.");
+      setGeneralError("Please select a valid file before proceeding.");
       return;
     }
 
-    const fileCheck = validatePdfFile(selectedFile);
+    const fileCheck = validateToolFile(selectedFile, selectedTool.id);
     if (!fileCheck.valid) {
-      setGeneralError(fileCheck.error || "Invalid PDF file");
+      setGeneralError(fileCheck.error || "Invalid file");
       return;
     }
 
@@ -276,7 +293,7 @@ export function WorkspaceView({
             disabled={isSubmitting || Boolean(activeJob && !activeJob.completedAt)}
             className="w-full sm:w-64 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
           >
-            <optgroup label="Verified Online Engine">
+            <optgroup label="Verified Online Engine (Page Tools)">
               {allTools
                 .filter((t) => t.isOnlineSupported)
                 .map((t) => (
@@ -285,9 +302,23 @@ export function WorkspaceView({
                   </option>
                 ))}
             </optgroup>
+            <optgroup label="Verified Online Engine (Conversions)">
+              {allTools
+                .filter((t) => isConversionTool(t.id))
+                .map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name} (Online Ready)
+                  </option>
+                ))}
+            </optgroup>
             <optgroup label="Mobile Offline Available">
               {allTools
-                .filter((t) => t.isMobileSupported && !t.isOnlineSupported)
+                .filter(
+                  (t) =>
+                    t.isMobileSupported &&
+                    !t.isOnlineSupported &&
+                    !isConversionTool(t.id)
+                )
                 .map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name} (Mobile App)
@@ -296,7 +327,12 @@ export function WorkspaceView({
             </optgroup>
             <optgroup label="Planned Tools">
               {allTools
-                .filter((t) => !t.isMobileSupported && !t.isOnlineSupported)
+                .filter(
+                  (t) =>
+                    !t.isMobileSupported &&
+                    !t.isOnlineSupported &&
+                    !isConversionTool(t.id)
+                )
                 .map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name} (Planned)
@@ -308,7 +344,7 @@ export function WorkspaceView({
       )}
 
       {/* Workspace Body */}
-      {selectedTool.isOnlineSupported ? (
+      {isOnlineSupported ? (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Left 2 Columns: File Input, Configuration & Results */}
           <div className="lg:col-span-2 space-y-6">
@@ -318,6 +354,7 @@ export function WorkspaceView({
                   selectedFile={selectedFile}
                   onFileSelect={setSelectedFile}
                   disabled={isSubmitting || Boolean(activeJob)}
+                  toolId={selectedTool.id}
                 />
 
                 {selectedTool.id === "rotate-pdf" ? (
@@ -330,14 +367,16 @@ export function WorkspaceView({
                     onCustomPagesChange={setCustomPages}
                     disabled={isSubmitting || Boolean(activeJob)}
                   />
-                ) : (
+                ) : selectedTool.id === "remove-pages" ||
+                  selectedTool.id === "extract-pages" ||
+                  selectedTool.id === "organize-pages" ? (
                   <PageSelectionSettings
                     toolId={selectedTool.id}
                     value={customPages}
                     onChange={setCustomPages}
                     disabled={isSubmitting || Boolean(activeJob)}
                   />
-                )}
+                ) : null}
 
                 <PreflightReview
                   toolName={selectedTool.name}

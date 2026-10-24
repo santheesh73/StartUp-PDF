@@ -46,6 +46,26 @@ export const MOBILE_OFFLINE_TOOLS = new Set<string>([
   "scan-to-pdf",
 ]);
 
+/**
+ * Advanced Document Conversion tools implemented in Phase 9.
+ */
+export const CONVERSION_TOOLS = new Set<string>([
+  "jpg-to-pdf",
+  "word-to-pdf",
+  "powerpoint-to-pdf",
+  "excel-to-pdf",
+  "html-to-pdf",
+  "pdf-to-word",
+  "pdf-to-powerpoint",
+  "pdf-to-excel",
+  "pdf-to-markdown",
+  "pdf-to-pdfa",
+]);
+
+export function isConversionTool(toolId: string): boolean {
+  return CONVERSION_TOOLS.has(toolId);
+}
+
 export const CATEGORY_LABELS: Record<ToolCategory, string> = {
   organize: "Organize PDF",
   optimize: "Optimize PDF",

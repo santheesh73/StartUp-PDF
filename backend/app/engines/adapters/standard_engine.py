@@ -33,7 +33,12 @@ class OutputValidationError(ValueError):
 class StandardPdfEngine(BackendPdfEngine):
     """Permissive ISO 32000-1 PDF processing engine."""
 
-    SUPPORTED_TOOLS = {"rotate-pdf", "organize-pages", "remove-pages", "extract-pages"}
+    SUPPORTED_TOOLS = {
+        "rotate-pdf",
+        "organize-pages",
+        "remove-pages",
+        "extract-pages",
+    }
 
     @property
     def name(self) -> str:

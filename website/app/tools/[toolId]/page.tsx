@@ -4,6 +4,7 @@ import Link from "next/link";
 import {
   getAllTools,
   getToolById,
+  isConversionTool,
 } from "@/lib/catalog";
 import { WorkspaceView } from "@/components/workspace/workspace-view";
 import { ToolHeader } from "@/components/workspace/tool-header";
@@ -41,8 +42,8 @@ export default function ToolPage({ params }: ToolPageProps) {
     notFound();
   }
 
-  // If tool is verified online, render the focused online workspace
-  if (tool.isOnlineSupported) {
+  // If tool is verified online or a supported conversion tool, render the focused online workspace
+  if (tool.isOnlineSupported || isConversionTool(tool.id)) {
     return (
       <div className="py-6">
         <WorkspaceView initialToolId={tool.id} allowToolSwitching={false} />

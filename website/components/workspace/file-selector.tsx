@@ -1,18 +1,20 @@
 import * as React from "react";
 import { UploadCloud, File, AlertCircle, X, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utilities/cn";
-import { validatePdfFile, MAX_UPLOAD_SIZE_BYTES } from "@/lib/validation";
+import { validateToolFile, MAX_UPLOAD_SIZE_BYTES } from "@/lib/validation";
 
 export interface FileSelectorProps {
   selectedFile: File | null;
   onFileSelect: (file: File | null) => void;
   disabled?: boolean;
+  toolId?: string;
 }
 
 export function FileSelector({
   selectedFile,
   onFileSelect,
   disabled = false,
+  toolId = "rotate-pdf",
 }: FileSelectorProps) {
   const [isDragOver, setIsDragOver] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
@@ -25,7 +27,7 @@ export function FileSelector({
       return;
     }
 
-    const validation = validatePdfFile(file, {
+    const validation = validateToolFile(file, toolId, {
       maxSizeBytes: MAX_UPLOAD_SIZE_BYTES,
     });
 
@@ -119,26 +121,44 @@ export function FileSelector({
             }
           )}
         >
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".pdf,application/pdf"
-            disabled={disabled}
-            onChange={handleInputChange}
-            className="hidden"
-            aria-hidden="true"
-          />
+          {(() => {
+            const toolAccept: Record<string, string> = {
+              "jpg-to-pdf": ".jpg,.jpeg,.png,.webp,.bmp,image/*",
+              "word-to-pdf": ".docx,.doc,application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+              "powerpoint-to-pdf": ".pptx,.ppt,application/vnd.openxmlformats-officedocument.presentationml.presentation",
+              "excel-to-pdf": ".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+              "html-to-pdf": ".html,.htm,text/html",
+            };
+            const acceptStr = toolAccept[toolId] || ".pdf,application/pdf";
+            const hintStr = toolAccept[toolId]
+              ? `Supported formats: ${toolAccept[toolId].split(",").slice(0, 3).join(", ")}`
+              : "Standard ISO 32000-1 .pdf documents only";
 
-          <div className="p-3 mb-3 rounded-full bg-zinc-100 dark:bg-zinc-800 text-brand-600 dark:text-brand-400">
-            <UploadCloud className="w-8 h-8" />
-          </div>
+            return (
+              <>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept={acceptStr}
+                  disabled={disabled}
+                  onChange={handleInputChange}
+                  className="hidden"
+                  aria-hidden="true"
+                />
 
-          <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
-            <span className="text-brand-600 hover:underline">Click to browse</span> or drag and drop PDF file
-          </p>
-          <p id="file-selector-hint" className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-            Standard ISO 32000-1 .pdf documents only
-          </p>
+                <div className="p-3 mb-3 rounded-full bg-zinc-100 dark:bg-zinc-800 text-brand-600 dark:text-brand-400">
+                  <UploadCloud className="w-8 h-8" />
+                </div>
+
+                <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                  <span className="text-brand-600 hover:underline">Click to browse</span> or drag and drop file
+                </p>
+                <p id="file-selector-hint" className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                  {hintStr}
+                </p>
+              </>
+            );
+          })()}
         </div>
       ) : (
         <div className="p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm flex items-center justify-between">

@@ -333,3 +333,51 @@ export function validatePageSelectionParameters(
   return { valid: false, error: "Invalid 'pages' format. Expected range string or array of integers." };
 }
 
+/**
+ * Validate input file for tool execution, handling both PDF and conversion formats.
+ */
+export function validateToolFile(
+  file: File | Blob,
+  toolId: string,
+  options: { maxSizeBytes?: number; filename?: string } = {}
+): FileValidationResult {
+  const name =
+    options.filename || (typeof File !== "undefined" && file instanceof File ? file.name : "");
+  const lowerName = name.toLowerCase();
+
+  const toolAllowedExtensions: Record<string, string[]> = {
+    "jpg-to-pdf": [".jpg", ".jpeg", ".png", ".webp", ".bmp"],
+    "word-to-pdf": [".docx", ".doc"],
+    "powerpoint-to-pdf": [".pptx", ".ppt"],
+    "excel-to-pdf": [".xlsx", ".xls"],
+    "html-to-pdf": [".html", ".htm", ".zip"],
+  };
+
+  const allowed = toolAllowedExtensions[toolId];
+  if (!allowed) {
+    return validatePdfFile(file, options);
+  }
+
+  const maxSize = options.maxSizeBytes ?? MAX_UPLOAD_SIZE_BYTES;
+  if (file.size === 0) {
+    return { valid: false, error: "Uploaded file is empty (0 bytes)." };
+  }
+  if (file.size > maxSize) {
+    const mbLimit = Math.round(maxSize / (1024 * 1024));
+    return {
+      valid: false,
+      error: `File size exceeds the server limit of ${mbLimit}MB.`,
+    };
+  }
+
+  if (name && !allowed.some((ext) => lowerName.endsWith(ext))) {
+    return {
+      valid: false,
+      error: `Invalid file extension for "${name}". Allowed formats for ${toolId}: ${allowed.join(", ")}`,
+    };
+  }
+
+  return { valid: true };
+}
+
+

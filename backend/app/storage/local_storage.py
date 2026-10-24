@@ -150,7 +150,8 @@ class LocalStorage(FileStorage):
         now = datetime.now(UTC)
         expires_at = now + timedelta(minutes=effective_ttl)
 
-        target_path = self.outputs_dir / f"{file_id}.pdf"
+        ext = Path(safe_name).suffix or ".pdf"
+        target_path = self.outputs_dir / f"{file_id}{ext}"
         scratch_path = self.intermediates_dir / f"output_{file_id}_{uuid4().hex[:8]}.tmp"
         scratch_path.write_bytes(content)
         scratch_path.replace(target_path)
