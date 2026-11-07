@@ -163,6 +163,11 @@ describe("Cross-Platform Product Contracts Validation (Website)", () => {
         "pdf-to-jpg",
         "compress-pdf",
         "scan-to-pdf",
+        "repair-pdf",
+        "unlock-pdf",
+        "protect-pdf",
+        "redact-pdf",
+        "ocr-pdf",
       ]);
 
       for (const tool of toolCatalogData.tools) {

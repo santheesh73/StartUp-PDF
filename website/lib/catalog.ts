@@ -25,6 +25,11 @@ export const ONLINE_VERIFIED_TOOLS = new Set<string>([
   "organize-pages",
   "remove-pages",
   "extract-pages",
+  "repair-pdf",
+  "unlock-pdf",
+  "protect-pdf",
+  "redact-pdf",
+  "ocr-pdf",
 ]);
 
 /**

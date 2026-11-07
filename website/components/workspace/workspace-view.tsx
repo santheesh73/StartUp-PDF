@@ -11,6 +11,7 @@ import { ToolHeader } from "./tool-header";
 import { FileSelector } from "./file-selector";
 import { RotateSettings } from "./rotate-settings";
 import { PageSelectionSettings } from "./page-selection-settings";
+import { SecuritySettings } from "./security-settings";
 import { PreflightReview } from "./preflight-review";
 import { JobLifecycleTracker } from "./job-lifecycle-tracker";
 import { JobResultCard } from "./job-result-card";
@@ -38,6 +39,13 @@ export function WorkspaceView({
   const [angle, setAngle] = React.useState<number>(90);
   const [pageMode, setPageMode] = React.useState<"all" | "custom">("all");
   const [customPages, setCustomPages] = React.useState<string>("");
+
+  // Security & Phase 10 settings
+  const [password, setPassword] = React.useState<string>("");
+  const [confirmPassword, setConfirmPassword] = React.useState<string>("");
+  const [targetText, setTargetText] = React.useState<string>("");
+  const [ocrLanguage, setOcrLanguage] = React.useState<string>("eng");
+  const [isRedactionConfirmed, setIsRedactionConfirmed] = React.useState<boolean>(false);
 
   // Lifecycle state
   const [isSubmitting, setIsSubmitting] = React.useState<boolean>(false);
@@ -69,6 +77,10 @@ export function WorkspaceView({
     setIsPolling(false);
     setIsCancelling(false);
     setGeneralError(null);
+    setPassword("");
+    setConfirmPassword("");
+    setTargetText("");
+    setIsRedactionConfirmed(false);
   };
 
   const isOnlineSupported = React.useMemo(() => {
@@ -91,9 +103,30 @@ export function WorkspaceView({
     if (selectedTool.id === "organize-pages") {
       return customPages.trim().length > 0;
     }
+    if (selectedTool.id === "protect-pdf") {
+      return password.length > 0 && password === confirmPassword;
+    }
+    if (selectedTool.id === "unlock-pdf") {
+      return password.length > 0;
+    }
+    if (selectedTool.id === "redact-pdf") {
+      return targetText.trim().length > 0 && isRedactionConfirmed;
+    }
+    if (selectedTool.id === "repair-pdf" || selectedTool.id === "ocr-pdf") {
+      return true;
+    }
     // Conversion tools require no extra parameters and are valid by default
     return true;
-  }, [selectedTool, isOnlineSupported, pageMode, customPages]);
+  }, [
+    selectedTool,
+    isOnlineSupported,
+    pageMode,
+    customPages,
+    password,
+    confirmPassword,
+    targetText,
+    isRedactionConfirmed,
+  ]);
 
   const settingsDescription = React.useMemo(() => {
     if (selectedTool.id === "rotate-pdf") {
@@ -109,6 +142,21 @@ export function WorkspaceView({
     if (selectedTool.id === "organize-pages") {
       return `New order: ${customPages || "(unspecified)"}`;
     }
+    if (selectedTool.id === "protect-pdf") {
+      return "ISO 32000-1 128-bit encryption with password protection";
+    }
+    if (selectedTool.id === "unlock-pdf") {
+      return "Authorized password decryption and /Encrypt removal";
+    }
+    if (selectedTool.id === "redact-pdf") {
+      return `Permanently purge: '${targetText || "(unspecified)"}'`;
+    }
+    if (selectedTool.id === "repair-pdf") {
+      return "Structural XRef and catalog recovery";
+    }
+    if (selectedTool.id === "ocr-pdf") {
+      return `Searchable text layer (${ocrLanguage})`;
+    }
     const conversionDescriptions: Record<string, string> = {
       "word-to-pdf": "Preserve headings, paragraphs, and tables into PDF",
       "powerpoint-to-pdf": "Export slides to 16:9 widescreen PDF",
@@ -121,8 +169,15 @@ export function WorkspaceView({
       "pdf-to-markdown": "Extract structured headings, tables, and lists into CommonMark",
       "pdf-to-pdfa": "Convert to ISO 19005 archival standard (PDF/A-1b)",
     };
-    return conversionDescriptions[selectedTool.id] || "Standard conversion settings";
-  }, [selectedTool, angle, pageMode, customPages]);
+    return conversionDescriptions[selectedTool.id] || "Standard processing settings";
+  }, [
+    selectedTool,
+    angle,
+    pageMode,
+    customPages,
+    targetText,
+    ocrLanguage,
+  ]);
 
   const isReadyToProcess = Boolean(
     isOnlineSupported && selectedFile && isSettingsValid && !activeJob
@@ -179,6 +234,46 @@ export function WorkspaceView({
       parameters = {
         order: customPages.trim(),
       };
+    } else if (selectedTool.id === "protect-pdf") {
+      if (!password) {
+        setGeneralError("Please specify a document password.");
+        return;
+      }
+      if (password !== confirmPassword) {
+        setGeneralError("Passwords do not match.");
+        return;
+      }
+      parameters = {
+        password,
+        userPassword: password,
+      };
+    } else if (selectedTool.id === "unlock-pdf") {
+      if (!password) {
+        setGeneralError("Please enter the document password to unlock.");
+        return;
+      }
+      parameters = {
+        password,
+      };
+    } else if (selectedTool.id === "redact-pdf") {
+      if (!targetText.trim()) {
+        setGeneralError("Please specify text to permanently redact.");
+        return;
+      }
+      if (!isRedactionConfirmed) {
+        setGeneralError("Please confirm that you understand redaction is permanent.");
+        return;
+      }
+      parameters = {
+        targetText: targetText.trim(),
+        sanitizeMetadata: true,
+      };
+    } else if (selectedTool.id === "ocr-pdf") {
+      parameters = {
+        language: ocrLanguage || "eng",
+      };
+    } else if (selectedTool.id === "repair-pdf") {
+      parameters = {};
     }
 
     setIsSubmitting(true);
@@ -374,6 +469,27 @@ export function WorkspaceView({
                     toolId={selectedTool.id}
                     value={customPages}
                     onChange={setCustomPages}
+                    disabled={isSubmitting || Boolean(activeJob)}
+                  />
+                ) : [
+                    "protect-pdf",
+                    "unlock-pdf",
+                    "redact-pdf",
+                    "repair-pdf",
+                    "ocr-pdf",
+                  ].includes(selectedTool.id) ? (
+                  <SecuritySettings
+                    toolId={selectedTool.id}
+                    password={password}
+                    onPasswordChange={setPassword}
+                    confirmPassword={confirmPassword}
+                    onConfirmPasswordChange={setConfirmPassword}
+                    targetText={targetText}
+                    onTargetTextChange={setTargetText}
+                    language={ocrLanguage}
+                    onLanguageChange={setOcrLanguage}
+                    isConfirmed={isRedactionConfirmed}
+                    onConfirmedChange={setIsRedactionConfirmed}
                     disabled={isSubmitting || Boolean(activeJob)}
                   />
                 ) : null}

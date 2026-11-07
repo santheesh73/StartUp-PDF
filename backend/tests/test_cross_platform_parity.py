@@ -39,11 +39,23 @@ def test_tool_catalog_exact_match_with_contracts() -> None:
 def test_backend_standard_engine_supported_tools() -> None:
     """Verify StandardPdfEngine declares exact supported tool set."""
     engine = StandardPdfEngine()
-    expected_tools = {"rotate-pdf", "organize-pages", "remove-pages", "extract-pages"}
+    expected_tools = {
+        "rotate-pdf",
+        "organize-pages",
+        "remove-pages",
+        "extract-pages",
+        "repair-pdf",
+        "unlock-pdf",
+        "protect-pdf",
+        "redact-pdf",
+        "ocr-pdf",
+        "scan-to-pdf",
+    }
     assert engine.SUPPORTED_TOOLS == expected_tools
     for tool_id in expected_tools:
         assert engine.supports_tool(tool_id) is True
     assert engine.supports_tool("merge-pdf") is False  # Currently under evaluation on server
+
 
 
 def test_page_selection_parity_with_mobile_and_web() -> None:

@@ -16,7 +16,8 @@ async def test_standard_engine_supports_rotate_pdf() -> None:
     assert engine.is_available is True
     assert engine.supports_tool("rotate-pdf") is True
     assert engine.supports_tool("merge-pdf") is False
-    assert engine.supports_tool("ocr-pdf") is False
+    assert engine.supports_tool("compress-pdf") is False
+    assert engine.supports_tool("ocr-pdf") is True
 
 
 def test_standard_engine_inspect_pdf() -> None:

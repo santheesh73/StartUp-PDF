@@ -177,6 +177,11 @@ def test_catalog_tool_properties_and_enums(catalog_data: dict) -> None:
             "pdf-to-jpg",
             "compress-pdf",
             "scan-to-pdf",
+            "repair-pdf",
+            "unlock-pdf",
+            "protect-pdf",
+            "redact-pdf",
+            "ocr-pdf",
         }
         if tool["id"] in implemented_tools:
             assert tool["status"] == "available"

@@ -32,9 +32,9 @@ describe("Catalog & Capability Resolution Tests", () => {
     const mobileTools = tools.filter((t) => t.isMobileSupported);
     expect(mobileTools).toHaveLength(13);
 
-    // Verify 20 planned tools (not yet verified in mobile or online engine)
+    // Verify 15 planned tools (rest verified in mobile or online engine)
     const plannedTools = tools.filter((t) => t.capabilityStatus === "planned");
-    expect(plannedTools).toHaveLength(20);
+    expect(plannedTools).toHaveLength(15);
 
     for (const tool of plannedTools) {
       expect(tool.isOnlineSupported).toBe(false);
@@ -86,17 +86,22 @@ describe("Catalog & Capability Resolution Tests", () => {
 
     it("filters search results by capability mode", () => {
       const onlineResults = searchTools("", "all", "online");
-      expect(onlineResults).toHaveLength(4);
+      expect(onlineResults).toHaveLength(9);
       expect(onlineResults.some((t) => t.id === "rotate-pdf")).toBe(true);
       expect(onlineResults.some((t) => t.id === "organize-pages")).toBe(true);
       expect(onlineResults.some((t) => t.id === "remove-pages")).toBe(true);
       expect(onlineResults.some((t) => t.id === "extract-pages")).toBe(true);
+      expect(onlineResults.some((t) => t.id === "repair-pdf")).toBe(true);
+      expect(onlineResults.some((t) => t.id === "protect-pdf")).toBe(true);
+      expect(onlineResults.some((t) => t.id === "unlock-pdf")).toBe(true);
+      expect(onlineResults.some((t) => t.id === "redact-pdf")).toBe(true);
+      expect(onlineResults.some((t) => t.id === "ocr-pdf")).toBe(true);
 
       const mobileResults = searchTools("", "all", "mobile");
       expect(mobileResults).toHaveLength(13);
 
       const plannedResults = searchTools("", "all", "planned");
-      expect(plannedResults).toHaveLength(20);
+      expect(plannedResults).toHaveLength(15);
     });
 
     it("returns empty array when search query matches nothing", () => {

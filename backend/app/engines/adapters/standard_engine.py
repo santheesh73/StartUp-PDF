@@ -18,6 +18,10 @@ from typing import Any
 from app.core.config import settings
 from app.core.logging import logger
 from app.engines.interfaces.engine import BackendPdfEngine
+from app.engines.security.crypto import PdfSecurityEngine
+from app.engines.security.ocr import OcrEngineAdapter
+from app.engines.security.redaction import PdfRedactionEngine
+from app.engines.security.repair import PdfRepairEngine
 
 
 class PdfParsingError(ValueError):
@@ -38,6 +42,12 @@ class StandardPdfEngine(BackendPdfEngine):
         "organize-pages",
         "remove-pages",
         "extract-pages",
+        "repair-pdf",
+        "unlock-pdf",
+        "protect-pdf",
+        "redact-pdf",
+        "ocr-pdf",
+        "scan-to-pdf",
     }
 
     @property
@@ -319,9 +329,165 @@ class StandardPdfEngine(BackendPdfEngine):
         if not source_path.is_file():
             raise FileNotFoundError(f"Input file not found: {source_path}")
 
-        # 1. Read and parse input document
+        # ----------------------------------------------------------------------
+        # Phase 10 Special Tool Dispatches (prior to standard inspect_pdf)
+        # ----------------------------------------------------------------------
+        if tool_id == "repair-pdf":
+            input_bytes = source_path.read_bytes()
+            repair_res = PdfRepairEngine.repair(input_bytes)
+            if repair_res.status == "not_recoverable":
+                raise ValueError(
+                    f"Document recovery failed: {'; '.join(repair_res.warnings)}"
+                )
+            output_bytes = repair_res.output_bytes
+            dest = Path(output_path)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(output_bytes)
+            return {
+                "toolId": "repair-pdf",
+                "status": repair_res.status,
+                "pageCount": repair_res.page_count,
+                "salvagedObjects": repair_res.salvaged_objects_count,
+                "warnings": repair_res.warnings,
+                "outputSizeBytes": len(output_bytes),
+                "engine": self.name,
+            }
+
+        if tool_id == "unlock-pdf":
+            input_bytes = source_path.read_bytes()
+            password = parameters.get("password", "")
+            dec_res = PdfSecurityEngine.unlock_pdf(input_bytes, password=password)
+            output_bytes = dec_res.decrypted_bytes
+            dest = Path(output_path)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(output_bytes)
+            return {
+                "toolId": "unlock-pdf",
+                "unlocked": True,
+                "pageCount": dec_res.page_count,
+                "wasEncrypted": dec_res.was_encrypted,
+                "warnings": dec_res.warnings,
+                "outputSizeBytes": len(output_bytes),
+                "engine": self.name,
+            }
+
+        if tool_id == "protect-pdf":
+            input_bytes = source_path.read_bytes()
+            user_pwd = parameters.get("password") or parameters.get("userPassword") or ""
+            owner_pwd = parameters.get("ownerPassword")
+            perm = parameters.get("permissions")
+            enc_res = PdfSecurityEngine.encrypt_pdf(
+                input_bytes,
+                user_password=user_pwd,
+                owner_password=owner_pwd,
+                permissions=perm,
+            )
+            output_bytes = enc_res.encrypted_bytes
+            dest = Path(output_path)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(output_bytes)
+            return {
+                "toolId": "protect-pdf",
+                "encrypted": True,
+                "keyLength": enc_res.key_length,
+                "permissions": enc_res.permissions,
+                "outputSizeBytes": len(output_bytes),
+                "engine": self.name,
+            }
+
+        if tool_id == "redact-pdf":
+            input_bytes = source_path.read_bytes()
+            target_text = (
+                parameters.get("targetText")
+                or parameters.get("text")
+                or parameters.get("terms")
+            )
+            regions = parameters.get("regions")
+            sanitize_meta = parameters.get("sanitizeMetadata", True)
+            redact_res = PdfRedactionEngine.redact(
+                input_bytes,
+                target_text=target_text,
+                regions=regions,
+                sanitize_metadata=sanitize_meta,
+            )
+            output_bytes = redact_res.output_bytes
+            dest = Path(output_path)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(output_bytes)
+            return {
+                "toolId": "redact-pdf",
+                "pageCount": redact_res.page_count,
+                "redactionsApplied": redact_res.redactions_applied,
+                "metadataSanitized": redact_res.metadata_sanitized,
+                "purgedTerms": redact_res.purged_terms,
+                "outputSizeBytes": len(output_bytes),
+                "engine": self.name,
+            }
+
+        if tool_id == "ocr-pdf":
+            input_bytes = source_path.read_bytes()
+            language = parameters.get("language", "eng")
+            recognized_texts = parameters.get("recognizedTexts") or {}
+            insp = OcrEngineAdapter.inspect_document(input_bytes)
+            if not OcrEngineAdapter.is_engine_installed() and not recognized_texts:
+                warnings = [
+                    "Native OCR engine binary (tesseract) is not installed on server. "
+                    "Existing text layer and page appearance preserved without fabricating text."
+                ]
+                output_bytes = input_bytes
+                text_layer_added = False
+            else:
+                warnings = []
+                if recognized_texts:
+                    output_bytes = OcrEngineAdapter.embed_searchable_text_layer(
+                        input_bytes,
+                        recognized_texts={int(k): str(v) for k, v in recognized_texts.items()},
+                    )
+                    text_layer_added = True
+                else:
+                    output_bytes = input_bytes
+                    text_layer_added = False
+
+            dest = Path(output_path)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(output_bytes)
+            return {
+                "toolId": "ocr-pdf",
+                "pageCount": insp.page_count,
+                "language": language,
+                "searchableTextLayer": text_layer_added or insp.has_extractable_text,
+                "needsOcr": insp.needs_ocr,
+                "warnings": warnings,
+                "outputSizeBytes": len(output_bytes),
+                "engine": self.name,
+            }
+
+        if tool_id == "scan-to-pdf":
+            from app.engines.conversion.image_pdf import JpgToPdfConverter
+
+            conv = JpgToPdfConverter()
+            img_paths = [Path(p) for p in input_paths]
+            conv_res = await conv.convert(img_paths, Path(output_path), parameters)
+            if parameters.get("ocr") and parameters.get("recognizedTexts"):
+                pdf_bytes = Path(output_path).read_bytes()
+                rec = parameters["recognizedTexts"]
+                pdf_bytes = OcrEngineAdapter.embed_searchable_text_layer(
+                    pdf_bytes,
+                    recognized_texts={int(k): str(v) for k, v in rec.items()},
+                )
+                Path(output_path).write_bytes(pdf_bytes)
+
+            return {
+                "toolId": "scan-to-pdf",
+                "pageCount": conv_res.page_count,
+                "outputSizeBytes": Path(output_path).stat().st_size,
+                "engine": self.name,
+            }
+
+        # 1. Read and parse input document for standard page operations
         input_bytes = source_path.read_bytes()
         inspection = self.inspect_pdf(input_bytes)
+
         page_count = inspection["pageCount"]
         page_ids = inspection["pageObjectIds"]
         existing_rotations = inspection["pageRotations"]

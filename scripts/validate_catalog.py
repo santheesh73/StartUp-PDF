@@ -182,6 +182,11 @@ def validate_catalog() -> int:
             "pdf-to-jpg",
             "compress-pdf",
             "scan-to-pdf",
+            "repair-pdf",
+            "unlock-pdf",
+            "protect-pdf",
+            "redact-pdf",
+            "ocr-pdf",
         }
 
         if tid in verified_tools:
