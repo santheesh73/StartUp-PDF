@@ -3,6 +3,7 @@ import '../../core/logging/app_logger.dart';
 import '../../core/result/result.dart';
 import '../../domain/models/page_range.dart';
 import '../../domain/models/pdf_operation.dart';
+import '../../domain/models/pdf_signature_models.dart';
 import '../../domain/models/processing_progress.dart';
 import '../files/local_file_pipeline.dart';
 import '../pdf/pdf_engine.dart';
@@ -494,6 +495,53 @@ class PdfProcessingService {
         'orientation': orientation,
         'margin': margin,
       },
+      onProgress: onProgress,
+      cancellationToken: cancellationToken,
+    );
+  }
+
+  /// Sign PDF document with visual electronic stamp or signature options.
+  Future<Result<PdfOperationResult, AppError>> signDocument({
+    required String operationId,
+    required String inputFilePath,
+    required VisualSignatureOptions visualSignature,
+    String? outputDirectory,
+    String suggestedOutputName = 'signed_document.pdf',
+    void Function(ProcessingProgressContract progress)? onProgress,
+    CancellationToken? cancellationToken,
+  }) async {
+    return _executeWorkflow(
+      operationId: operationId,
+      toolId: 'sign-pdf',
+      operationType: PdfOperationType.custom,
+      inputFilePaths: [inputFilePath],
+      outputDirectory: outputDirectory,
+      suggestedOutputName: suggestedOutputName,
+      options: {
+        'visualSignature': visualSignature,
+      },
+      onProgress: onProgress,
+      cancellationToken: cancellationToken,
+    );
+  }
+
+  /// Compare two PDF documents and generate a printable comparison report PDF.
+  Future<Result<PdfOperationResult, AppError>> compareDocuments({
+    required String operationId,
+    required String originalFilePath,
+    required String revisedFilePath,
+    String? outputDirectory,
+    String suggestedOutputName = 'comparison_report.pdf',
+    void Function(ProcessingProgressContract progress)? onProgress,
+    CancellationToken? cancellationToken,
+  }) async {
+    return _executeWorkflow(
+      operationId: operationId,
+      toolId: 'compare-pdf',
+      operationType: PdfOperationType.custom,
+      inputFilePaths: [originalFilePath, revisedFilePath],
+      outputDirectory: outputDirectory,
+      suggestedOutputName: suggestedOutputName,
       onProgress: onProgress,
       cancellationToken: cancellationToken,
     );

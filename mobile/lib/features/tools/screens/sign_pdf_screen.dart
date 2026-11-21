@@ -76,7 +76,7 @@ class _SignPdfScreenState extends ConsumerState<SignPdfScreen> {
     });
 
     _cancellationToken = CancellationToken();
-    final service = ref.read(pdfProcessingServiceProvider);
+    final service = ref.read(processingServiceProvider);
 
     final visualOptions = VisualSignatureOptions(
       pageNumber: _selectedPage,
@@ -95,31 +95,27 @@ class _SignPdfScreenState extends ConsumerState<SignPdfScreen> {
               : null,
     );
 
-    final request = PdfOperationRequest(
-      toolId: 'sign-pdf',
-      inputPaths: [_selectedDoc!.filePath],
-      outputDestinationPath:
-          '${_selectedDoc!.filePath.replaceAll('.pdf', '')}_signed.pdf',
-      options: {
-        'visualSignature': visualOptions,
+    final res = await service.signDocument(
+      operationId: 'sign_${DateTime.now().millisecondsSinceEpoch}',
+      inputFilePath: _selectedDoc!.reference.filePath,
+      visualSignature: visualOptions,
+      onProgress: (p) {
+        if (mounted) setState(() => _progress = p);
       },
-    );
-
-    final res = await service.execute(
-      request: request,
-      onProgress: (p) => setState(() => _progress = p),
       cancellationToken: _cancellationToken,
     );
 
     if (mounted) {
-      setState(() {
-        _isProcessing = false;
-        if (res.isSuccess) {
-          _result = res.dataOrNull;
-        } else {
-          _error = res.errorOrNull;
-        }
-      });
+      res.fold(
+        onSuccess: (data) => setState(() {
+          _isProcessing = false;
+          _result = data;
+        }),
+        onFailure: (err) => setState(() {
+          _isProcessing = false;
+          _error = err;
+        }),
+      );
     }
   }
 
@@ -127,14 +123,15 @@ class _SignPdfScreenState extends ConsumerState<SignPdfScreen> {
   Widget build(BuildContext context) {
     return ToolWorkflowScaffold(
       title: 'Sign PDF',
-      subtitle:
+      description:
           'Apply visual signature stamps and verify cryptographic PDF signature dictionaries offline.',
+      icon: Icons.draw_outlined,
       isProcessing: _isProcessing,
       progress: _progress,
       result: _result,
       error: _error,
-      onExecute: _selectedDoc != null && !_isProcessing ? _executeSign : null,
       onCancel: () => _cancellationToken?.cancel(),
+      onRetry: _executeSign,
       onReset: () {
         setState(() {
           _selectedDoc = null;
@@ -143,7 +140,14 @@ class _SignPdfScreenState extends ConsumerState<SignPdfScreen> {
           _error = null;
         });
       },
-      settingsContent: _buildSettingsContent(),
+      actionButton: _selectedDoc != null && !_isProcessing
+          ? AppButton(
+              label: 'Sign Document',
+              icon: Icons.check,
+              onPressed: _executeSign,
+            )
+          : null,
+      body: _buildSettingsContent(),
     );
   }
 
@@ -194,13 +198,13 @@ class _SignPdfScreenState extends ConsumerState<SignPdfScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        _selectedDoc!.fileName,
+                        _selectedDoc!.reference.fileName,
                         style: const TextStyle(
                             fontWeight: FontWeight.bold, fontSize: 14),
                         overflow: TextOverflow.ellipsis,
                       ),
                       Text(
-                        '${_selectedDoc!.pageCount} page(s) • ${(_selectedDoc!.fileSizeBytes / 1024).toStringAsFixed(1)} KB',
+                        '${_selectedDoc!.pageCount} page(s) • ${(_selectedDoc!.reference.fileSizeBytes / 1024).toStringAsFixed(1)} KB',
                         style:
                             const TextStyle(color: Colors.grey, fontSize: 12),
                       ),

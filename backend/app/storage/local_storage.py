@@ -11,7 +11,8 @@ from app.storage.interface import FileMetadata, FileStorage
 
 def sanitize_filename(filename: str) -> str:
     """Sanitize client-provided filename to prevent path traversal and shell injection."""
-    cleaned = Path(filename).name
+    normalized = filename.replace("\\", "/")
+    cleaned = Path(normalized).name
     # Strip null bytes and control characters
     cleaned = re.sub(r"[\x00-\x1f\x7f]", "", cleaned)
     # Strip leading dots or slashes

@@ -281,10 +281,11 @@ void main() {
         await sample2File.writeAsBytes(_makeMinimalPdfBytes(title: 'Doc 2'));
 
         final signedFile = '${tempDir.path}/doc1_signed.pdf';
-        final signRes = await engine.executeTool(
+        final signRes = await engine.executeOperation(
           PdfOperationRequest(
+            operationId: 'test_sign_1',
             toolId: 'sign-pdf',
-            inputPaths: [sample1File.path],
+            inputFilePaths: [sample1File.path],
             outputDestinationPath: signedFile,
             options: {
               'visualSignature': const VisualSignatureOptions(
@@ -301,10 +302,11 @@ void main() {
 
         // Test execute compare-pdf
         final reportFile = '${tempDir.path}/comparison_report.pdf';
-        final compRes = await engine.executeTool(
+        final compRes = await engine.executeOperation(
           PdfOperationRequest(
+            operationId: 'test_comp_1',
             toolId: 'compare-pdf',
-            inputPaths: [sample1File.path, sample2File.path],
+            inputFilePaths: [sample1File.path, sample2File.path],
             outputDestinationPath: reportFile,
           ),
         );

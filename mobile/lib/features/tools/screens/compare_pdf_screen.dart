@@ -95,30 +95,29 @@ class _ComparePdfScreenState extends ConsumerState<ComparePdfScreen> {
     });
 
     _cancellationToken = CancellationToken();
-    final service = ref.read(pdfProcessingServiceProvider);
+    final service = ref.read(processingServiceProvider);
 
-    final request = PdfOperationRequest(
-      toolId: 'compare-pdf',
-      inputPaths: [_doc1!.filePath, _doc2!.filePath],
-      outputDestinationPath:
-          '${_doc1!.filePath.replaceAll('.pdf', '')}_comparison_report.pdf',
-    );
-
-    final res = await service.execute(
-      request: request,
-      onProgress: (p) => setState(() => _progress = p),
+    final res = await service.compareDocuments(
+      operationId: 'compare_${DateTime.now().millisecondsSinceEpoch}',
+      originalFilePath: _doc1!.reference.filePath,
+      revisedFilePath: _doc2!.reference.filePath,
+      onProgress: (p) {
+        if (mounted) setState(() => _progress = p);
+      },
       cancellationToken: _cancellationToken,
     );
 
     if (mounted) {
-      setState(() {
-        _isProcessing = false;
-        if (res.isSuccess) {
-          _result = res.dataOrNull;
-        } else {
-          _error = res.errorOrNull;
-        }
-      });
+      res.fold(
+        onSuccess: (data) => setState(() {
+          _isProcessing = false;
+          _result = data;
+        }),
+        onFailure: (err) => setState(() {
+          _isProcessing = false;
+          _error = err;
+        }),
+      );
     }
   }
 
@@ -126,16 +125,15 @@ class _ComparePdfScreenState extends ConsumerState<ComparePdfScreen> {
   Widget build(BuildContext context) {
     return ToolWorkflowScaffold(
       title: 'Compare PDF',
-      subtitle:
+      description:
           'Audit visual layout, extractable text differences, and page revisions across two documents.',
+      icon: Icons.compare_arrows,
       isProcessing: _isProcessing,
       progress: _progress,
       result: _result,
       error: _error,
-      onExecute: _doc1 != null && _doc2 != null && !_isProcessing
-          ? _executeCompareReport
-          : null,
       onCancel: () => _cancellationToken?.cancel(),
+      onRetry: _executeCompareReport,
       onReset: () {
         setState(() {
           _doc1 = null;
@@ -145,7 +143,14 @@ class _ComparePdfScreenState extends ConsumerState<ComparePdfScreen> {
           _error = null;
         });
       },
-      settingsContent: _buildSettingsContent(),
+      actionButton: _doc1 != null && _doc2 != null && !_isProcessing
+          ? AppButton(
+              label: 'Generate Comparison Report',
+              icon: Icons.difference_outlined,
+              onPressed: _executeCompareReport,
+            )
+          : null,
+      body: _buildSettingsContent(),
     );
   }
 
@@ -204,13 +209,13 @@ class _ComparePdfScreenState extends ConsumerState<ComparePdfScreen> {
                             fontWeight: FontWeight.bold),
                       ),
                       Text(
-                        _doc1!.fileName,
+                        _doc1!.reference.fileName,
                         style: const TextStyle(
                             fontWeight: FontWeight.bold, fontSize: 13),
                         overflow: TextOverflow.ellipsis,
                       ),
                       Text(
-                        '${_doc1!.pageCount} pages • ${(_doc1!.fileSizeBytes / 1024).toStringAsFixed(1)} KB',
+                        '${_doc1!.pageCount} pages • ${(_doc1!.reference.fileSizeBytes / 1024).toStringAsFixed(1)} KB',
                         style:
                             const TextStyle(color: Colors.grey, fontSize: 11),
                       ),
@@ -240,13 +245,13 @@ class _ComparePdfScreenState extends ConsumerState<ComparePdfScreen> {
                             fontWeight: FontWeight.bold),
                       ),
                       Text(
-                        _doc2!.fileName,
+                        _doc2!.reference.fileName,
                         style: const TextStyle(
                             fontWeight: FontWeight.bold, fontSize: 13),
                         overflow: TextOverflow.ellipsis,
                       ),
                       Text(
-                        '${_doc2!.pageCount} pages • ${(_doc2!.fileSizeBytes / 1024).toStringAsFixed(1)} KB',
+                        '${_doc2!.pageCount} pages • ${(_doc2!.reference.fileSizeBytes / 1024).toStringAsFixed(1)} KB',
                         style:
                             const TextStyle(color: Colors.grey, fontSize: 11),
                       ),
