@@ -95,8 +95,7 @@ class PdfEditingService {
       final ops = entry.value;
       final pageNode = doc.pages[pIdx];
       final pageDict = pageNode.pageDict;
-      final double pw = pageNode.geometry.width;
-      final double ph = pageNode.geometry.height;
+      final int rot = pageNode.geometry.rotation;
       final double effW = pageNode.geometry.effectiveWidth;
       final double effH = pageNode.geometry.effectiveHeight;
 

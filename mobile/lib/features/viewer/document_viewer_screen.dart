@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/theme/app_theme.dart';
 import '../../core/errors/app_error.dart';
 import '../../core/result/result.dart';
-import '../../domain/models/document_intelligence.dart';
 import '../../domain/models/page_range.dart';
 import '../../domain/models/pdf_document.dart';
 import '../../domain/models/pdf_operation.dart';
