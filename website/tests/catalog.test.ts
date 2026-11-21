@@ -27,14 +27,14 @@ describe("Catalog & Capability Resolution Tests", () => {
   it("accurately classifies mobile offline tools and planned tools", () => {
     const tools = getAllTools();
 
-    // Verify 15 mobile offline tools
-    expect(MOBILE_OFFLINE_TOOLS.size).toBe(15);
+    // Verify 17 mobile offline tools
+    expect(MOBILE_OFFLINE_TOOLS.size).toBe(17);
     const mobileTools = tools.filter((t) => t.isMobileSupported);
-    expect(mobileTools).toHaveLength(15);
+    expect(mobileTools).toHaveLength(17);
 
-    // Verify 13 planned tools (rest verified in mobile or online engine)
+    // Verify 11 planned tools (rest verified in mobile or online engine)
     const plannedTools = tools.filter((t) => t.capabilityStatus === "planned");
-    expect(plannedTools).toHaveLength(13);
+    expect(plannedTools).toHaveLength(11);
 
     for (const tool of plannedTools) {
       expect(tool.isOnlineSupported).toBe(false);
@@ -86,7 +86,7 @@ describe("Catalog & Capability Resolution Tests", () => {
 
     it("filters search results by capability mode", () => {
       const onlineResults = searchTools("", "all", "online");
-      expect(onlineResults).toHaveLength(11);
+      expect(onlineResults).toHaveLength(13);
       expect(onlineResults.some((t) => t.id === "rotate-pdf")).toBe(true);
       expect(onlineResults.some((t) => t.id === "organize-pages")).toBe(true);
       expect(onlineResults.some((t) => t.id === "remove-pages")).toBe(true);
@@ -98,12 +98,14 @@ describe("Catalog & Capability Resolution Tests", () => {
       expect(onlineResults.some((t) => t.id === "ocr-pdf")).toBe(true);
       expect(onlineResults.some((t) => t.id === "edit-pdf")).toBe(true);
       expect(onlineResults.some((t) => t.id === "pdf-forms")).toBe(true);
+      expect(onlineResults.some((t) => t.id === "sign-pdf")).toBe(true);
+      expect(onlineResults.some((t) => t.id === "compare-pdf")).toBe(true);
 
       const mobileResults = searchTools("", "all", "mobile");
-      expect(mobileResults).toHaveLength(15);
+      expect(mobileResults).toHaveLength(17);
 
       const plannedResults = searchTools("", "all", "planned");
-      expect(plannedResults).toHaveLength(13);
+      expect(plannedResults).toHaveLength(11);
     });
 
     it("returns empty array when search query matches nothing", () => {

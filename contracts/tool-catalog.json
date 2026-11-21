@@ -1204,11 +1204,11 @@
         "timestamping",
         "signature-verification"
       ],
-      "availability": "in_development",
+      "availability": "available",
       "limitations": [
-        "Cryptographic digital signatures require a valid PKCS#12 (.p12/.pfx) certificate."
+        "Cryptographic digital signatures require a valid PKCS#12 (.p12/.pfx) or X.509 certificate."
       ],
-      "status": "in_development",
+      "status": "available",
       "candidateEngines": [
         "pyHanko (backend)",
         "Dart cryptography + pdf",
@@ -1299,11 +1299,11 @@
         "text-delta-highlight",
         "side-by-side-synchronization"
       ],
-      "availability": "planned",
+      "availability": "available",
       "limitations": [
         "Documents with completely different pagination require manual alignment offsets."
       ],
-      "status": "planned",
+      "status": "available",
       "candidateEngines": [
         "PDFium pixel diff",
         "diff-match-patch",

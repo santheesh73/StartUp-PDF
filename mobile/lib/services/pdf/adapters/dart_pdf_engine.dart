@@ -7,10 +7,15 @@ import '../../images/image_decoder.dart';
 import '../../../domain/models/pdf_document.dart';
 import '../../../domain/models/pdf_edit_operation.dart';
 import '../../../domain/models/pdf_operation.dart';
+import '../../../domain/models/pdf_signature_models.dart';
+import '../../../domain/models/pdf_comparison_models.dart';
 import '../../../domain/models/processing_progress.dart';
 import '../editing/pdf_editing_service.dart';
 import '../forms/pdf_form_service.dart';
 import '../intelligence/document_intelligence_service.dart';
+import '../security/pdf_signature_service.dart';
+import '../security/pdf_comparison_service.dart';
+import '../security/pdf_security_service.dart';
 import '../parser/pdf_document_manipulator.dart';
 import '../parser/pdf_parser.dart';
 import '../pdf_engine.dart';
@@ -53,6 +58,9 @@ class DartPdfEngine implements PdfEngine {
           EngineCapability.documentIntelligence,
           EngineCapability.metadataEditing,
           EngineCapability.documentValidation,
+          EngineCapability.signPdf,
+          EngineCapability.comparePdf,
+          EngineCapability.securityInspection,
         },
         supportedToolIds: {
           'merge-pdf',
@@ -71,6 +79,8 @@ class DartPdfEngine implements PdfEngine {
           'scan-to-pdf',
           'edit-pdf',
           'pdf-forms',
+          'sign-pdf',
+          'compare-pdf',
         },
         unsupportedReasons: {
           'rendering':
@@ -520,6 +530,35 @@ class DartPdfEngine implements PdfEngine {
             fieldValues,
             flatten: flatten,
           );
+          break;
+
+        case 'sign-pdf':
+          expectedOutputPages = parsedInputs.first.pageCount;
+          final visualOpts = request.options['visualSignature']
+                  as VisualSignatureOptions? ??
+              const VisualSignatureOptions();
+          manipulationResult = const PdfSignatureService().applyVisualSignature(
+            parsedInputs.first,
+            visualOpts,
+          );
+          break;
+
+        case 'compare-pdf':
+          if (parsedInputs.length < 2) {
+            return const Failure(
+              InvalidInputError(
+                message: 'Compare PDF requires two input documents.',
+              ),
+            );
+          }
+          final compReport = const PdfComparisonService().compareDocuments(
+            parsedInputs[0],
+            parsedInputs[1],
+          );
+          final reportBytes = const PdfComparisonService()
+              .generateComparisonReportPdf(compReport);
+          manipulationResult = Success(reportBytes);
+          expectedOutputPages = 1;
           break;
 
         default:

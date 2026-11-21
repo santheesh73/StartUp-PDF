@@ -316,7 +316,7 @@ This inventory is the product specification for all 33 tools supported by Startu
 - **Inputs:** `application/pdf`, `.pdf`
 - **Outputs:** `application/pdf`, `.pdf`
 - **Network Required:** No
-- **Status:** `in_development`
+- **Status:** `available`
 - **Capabilities:** Handwritten visual signature stamp, cryptographic PAdES digital signatures, certificate validation
 - **Limitations:** Private signing keys remain strictly in local storage or client memory.
 
@@ -326,7 +326,7 @@ This inventory is the product specification for all 33 tools supported by Startu
 - **Inputs:** `application/pdf`, `.pdf`
 - **Outputs:** `application/pdf`, `.pdf`
 - **Network Required:** No
-- **Status:** `in_development`
+- **Status:** `available`
 - **Capabilities:** True vector content purge, metadata sanitization, regex search & redact
 - **Limitations:** Redaction is mathematically irreversible; source data is permanently deleted.
 
@@ -336,7 +336,7 @@ This inventory is the product specification for all 33 tools supported by Startu
 - **Inputs:** `application/pdf`, `.pdf` (2 files)
 - **Outputs:** `application/pdf`, `.pdf`
 - **Network Required:** No
-- **Status:** `planned`
+- **Status:** `available`
 - **Capabilities:** Visual pixel difference, structural text comparison, side-by-side synchronized scroll
 - **Limitations:** Dual document memory footprint during rendering.
 

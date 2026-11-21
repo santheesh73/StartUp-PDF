@@ -30,6 +30,18 @@ import {
   MetadataUpdateResponseSchema,
 } from "../schemas/document";
 import {
+  DigitalSignatureRequestInput,
+  DigitalSignatureRequestSchema,
+  DocumentComparisonResponse,
+  DocumentComparisonResponseSchema,
+  DocumentSecurityInspectionResponse,
+  DocumentSecurityInspectionResponseSchema,
+  SignatureResponse,
+  SignatureResponseSchema,
+  SignatureVerificationResponse,
+  SignatureVerificationResponseSchema,
+} from "../schemas/security";
+import {
   ApiClientConfig,
   ApiError,
   DownloadOptions,
@@ -351,6 +363,94 @@ export class StartupPdfApiClient {
       { method: "GET", signal }
     );
     return EditingCapabilitiesResponseSchema.parse(raw);
+  }
+
+  /**
+   * Verify digital and visual signatures and cryptographic integrity in a PDF document.
+   */
+  async verifySignatures(
+    fileId: string,
+    signal?: AbortSignal
+  ): Promise<SignatureVerificationResponse> {
+    const raw = await this.request<unknown>("/signatures/verify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fileId }),
+      signal,
+    });
+    return SignatureVerificationResponseSchema.parse(raw);
+  }
+
+  /**
+   * Apply detached PKCS#7 CMS digital signature or visual stamp to document.
+   */
+  async signDocument(
+    request: DigitalSignatureRequestInput,
+    signal?: AbortSignal
+  ): Promise<SignatureResponse> {
+    const validated = DigitalSignatureRequestSchema.parse(request);
+    const raw = await this.request<unknown>("/signatures/sign", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(validated),
+      signal,
+    });
+    return SignatureResponseSchema.parse(raw);
+  }
+
+  /**
+   * Generate an ephemeral 2048-bit RSA keypair and X.509 self-signed test certificate.
+   */
+  async generateSelfSignedCert(
+    commonName?: string,
+    signal?: AbortSignal
+  ): Promise<{ certPem: string; keyPem: string; commonName: string; note: string }> {
+    const params = new URLSearchParams();
+    if (commonName) {
+      params.set("common_name", commonName);
+    }
+    const qs = params.toString() ? `?${params.toString()}` : "";
+    return this.request<{ certPem: string; keyPem: string; commonName: string; note: string }>(
+      `/signatures/certificate/self-signed${qs}`,
+      { method: "GET", signal }
+    );
+  }
+
+  /**
+   * Execute revision comparison between original and revised documents.
+   */
+  async compareDocuments(
+    params: {
+      doc1FileId: string;
+      doc2FileId: string;
+      doc1Filename?: string;
+      doc2Filename?: string;
+    },
+    signal?: AbortSignal
+  ): Promise<DocumentComparisonResponse> {
+    const raw = await this.request<unknown>("/documents/compare", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(params),
+      signal,
+    });
+    return DocumentComparisonResponseSchema.parse(raw);
+  }
+
+  /**
+   * Deeply inspect PDF encryption algorithms, /P permissions mask, and active content indicators.
+   */
+  async inspectDocumentSecurity(
+    fileId: string,
+    signal?: AbortSignal
+  ): Promise<DocumentSecurityInspectionResponse> {
+    const raw = await this.request<unknown>("/documents/security/inspect", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fileId }),
+      signal,
+    });
+    return DocumentSecurityInspectionResponseSchema.parse(raw);
   }
 
   /**

@@ -68,6 +68,15 @@ enum EngineCapability {
 
   /// Ability to execute structural validation and conformance checks.
   documentValidation,
+
+  /// Ability to stamp visual signatures and inspect digital signature dictionaries.
+  signPdf,
+
+  /// Ability to execute dual-document comparison across text, layout, and structure.
+  comparePdf,
+
+  /// Ability to inspect /P permissions, active content, and document security flags.
+  securityInspection,
 }
 
 /// Comprehensive report of engine capabilities and supported tool IDs.

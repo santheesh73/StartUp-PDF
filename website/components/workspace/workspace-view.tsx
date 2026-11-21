@@ -15,6 +15,8 @@ import { PageSelectionSettings } from "./page-selection-settings";
 import { SecuritySettings } from "./security-settings";
 import { EditPdfWorkspace, EditOperation } from "./edit-pdf-workspace";
 import { PdfFormsWorkspace } from "./pdf-forms-workspace";
+import { SignPdfWorkspace } from "./sign-pdf-workspace";
+import { ComparePdfWorkspace } from "./compare-pdf-workspace";
 import { DocumentIntelligencePanel } from "./document-intelligence-panel";
 import { PreflightReview } from "./preflight-review";
 import { JobLifecycleTracker } from "./job-lifecycle-tracker";
@@ -147,6 +149,31 @@ export function WorkspaceView({
     };
   }, [selectedTool.id, selectedFile]);
 
+  // Automatic upload intake for Phase 12 signature & comparison workspaces
+  React.useEffect(() => {
+    let isCancelled = false;
+    if (
+      (selectedTool.id === "sign-pdf" || selectedTool.id === "compare-pdf") &&
+      selectedFile &&
+      !uploadedFileToken
+    ) {
+      const uploadInit = async () => {
+        try {
+          const uploadRes = await apiClient.uploadFile(selectedFile, selectedFile.name);
+          if (!isCancelled) {
+            setUploadedFileToken(uploadRes.fileId);
+          }
+        } catch {
+          // Handled gracefully in UI
+        }
+      };
+      uploadInit();
+    }
+    return () => {
+      isCancelled = true;
+    };
+  }, [selectedTool.id, selectedFile, uploadedFileToken]);
+
   const handleInspectDocument = async () => {
     if (!selectedFile) return;
     if (showIntelligence) {
@@ -205,7 +232,7 @@ export function WorkspaceView({
     if (selectedTool.id === "edit-pdf") {
       return editOperations.length > 0;
     }
-    if (selectedTool.id === "pdf-forms") {
+    if (selectedTool.id === "pdf-forms" || selectedTool.id === "sign-pdf" || selectedTool.id === "compare-pdf") {
       return true;
     }
     // Conversion tools require no extra parameters and are valid by default
@@ -257,6 +284,12 @@ export function WorkspaceView({
     if (selectedTool.id === "pdf-forms") {
       const fieldCount = Object.keys(formValues).length;
       return `${fieldCount} field value(s)${formFlatten ? ", flattened into static content" : " (interactive AcroForm)"}`;
+    }
+    if (selectedTool.id === "sign-pdf") {
+      return "Visual handwritten stamp or ISO 32000-1 cryptographic digital signature";
+    }
+    if (selectedTool.id === "compare-pdf") {
+      return "Dual document structural revision and text comparison";
     }
     const conversionDescriptions: Record<string, string> = {
       "word-to-pdf": "Preserve headings, paragraphs, and tables into PDF",
@@ -390,6 +423,18 @@ export function WorkspaceView({
       parameters = {
         formValues,
         flatten: formFlatten,
+      };
+    } else if (selectedTool.id === "sign-pdf") {
+      parameters = {
+        mode: "visual",
+        visualSignature: {
+          page: 1,
+          signerName: "Authorized Signer",
+        },
+      };
+    } else if (selectedTool.id === "compare-pdf") {
+      parameters = {
+        generatePdf: true,
       };
     }
 
@@ -662,6 +707,19 @@ export function WorkspaceView({
                     isInspecting={isInspectingForms}
                     hasXfa={formHasXfa}
                     warnings={formWarnings}
+                    disabled={isSubmitting || Boolean(activeJob)}
+                  />
+                ) : selectedTool.id === "sign-pdf" ? (
+                  <SignPdfWorkspace
+                    fileId={uploadedFileToken || ""}
+                    filename={selectedFile?.name || "document.pdf"}
+                    pageCount={1}
+                    disabled={isSubmitting || Boolean(activeJob)}
+                  />
+                ) : selectedTool.id === "compare-pdf" ? (
+                  <ComparePdfWorkspace
+                    primaryFileId={uploadedFileToken || ""}
+                    primaryFilename={selectedFile?.name || "original.pdf"}
                     disabled={isSubmitting || Boolean(activeJob)}
                   />
                 ) : null}

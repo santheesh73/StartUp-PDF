@@ -52,6 +52,8 @@ class StandardPdfEngine(BackendPdfEngine):
         "scan-to-pdf",
         "edit-pdf",
         "pdf-forms",
+        "sign-pdf",
+        "compare-pdf",
     }
 
     @property
@@ -521,6 +523,117 @@ class StandardPdfEngine(BackendPdfEngine):
                 "fieldsRemaining": form_res.fieldsRemaining,
                 "warnings": form_res.warnings,
                 "outputSizeBytes": len(form_res.outputBytes),
+                "engine": self.name,
+            }
+
+        if tool_id == "sign-pdf":
+            import base64
+
+            from app.engines.security.signatures import (
+                DigitalSignatureOptions,
+                PdfSignatureEngine,
+                VisualSignatureOptions,
+            )
+
+            input_bytes = source_path.read_bytes()
+            mode = parameters.get("mode", "visual")
+
+            visual_opts = None
+            vis_param = parameters.get("visual") or parameters.get("visualSignature")
+            if vis_param or mode == "visual":
+                vp = vis_param or parameters
+                img_bytes = None
+                img_b64 = vp.get("imageBase64")
+                if img_b64:
+                    if "," in img_b64:
+                        img_b64 = img_b64.split(",", 1)[1]
+                    try:
+                        img_bytes = base64.b64decode(img_b64)
+                    except Exception:
+                        pass
+                sig_type = str(
+                    vp.get("signatureType", "typed" if vp.get("signerName") else "drawn")
+                )
+                visual_opts = VisualSignatureOptions(
+                    pageNumber=int(vp.get("pageNumber") or vp.get("page", 1)),
+                    x=float(vp.get("x", 72.0)),
+                    y=float(vp.get("y", 72.0)),
+                    width=float(vp.get("width", 160.0)),
+                    height=float(vp.get("height", 60.0)),
+                    signatureType=sig_type,
+                    signerName=str(vp.get("signerName", "Authorized Signer")),
+                    imageBytes=img_bytes,
+                )
+
+            if mode == "digital":
+                cert_pem = None
+                key_pem = None
+                if parameters.get("certPem"):
+                    cert_pem = str(parameters["certPem"]).encode("utf-8")
+                if parameters.get("keyPem"):
+                    key_pem = str(parameters["keyPem"]).encode("utf-8")
+
+                dig_opts = DigitalSignatureOptions(
+                    signerName=str(parameters.get("signerName", "Authorized Signer")),
+                    reason=str(parameters.get("reason", "Document approval")),
+                    location=str(parameters.get("location", "Startup-PDF Privacy Engine")),
+                    contactInfo=parameters.get("contactInfo"),
+                    certPemOrDer=cert_pem,
+                    keyPemOrDer=key_pem,
+                    keyPassword=parameters.get("keyPassword"),
+                    visualSignature=visual_opts,
+                )
+                output_bytes = PdfSignatureEngine.sign_digitally(input_bytes, dig_opts)
+            else:
+                if not visual_opts:
+                    visual_opts = VisualSignatureOptions(signerName="Authorized Signer")
+                output_bytes = PdfSignatureEngine.sign_visually(input_bytes, visual_opts)
+
+            dest = Path(output_path)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(output_bytes)
+            return {
+                "toolId": "sign-pdf",
+                "signingMode": mode,
+                "isDigitallySigned": mode == "digital",
+                "outputSizeBytes": len(output_bytes),
+                "engine": self.name,
+            }
+
+        if tool_id == "compare-pdf":
+            from app.engines.security.comparison import PdfComparisonEngine
+
+            if len(input_paths) < 2:
+                raise ValueError("Compare PDF requires two input document paths.")
+
+            doc1_bytes = Path(input_paths[0]).read_bytes()
+            doc2_bytes = Path(input_paths[1]).read_bytes()
+
+            fn1 = Path(input_paths[0]).name
+            fn2 = Path(input_paths[1]).name
+
+            report = PdfComparisonEngine.compare_documents(
+                doc1_bytes,
+                doc2_bytes,
+                doc1_filename=fn1,
+                doc2_filename=fn2,
+            )
+            report_pdf = PdfComparisonEngine.generate_report_pdf(report)
+            dest = Path(output_path)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(report_pdf)
+
+            return {
+                "toolId": "compare-pdf",
+                "overallSimilarityPercent": report.overallSimilarityPercent,
+                "doc1PageCount": report.doc1PageCount,
+                "doc2PageCount": report.doc2PageCount,
+                "identicalPagesCount": report.identicalPagesCount,
+                "modifiedPagesCount": report.modifiedPagesCount,
+                "addedPagesCount": report.addedPagesCount,
+                "removedPagesCount": report.removedPagesCount,
+                "summary": report.summary,
+                "outputSizeBytes": len(report_pdf),
                 "engine": self.name,
             }
 

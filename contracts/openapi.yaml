@@ -471,6 +471,159 @@ paths:
 
 
 
+  /signatures/verify:
+    post:
+      summary: Verify digital and visual signatures
+      description: Inspects ISO 32000-1 /Type /Sig dictionaries, validates /ByteRange integrity, and recalculates SHA-256 digests.
+      operationId: verifySignatures
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentFileRequest'
+      responses:
+        '200':
+          description: Signature inspection and cryptographic validation report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignatureVerificationResponse'
+        '400':
+          description: Inspection failure or corrupt document
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: File token not found or expired
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /signatures/sign:
+    post:
+      summary: Apply cryptographic digital signature or visual electronic stamp
+      description: Signs document using ISO 32000-1 detached PKCS#7 CMS structure with incremental update or visual mark overlay.
+      operationId: signDocument
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DigitalSignatureRequest'
+      responses:
+        '200':
+          description: Signed PDF document response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignatureResponse'
+        '400':
+          description: Signing failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: File token not found or expired
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /signatures/certificate/self-signed:
+    get:
+      summary: Generate ephemeral test X.509 certificate and private key
+      description: Generates an in-memory 2048-bit RSA keypair and X.509 test certificate for evaluation signing.
+      operationId: generateTestCertificate
+      parameters:
+        - name: common_name
+          in: query
+          required: false
+          schema:
+            type: string
+            default: "Startup-PDF Evaluation Signer"
+      responses:
+        '200':
+          description: Ephemeral certificate and private key in PEM format
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  certPem:
+                    type: string
+                  keyPem:
+                    type: string
+                  commonName:
+                    type: string
+                  note:
+                    type: string
+
+  /documents/compare:
+    post:
+      summary: Compare two PDF documents for structural and text differences
+      description: Side-by-side comparison between original and revised PDF documents extracting line-by-line diffs.
+      operationId: compareDocuments
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentComparisonRequest'
+      responses:
+        '200':
+          description: Detailed dual-document revision comparison report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentComparisonResponse'
+        '400':
+          description: Comparison failure or corrupted PDF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: One or both files not found or expired
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /documents/security/inspect:
+    post:
+      summary: Deep inspection of document security, permissions, and active content
+      description: Analyzes encryption algorithms, /P permissions masks, digital signatures, and active content indicators without executing scripts.
+      operationId: inspectDocumentSecurity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentFileRequest'
+      responses:
+        '200':
+          description: Security analysis and active content report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentSecurityInspectionResponse'
+        '400':
+          description: Inspection failure or corrupt document
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: File token not found or expired
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
 components:
   schemas:
     HealthResponse:
@@ -1218,5 +1371,469 @@ components:
           type: boolean
           example: true
         limitationNote:
+          type: string
+
+    VisualSignatureSchema:
+      type: object
+      required:
+        - pageNumber
+        - x
+        - y
+        - width
+        - height
+      properties:
+        pageNumber:
+          type: integer
+          default: 1
+        x:
+          type: number
+          default: 72.0
+        y:
+          type: number
+          default: 72.0
+        width:
+          type: number
+          default: 160.0
+        height:
+          type: number
+          default: 60.0
+        signatureType:
+          type: string
+          enum: [drawn, typed, image]
+          default: drawn
+        signerName:
+          type: string
+          default: "Authorized Signer"
+        imageBase64:
+          type: string
+          nullable: true
+
+    DigitalSignatureRequest:
+      type: object
+      required:
+        - fileId
+      properties:
+        fileId:
+          type: string
+          format: uuid
+        signerName:
+          type: string
+          default: "Authorized Signer"
+        reason:
+          type: string
+          default: "Document authenticity and approval"
+        location:
+          type: string
+          default: "Startup-PDF Privacy Engine"
+        contactInfo:
+          type: string
+          nullable: true
+        certPem:
+          type: string
+          nullable: true
+        keyPem:
+          type: string
+          nullable: true
+        keyPassword:
+          type: string
+          nullable: true
+        visualSignature:
+          $ref: '#/components/schemas/VisualSignatureSchema'
+
+    SignatureVerificationItem:
+      type: object
+      required:
+        - signatureId
+        - signerName
+        - isValid
+        - isTampered
+        - certExpired
+        - byteRange
+        - totalFileSize
+        - hasPostSignatureModifications
+      properties:
+        signatureId:
+          type: string
+        signerName:
+          type: string
+        signingTime:
+          type: string
+          nullable: true
+        reason:
+          type: string
+          nullable: true
+        location:
+          type: string
+          nullable: true
+        isValid:
+          type: boolean
+        isTampered:
+          type: boolean
+        certExpired:
+          type: boolean
+        certSubject:
+          type: string
+          nullable: true
+        certIssuer:
+          type: string
+          nullable: true
+        byteRange:
+          type: array
+          items:
+            type: integer
+        totalFileSize:
+          type: integer
+        hasPostSignatureModifications:
+          type: boolean
+        error:
+          type: string
+          nullable: true
+
+    SignatureVerificationResponse:
+      type: object
+      required:
+        - fileId
+        - totalSignatures
+        - signatures
+        - hasValidSignatures
+        - hasTamperedSignatures
+        - hasExpiredCertificates
+      properties:
+        fileId:
+          type: string
+          format: uuid
+        totalSignatures:
+          type: integer
+        signatures:
+          type: array
+          items:
+            $ref: '#/components/schemas/SignatureVerificationItem'
+        hasValidSignatures:
+          type: boolean
+        hasTamperedSignatures:
+          type: boolean
+        hasExpiredCertificates:
+          type: boolean
+
+    SignatureResponse:
+      type: object
+      required:
+        - outputFileId
+        - filename
+        - downloadUrl
+        - signingMode
+        - isDigitallySigned
+        - outputSizeBytes
+      properties:
+        outputFileId:
+          type: string
+          format: uuid
+        filename:
+          type: string
+        downloadUrl:
+          type: string
+        signingMode:
+          type: string
+          enum: [visual, digital]
+        isDigitallySigned:
+          type: boolean
+        outputSizeBytes:
+          type: integer
+
+    TextDiffChunkSchema:
+      type: object
+      required:
+        - diffType
+        - lineIndex
+      properties:
+        diffType:
+          type: string
+          enum: [equal, added, removed, modified]
+        oldText:
+          type: string
+          nullable: true
+        newText:
+          type: string
+          nullable: true
+        lineIndex:
+          type: integer
+
+    DimensionDiffSchema:
+      type: object
+      required:
+        - hasDimensionChange
+        - doc1Width
+        - doc1Height
+        - doc2Width
+        - doc2Height
+        - doc1Rotation
+        - doc2Rotation
+        - deltaWidth
+        - deltaHeight
+      properties:
+        hasDimensionChange:
+          type: boolean
+        doc1Width:
+          type: number
+        doc1Height:
+          type: number
+        doc2Width:
+          type: number
+        doc2Height:
+          type: number
+        doc1Rotation:
+          type: integer
+        doc2Rotation:
+          type: integer
+        deltaWidth:
+          type: number
+        deltaHeight:
+          type: number
+
+    PageComparisonSchema:
+      type: object
+      required:
+        - status
+        - similarityPercent
+        - textDifferencesCount
+        - textDiffs
+        - dimensionDiff
+        - hasImageCountChange
+        - doc1ImageCount
+        - doc2ImageCount
+      properties:
+        pageNumberDoc1:
+          type: integer
+          nullable: true
+        pageNumberDoc2:
+          type: integer
+          nullable: true
+        status:
+          type: string
+          enum: [identical, modified, added, removed]
+        similarityPercent:
+          type: number
+        textDifferencesCount:
+          type: integer
+        textDiffs:
+          type: array
+          items:
+            $ref: '#/components/schemas/TextDiffChunkSchema'
+        dimensionDiff:
+          $ref: '#/components/schemas/DimensionDiffSchema'
+        hasImageCountChange:
+          type: boolean
+        doc1ImageCount:
+          type: integer
+        doc2ImageCount:
+          type: integer
+
+    DocumentComparisonRequest:
+      type: object
+      required:
+        - doc1FileId
+        - doc2FileId
+      properties:
+        doc1FileId:
+          type: string
+          format: uuid
+        doc2FileId:
+          type: string
+          format: uuid
+        doc1Filename:
+          type: string
+          default: "document_1.pdf"
+        doc2Filename:
+          type: string
+          default: "document_2.pdf"
+
+    DocumentComparisonResponse:
+      type: object
+      required:
+        - doc1FileId
+        - doc2FileId
+        - doc1Filename
+        - doc2Filename
+        - doc1PageCount
+        - doc2PageCount
+        - doc1SizeBytes
+        - doc2SizeBytes
+        - identicalPagesCount
+        - modifiedPagesCount
+        - addedPagesCount
+        - removedPagesCount
+        - overallSimilarityPercent
+        - pages
+        - metadataDiffs
+        - summary
+        - reportFileId
+        - reportDownloadUrl
+      properties:
+        doc1FileId:
+          type: string
+          format: uuid
+        doc2FileId:
+          type: string
+          format: uuid
+        doc1Filename:
+          type: string
+        doc2Filename:
+          type: string
+        doc1PageCount:
+          type: integer
+        doc2PageCount:
+          type: integer
+        doc1SizeBytes:
+          type: integer
+        doc2SizeBytes:
+          type: integer
+        identicalPagesCount:
+          type: integer
+        modifiedPagesCount:
+          type: integer
+        addedPagesCount:
+          type: integer
+        removedPagesCount:
+          type: integer
+        overallSimilarityPercent:
+          type: number
+        pages:
+          type: array
+          items:
+            $ref: '#/components/schemas/PageComparisonSchema'
+        metadataDiffs:
+          type: object
+          additionalProperties:
+            type: object
+        summary:
+          type: string
+        reportFileId:
+          type: string
+          format: uuid
+        reportDownloadUrl:
+          type: string
+
+    DecodedPermissionsSchema:
+      type: object
+      required:
+        - canPrint
+        - canModify
+        - canCopy
+        - canAnnotate
+        - canFillForms
+        - canExtractAccessibility
+        - canAssemble
+        - canPrintHighQuality
+      properties:
+        canPrint:
+          type: boolean
+        canModify:
+          type: boolean
+        canCopy:
+          type: boolean
+        canAnnotate:
+          type: boolean
+        canFillForms:
+          type: boolean
+        canExtractAccessibility:
+          type: boolean
+        canAssemble:
+          type: boolean
+        canPrintHighQuality:
+          type: boolean
+
+    ActiveContentIndicatorsSchema:
+      type: object
+      required:
+        - hasJavascript
+        - javascriptActionCount
+        - hasLaunchActions
+        - launchActionCount
+        - hasEmbeddedFiles
+        - embeddedFileCount
+        - hasExternalUris
+        - externalUriCount
+        - externalUris
+        - hasOpenAction
+      properties:
+        hasJavascript:
+          type: boolean
+        javascriptActionCount:
+          type: integer
+        hasLaunchActions:
+          type: boolean
+        launchActionCount:
+          type: integer
+        hasEmbeddedFiles:
+          type: boolean
+        embeddedFileCount:
+          type: integer
+        hasExternalUris:
+          type: boolean
+        externalUriCount:
+          type: integer
+        externalUris:
+          type: array
+          items:
+            type: string
+        hasOpenAction:
+          type: boolean
+
+    SecurityRiskIndicatorSchema:
+      type: object
+      required:
+        - severity
+        - title
+        - description
+      properties:
+        severity:
+          type: string
+          enum: [high, medium, low, info]
+        title:
+          type: string
+        description:
+          type: string
+
+    DocumentSecurityInspectionResponse:
+      type: object
+      required:
+        - fileId
+        - isEncrypted
+        - permissions
+        - totalSignatures
+        - signatures
+        - activeContent
+        - riskIndicators
+        - isSafeVerdict
+        - summary
+      properties:
+        fileId:
+          type: string
+          format: uuid
+        isEncrypted:
+          type: boolean
+        encryptionAlgorithm:
+          type: string
+          nullable: true
+        keyLengthBits:
+          type: integer
+          nullable: true
+        permissions:
+          $ref: '#/components/schemas/DecodedPermissionsSchema'
+        totalSignatures:
+          type: integer
+        signatures:
+          type: array
+          items:
+            $ref: '#/components/schemas/SignatureVerificationItem'
+        activeContent:
+          $ref: '#/components/schemas/ActiveContentIndicatorsSchema'
+        riskIndicators:
+          type: array
+          items:
+            $ref: '#/components/schemas/SecurityRiskIndicatorSchema'
+        isSafeVerdict:
+          type: boolean
+        summary:
           type: string
 

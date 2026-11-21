@@ -170,6 +170,8 @@ describe("Cross-Platform Product Contracts Validation (Website)", () => {
         "ocr-pdf",
         "edit-pdf",
         "pdf-forms",
+        "sign-pdf",
+        "compare-pdf",
       ]);
 
       for (const tool of toolCatalogData.tools) {

@@ -13,6 +13,8 @@ import '../../features/tools/screens/pdf_to_jpg_screen.dart';
 import '../../features/tools/screens/remove_pages_screen.dart';
 import '../../features/tools/screens/rotate_pdf_screen.dart';
 import '../../features/tools/screens/scan_to_pdf_screen.dart';
+import '../../features/tools/screens/sign_pdf_screen.dart';
+import '../../features/tools/screens/compare_pdf_screen.dart';
 import '../../features/tools/screens/split_pdf_screen.dart';
 import '../../features/tools/screens/watermark_screen.dart';
 import '../../features/tools/tool_catalog_screen.dart';
@@ -99,6 +101,14 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/tools/pdf-forms',
       builder: (context, state) => const PdfFormsScreen(),
+    ),
+    GoRoute(
+      path: '/tools/sign-pdf',
+      builder: (context, state) => const SignPdfScreen(),
+    ),
+    GoRoute(
+      path: '/tools/compare-pdf',
+      builder: (context, state) => const ComparePdfScreen(),
     ),
   ],
 );

@@ -32,6 +32,8 @@ export const ONLINE_VERIFIED_TOOLS = new Set<string>([
   "ocr-pdf",
   "edit-pdf",
   "pdf-forms",
+  "sign-pdf",
+  "compare-pdf",
 ]);
 
 /**
@@ -53,6 +55,8 @@ export const MOBILE_OFFLINE_TOOLS = new Set<string>([
   "scan-to-pdf",
   "edit-pdf",
   "pdf-forms",
+  "sign-pdf",
+  "compare-pdf",
 ]);
 
 /**

@@ -1,5 +1,5 @@
 # Startup-PDF — Technical Boundaries & Known Limitations
-## Phase 11 Architectural & Operational Disclosure
+## Phase 12 Architectural & Operational Disclosure
 
 **Document ID:** DOC-LIM-001  
 **Project:** Startup-PDF  
@@ -10,7 +10,7 @@
 
 ## 1. Purpose
 
-In adherence to Startup-PDF's core engineering principle of transparent capability reporting, this document explicitly outlines the technical limits, operational boundaries, fidelity model, and planned capabilities of the platform as of Phase 11.
+In adherence to Startup-PDF's core engineering principle of transparent capability reporting, this document explicitly outlines the technical limits, operational boundaries, fidelity model, and planned capabilities of the platform as of Phase 12.
 
 ---
 
@@ -18,9 +18,9 @@ In adherence to Startup-PDF's core engineering principle of transparent capabili
 
 ### 2.1 Online Backend (`backend/`)
 - **Active Engines:**
-  - `StandardPdfEngine` (ISO 32000-1 pure Python PDF page organization, document security, editing, forms, and intelligence).
+  - `StandardPdfEngine` (ISO 32000-1 pure Python PDF page organization, document security, editing, forms, digital signatures, and comparison).
   - `StandardConversionEngine` (Pure Python document conversion and format fidelity engine).
-- **Verified Operations (21 Tools):**
+- **Verified Operations (23 Tools):**
   1. `rotate-pdf`: Rotates all pages or custom page subsets (90°, 180°, 270° clockwise) with cumulative modulo 360 calculation.
   2. `organize-pages`: Re-indexes page order based on a validated 1-based permutation sequence.
   3. `remove-pages`: Removes specified page subsets (with safeguard preventing removal of all pages).
@@ -32,21 +32,23 @@ In adherence to Startup-PDF's core engineering principle of transparent capabili
   9. `ocr-pdf`: Tunnels document through inspection (extractable text vs scanned raster), embeds searchable invisible text layers (`3 Tr`), and reports native engine availability.
   10. `edit-pdf`: Capability-aware PDF editing applying text overlays, PNG/JPEG image embeds, geometric shapes (rectangles, circles, lines, arrows), and standard annotations (highlights, strikeouts, freehand ink) with page-rotation coordinate normalization.
   11. `pdf-forms`: AcroForm field discovery, interactive field population (text, checkboxes, radio buttons, dropdowns), and explicit form flattening converting interactive widgets into static page streams.
-  12. `jpg-to-pdf`: Converts JPEG/PNG images into valid ISO 32000-1 PDF documents with proper dimensions and DPI scaling.
-  13. `word-to-pdf`: Converts Word documents (`.docx`) to clean ISO 32000-1 PDF documents preserving headings, paragraphs, and tables.
-  14. `powerpoint-to-pdf`: Converts PowerPoint presentations (`.pptx`) to landscape PDF slides preserving titles, body text, and slide order.
-  15. `excel-to-pdf`: Converts Excel workbooks (`.xlsx`) to tabular PDF pages with dynamic column auto-fitting and gridline rendering.
-  16. `html-to-pdf`: Converts HTML markup and web pages to PDF with strict SSRF filtering and clean semantic block rendering.
-  17. `pdf-to-word`: Extracts text, headings, and tabular structures from PDF into cleanly formatted OpenXML (`.docx`) documents.
-  18. `pdf-to-powerpoint`: Converts PDF pages into standard 16:9 presentation slides (`.pptx`) preserving text content and flow.
-  19. `pdf-to-excel`: Extracts tabular grid data and columnar text from PDF into structured OpenXML (`.xlsx`) workbooks.
-  20. `pdf-to-markdown`: Converts PDF content into clean CommonMark markdown with structured headings and tables.
-  21. `pdf-to-pdfa`: Converts standard PDF documents into ISO 19005-1 (PDF/A-1b) compliant archival documents with XMP metadata and sRGB OutputIntents.
-- **Other 12 Catalog Tools:** The backend accepts jobs for all canonical tools, but returns an explicit `ENGINE_UNDER_EVALUATION` status for unverified operations rather than producing mock or unverified outputs.
+  12. `sign-pdf`: Electronic visual stamps (drawn vectors, typed text, uploaded marks) and genuine ISO 32000-1 §12.8 detached PKCS#7 CMS digital signing with X.509 certificates and `/ByteRange` integrity verification.
+  13. `compare-pdf`: Dual-document comparison auditing text line diffs (`difflib.SequenceMatcher`), page geometry changes, metadata differences, similarity scoring (0–100%), and downloadable summary PDF reports.
+  14. `jpg-to-pdf`: Converts JPEG/PNG images into valid ISO 32000-1 PDF documents with proper dimensions and DPI scaling.
+  15. `word-to-pdf`: Converts Word documents (`.docx`) to clean ISO 32000-1 PDF documents preserving headings, paragraphs, and tables.
+  16. `powerpoint-to-pdf`: Converts PowerPoint presentations (`.pptx`) to landscape PDF slides preserving titles, body text, and slide order.
+  17. `excel-to-pdf`: Converts Excel workbooks (`.xlsx`) to tabular PDF pages with dynamic column auto-fitting and gridline rendering.
+  18. `html-to-pdf`: Converts HTML markup and web pages to PDF with strict SSRF filtering and clean semantic block rendering.
+  19. `pdf-to-word`: Extracts text, headings, and tabular structures from PDF into cleanly formatted OpenXML (`.docx`) documents.
+  20. `pdf-to-powerpoint`: Converts PDF pages into standard 16:9 presentation slides (`.pptx`) preserving text content and flow.
+  21. `pdf-to-excel`: Extracts tabular grid data and columnar text from PDF into structured OpenXML (`.xlsx`) workbooks.
+  22. `pdf-to-markdown`: Converts PDF content into clean CommonMark markdown with structured headings and tables.
+  23. `pdf-to-pdfa`: Converts standard PDF documents into ISO 19005-1 (PDF/A-1b) compliant archival documents with XMP metadata and sRGB OutputIntents.
+- **Other 10 Catalog Tools:** The backend accepts jobs for all canonical tools, but returns an explicit `ENGINE_UNDER_EVALUATION` status for unverified operations rather than producing mock or unverified outputs.
 
 ### 2.2 Mobile Application (`mobile/`)
 - **Active Engine:** `DartPdfEngine` with pure Dart ISO 32000-1 parsing and manipulation.
-- **Offline Operations (15 Tools):**
+- **Offline Operations (17 Tools):**
   1. `merge-pdf`
   2. `split-pdf`
   3. `remove-pages`
@@ -62,10 +64,12 @@ In adherence to Startup-PDF's core engineering principle of transparent capabili
   13. `scan-to-pdf`
   14. `edit-pdf`
   15. `pdf-forms`
+  16. `sign-pdf`
+  17. `compare-pdf`
 - **Network Independence:** Mobile tools execute 100% locally on device with zero network calls, zero analytics, and zero cloud fallback.
 
-### 2.3 Planned Tools (12 Tools)
-The remaining 12 tools (such as digital certificate signing, document comparison, and advanced optimization) are cataloged in `contracts/tool-catalog.json` with strict schemas, and are marked `planned` pending candidate engine evaluation.
+### 2.3 Planned Tools (10 Tools)
+The remaining 10 tools are cataloged in `contracts/tool-catalog.json` with strict schemas, and are marked `planned` pending candidate engine evaluation.
 
 ---
 
@@ -112,6 +116,24 @@ The remaining 12 tools (such as digital certificate signing, document comparison
   - AcroForm signature widgets (`/Sig`) are detected as form elements. Startup-PDF does not falsely claim a visual signature widget represents an authenticated cryptographic digital signature (e.g. PAdES/CMS X.509 certificates).
 - **Page Rotation & Coordinate Space Normalization:**
   - Edits applied to rotated pages (`/Rotate 90`, `180`, `270`) are automatically transformed from visual top-left screen coordinates into unrotated PDF native lower-left coordinates, preserving correct visual placement regardless of viewer rotation state.
+
+### 3.6 Digital Signatures, PDF Comparison & Document Security (Phase 12)
+- **Visual Electronic Stamps vs Cryptographic Signatures:**
+  - Startup-PDF clearly distinguishes between electronic visual stamps (drawings, typed names, image marks) and cryptographic digital signatures.
+  - Electronic visual stamps are visual annotation appearances placed on page streams; they do not alter `/ByteRange` digests or provide cryptographic non-repudiation.
+  - Cryptographic digital signing implements genuine ISO 32000-1 §12.8 detached PKCS#7 CMS signatures with exact SHA-256 byte hashing, DER encoding, and incremental trailer updates.
+- **Certificate Handling & Identity Verification:**
+  - Startup-PDF enables users to generate ephemeral 2048-bit RSA self-signed X.509 test certificates or provide their own PEM/DER certificates.
+  - The platform does NOT invent or claim trusted Certificate Authority (CA) status or sign as a public Trust Service Provider.
+  - Private keys and passwords are processed ephemerally in memory; they are never logged or stored to persistent disk.
+- **Dual-Document Comparison Boundaries:**
+  - Document comparison performs structural page extraction, metadata diffing, and extractable content stream line matching (`difflib.SequenceMatcher`).
+  - Scanned image PDFs without extractable text streams are compared structurally (page dimensions, rotations, image counts) rather than pixel-level computer vision diffing.
+  - Generates downloadable printable summary comparison reports adhering to ISO 32000-1.
+- **Document Security Inspection:**
+  - Decodes 32-bit `/P` permissions bitmasks according to ISO 32000-1 Table 22 without executing or cracking passwords.
+  - Performs structural static discovery of active elements (`/JavaScript`, `/Launch`, `/EmbeddedFiles`, `/URI`) **strictly without executing any scripts or binaries**.
+
 
 ---
 

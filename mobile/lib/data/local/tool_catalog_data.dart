@@ -551,7 +551,7 @@ class ToolCatalogData {
       supportsBatch: false,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
-      status: ToolStatus.inDevelopment,
+      status: ToolStatus.available,
       candidateEngines: ['pyHanko', 'Dart cryptography'],
     ),
     PdfTool(
@@ -569,7 +569,7 @@ class ToolCatalogData {
       supportsBatch: false,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
-      status: ToolStatus.inDevelopment,
+      status: ToolStatus.available,
       candidateEngines: ['pikepdf', 'qpdf'],
     ),
     PdfTool(
@@ -587,7 +587,7 @@ class ToolCatalogData {
       supportsBatch: false,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
-      status: ToolStatus.planned,
+      status: ToolStatus.available,
       candidateEngines: ['PDFium pixel diff'],
     ),
     PdfTool(
