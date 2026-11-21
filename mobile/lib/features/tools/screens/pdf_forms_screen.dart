@@ -55,7 +55,7 @@ class _PdfFormsScreenState extends ConsumerState<PdfFormsScreen> {
       final bytes = await file.readAsBytes();
       final parser = PdfParser(bytes);
       final parseRes = parser.parse();
-      final parsedDoc = parseRes.valueOrNull;
+      final parsedDoc = parseRes.dataOrNull;
 
       List<PdfFormFieldModel> detected = [];
       if (parsedDoc != null) {
@@ -135,22 +135,15 @@ class _PdfFormsScreenState extends ConsumerState<PdfFormsScreen> {
     });
 
     _cancellationToken = CancellationToken();
-    final service = ref.read(pdfProcessingServiceProvider);
+    final service = ref.read(processingServiceProvider);
 
-    final request = PdfOperationRequest(
-      toolId: 'pdf-forms',
-      inputPaths: [_selectedDoc!.filePath],
-      outputDestinationPath:
-          '${_selectedDoc!.filePath.replaceAll('.pdf', '')}_filled.pdf',
-      options: {
-        'fieldValues': _fieldValues,
-        'flatten': _flattenForm,
-      },
-    );
-
-    final res = await service.execute(
-      request: request,
-      onProgress: (p) => setState(() => _progress = p),
+    final res = await service.fillForms(
+      operationId: 'form_${DateTime.now().millisecondsSinceEpoch}',
+      inputFilePath: _selectedDoc!.reference.filePath,
+      fieldValues: _fieldValues,
+      flatten: _flattenForm,
+      onProgress: (ProcessingProgressContract p) =>
+          setState(() => _progress = p),
       cancellationToken: _cancellationToken,
     );
 
@@ -170,14 +163,14 @@ class _PdfFormsScreenState extends ConsumerState<PdfFormsScreen> {
   Widget build(BuildContext context) {
     return ToolWorkflowScaffold(
       title: 'PDF Forms',
-      subtitle:
+      description:
           'Detect and fill interactive PDF AcroForms, validate fields, and flatten output.',
+      icon: Icons.check_box,
       isProcessing: _isProcessing,
       progress: _progress,
       result: _result,
       error: _error,
-      onExecute:
-          _selectedDoc != null && !_isProcessing ? _executeFormFill : null,
+      onRetry: _selectedDoc != null && !_isProcessing ? _executeFormFill : null,
       onCancel: () => _cancellationToken?.cancel(),
       onReset: () {
         setState(() {
@@ -188,7 +181,14 @@ class _PdfFormsScreenState extends ConsumerState<PdfFormsScreen> {
           _error = null;
         });
       },
-      content: _selectedDoc == null ? _buildFilePicker() : _buildFormUI(),
+      actionButton: _selectedDoc != null && !_isProcessing
+          ? AppButton(
+              label: 'Fill & Export',
+              icon: Icons.save,
+              onPressed: _executeFormFill,
+            )
+          : null,
+      body: _selectedDoc == null ? _buildFilePicker() : _buildFormUI(),
     );
   }
 
@@ -210,7 +210,8 @@ class _PdfFormsScreenState extends ConsumerState<PdfFormsScreen> {
               const Text(
                 'AcroForm fields are detected and populated strictly on-device without telemetry.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.mutedText, fontSize: 13),
+                style: TextStyle(
+                    color: AppColors.textSecondaryLight, fontSize: 13),
               ),
               const SizedBox(height: 20),
               AppButton(
@@ -264,8 +265,8 @@ class _PdfFormsScreenState extends ConsumerState<PdfFormsScreen> {
                     title: const Text('Flatten Form on Export'),
                     subtitle: const Text(
                       'Converts interactive fields into permanent page text and checkmarks, disabling further editing.',
-                      style:
-                          TextStyle(fontSize: 12, color: AppColors.mutedText),
+                      style: TextStyle(
+                          fontSize: 12, color: AppColors.textSecondaryLight),
                     ),
                     value: _flattenForm,
                     onChanged: (val) => setState(() => _flattenForm = val),

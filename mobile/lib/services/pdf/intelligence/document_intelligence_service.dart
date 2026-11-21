@@ -61,12 +61,11 @@ class DocumentIntelligenceService {
 
     for (int i = 0; i < doc.pages.length; i++) {
       final pNode = doc.pages[i];
-      final mbox = pNode.geometry.mediaBox;
-      final rot = pNode.geometry.rotation % 360;
-      final pw = (mbox.length >= 4) ? (mbox[2] - mbox[0]).abs() : 612.0;
-      final ph = (mbox.length >= 4) ? (mbox[3] - mbox[1]).abs() : 792.0;
-      final effW = (rot == 90 || rot == 270) ? ph : pw;
-      final effH = (rot == 90 || rot == 270) ? pw : ph;
+      final pw = pNode.geometry.width;
+      final ph = pNode.geometry.height;
+      final rot = pNode.geometry.rotation;
+      final effW = pNode.geometry.effectiveWidth;
+      final effH = pNode.geometry.effectiveHeight;
 
       // Check contents stream
       bool hasText = false;
@@ -238,7 +237,7 @@ class DocumentIntelligenceService {
       message: 'Document parsed successfully.',
     ));
 
-    final doc = parseResult.valueOrNull!;
+    final doc = parseResult.dataOrNull!;
 
     // Check 4: Page enumeration
     if (doc.pageCount == 0) {
@@ -259,11 +258,8 @@ class DocumentIntelligenceService {
     // Check 5: MediaBox dimensions
     bool validDims = true;
     for (final p in doc.pages) {
-      final mb = p.geometry.mediaBox;
-      if (mb.length >= 4) {
-        final w = (mb[2] - mb[0]).abs();
-        final h = (mb[3] - mb[1]).abs();
-        if (w <= 0 || h <= 0) validDims = false;
+      if (p.geometry.width <= 0 || p.geometry.height <= 0) {
+        validDims = false;
       }
     }
     checks.add(ValidationCheckModel(

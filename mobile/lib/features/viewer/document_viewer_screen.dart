@@ -366,7 +366,7 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
     if (!await file.exists()) return;
     final bytes = await file.readAsBytes();
     final parseRes = PdfParser(bytes).parse();
-    final parsedDoc = parseRes.valueOrNull;
+    final parsedDoc = parseRes.dataOrNull;
     if (parsedDoc == null) return;
 
     const service = DocumentIntelligenceService();
@@ -410,8 +410,9 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
                 ),
                 StatusBadge(
                   label: val.isValid ? 'Valid PDF' : 'Issues Detected',
-                  status:
-                      val.isValid ? BadgeStatus.success : BadgeStatus.warning,
+                  status: val.isValid
+                      ? JobStatusType.succeeded
+                      : JobStatusType.failed,
                 ),
               ],
             ),

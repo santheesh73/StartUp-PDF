@@ -11,8 +11,8 @@ class PdfComparisonService {
 
   /// Extracts text lines from a page's content streams.
   List<String> extractTextLinesFromPage(
-      ParsedPdfDocument doc, ParsedPdfPage page) {
-    final contentsObj = doc.resolve(page.dictionary.get('Contents'));
+      ParsedPdfDocument doc, PdfPageNode page) {
+    final contentsObj = doc.resolve(page.pageDict.entries['Contents']);
     final List<Uint8List> streamBytesList = [];
 
     if (contentsObj is PdfStream) {
@@ -355,35 +355,17 @@ class PdfComparisonService {
 
   DimensionDiff _compareDimensions(
     ParsedPdfDocument doc1,
-    ParsedPdfPage page1,
+    PdfPageNode page1,
     ParsedPdfDocument doc2,
-    ParsedPdfPage page2,
+    PdfPageNode page2,
   ) {
-    double w1 = 612.0, h1 = 792.0;
-    double w2 = 612.0, h2 = 792.0;
-    int r1 = 0, r2 = 0;
+    final double w1 = page1.geometry.width;
+    final double h1 = page1.geometry.height;
+    final int r1 = page1.geometry.rotation;
 
-    final mb1 = doc1.resolve(page1.dictionary.get('MediaBox'));
-    if (mb1 is PdfArray && mb1.items.length >= 4) {
-      final w = doc1.resolve(mb1.items[2]);
-      final h = doc1.resolve(mb1.items[3]);
-      if (w is PdfNumber) w1 = w.value.toDouble();
-      if (h is PdfNumber) h1 = h.value.toDouble();
-    }
-
-    final mb2 = doc2.resolve(page2.dictionary.get('MediaBox'));
-    if (mb2 is PdfArray && mb2.items.length >= 4) {
-      final w = doc2.resolve(mb2.items[2]);
-      final h = doc2.resolve(mb2.items[3]);
-      if (w is PdfNumber) w2 = w.value.toDouble();
-      if (h is PdfNumber) h2 = h.value.toDouble();
-    }
-
-    final rot1 = doc1.resolve(page1.dictionary.get('Rotate'));
-    if (rot1 is PdfNumber) r1 = rot1.value.toInt();
-
-    final rot2 = doc2.resolve(page2.dictionary.get('Rotate'));
-    if (rot2 is PdfNumber) r2 = rot2.value.toInt();
+    final double w2 = page2.geometry.width;
+    final double h2 = page2.geometry.height;
+    final int r2 = page2.geometry.rotation;
 
     final deltaW = (w2 - w1).abs();
     final deltaH = (h2 - h1).abs();

@@ -95,13 +95,10 @@ class PdfEditingService {
       final ops = entry.value;
       final pageNode = doc.pages[pIdx];
       final pageDict = pageNode.pageDict;
-      final mbox = pageNode.geometry.mediaBox;
-      final rot = pageNode.geometry.rotation % 360;
-
-      final double pw = (mbox.length >= 4) ? (mbox[2] - mbox[0]).abs() : 612.0;
-      final double ph = (mbox.length >= 4) ? (mbox[3] - mbox[1]).abs() : 792.0;
-      final double effW = (rot == 90 || rot == 270) ? ph : pw;
-      final double effH = (rot == 90 || rot == 270) ? pw : ph;
+      final double pw = pageNode.geometry.width;
+      final double ph = pageNode.geometry.height;
+      final double effW = pageNode.geometry.effectiveWidth;
+      final double effH = pageNode.geometry.effectiveHeight;
 
       final streamBuffer = StringBuffer();
       final pageImages = <String, int>{};
@@ -181,7 +178,7 @@ class PdfEditingService {
                   rawBytes[1] == 0xD8) {
                 finalJpeg = rawBytes;
               } else {
-                finalJpeg = const JpegEncoder().encodeRgb(
+                finalJpeg = JpegEncoder().encodeRgb(
                   Uint8List.fromList(
                       List.generate(imgW * imgH * 3, (i) => 220)),
                   imgW,
@@ -198,7 +195,7 @@ class PdfEditingService {
                     'Width': PdfNumber(imgW.toDouble()),
                     'Height': PdfNumber(imgH.toDouble()),
                     'ColorSpace': PdfName('DeviceRGB'),
-                    'BitsPerComponent': const PdfNumber(8),
+                    'BitsPerComponent': PdfNumber(8),
                     'Filter': PdfName('DCTDecode'),
                     'Length': PdfNumber(finalJpeg.length.toDouble()),
                   }),

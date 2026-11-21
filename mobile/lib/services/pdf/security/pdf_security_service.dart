@@ -20,14 +20,13 @@ class PdfSecurityService {
 
     // Check trailer /Encrypt
     final trailerDict = doc.trailer;
-    final encryptObj = doc.resolve(trailerDict.get('Encrypt'));
+    final encryptObj = doc.resolve(trailerDict.entries['Encrypt']);
     if (encryptObj is PdfDictionary) {
       isEncrypted = true;
-      final filter = doc.resolve(encryptObj.get('Filter'));
-      final v = doc.resolve(encryptObj.get('V'));
-      final r = doc.resolve(encryptObj.get('R'));
-      final p = doc.resolve(encryptObj.get('P'));
-      final length = doc.resolve(encryptObj.get('Length'));
+      final v = doc.resolve(encryptObj.entries['V']);
+      final r = doc.resolve(encryptObj.entries['R']);
+      final p = doc.resolve(encryptObj.entries['P']);
+      final length = doc.resolve(encryptObj.entries['Length']);
 
       if (p is PdfNumber) {
         rawPermissions = p.value.toInt();

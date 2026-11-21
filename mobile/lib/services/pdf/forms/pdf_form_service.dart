@@ -50,7 +50,7 @@ class PdfFormService {
               if (rectObj is PdfArray && rectObj.items.length >= 4) {
                 rect = rectObj.items
                     .take(4)
-                    .map((n) => n is PdfNumber ? n.value : 0.0)
+                    .map((n) => n is PdfNumber ? n.value.toDouble() : 0.0)
                     .toList();
               }
               widgetPageMap[item.objNumber] = (pIdx + 1, rect);

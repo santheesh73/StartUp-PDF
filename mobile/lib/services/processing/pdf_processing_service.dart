@@ -526,6 +526,33 @@ class PdfProcessingService {
     );
   }
 
+  /// Fill PDF form fields and optionally flatten them into page content.
+  Future<Result<PdfOperationResult, AppError>> fillForms({
+    required String operationId,
+    required String inputFilePath,
+    required Map<String, dynamic> fieldValues,
+    bool flatten = false,
+    String? outputDirectory,
+    String suggestedOutputName = 'filled_form.pdf',
+    void Function(ProcessingProgressContract progress)? onProgress,
+    CancellationToken? cancellationToken,
+  }) async {
+    return _executeWorkflow(
+      operationId: operationId,
+      toolId: 'pdf-forms',
+      operationType: PdfOperationType.custom,
+      inputFilePaths: [inputFilePath],
+      outputDirectory: outputDirectory,
+      suggestedOutputName: suggestedOutputName,
+      options: {
+        'fieldValues': fieldValues,
+        'flatten': flatten,
+      },
+      onProgress: onProgress,
+      cancellationToken: cancellationToken,
+    );
+  }
+
   /// Sign PDF document with visual electronic stamp or signature options.
   Future<Result<PdfOperationResult, AppError>> signDocument({
     required String operationId,

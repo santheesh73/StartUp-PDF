@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -265,7 +264,7 @@ class _SignPdfScreenState extends ConsumerState<SignPdfScreen> {
           // Canvas for Drawn Signatures
           if (_signatureType == SignatureType.drawn) ...[
             Row(
-              mainAxisAlignment: MainAxisAlignment.between,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 const Text(
                   'Draw Signature Mark',

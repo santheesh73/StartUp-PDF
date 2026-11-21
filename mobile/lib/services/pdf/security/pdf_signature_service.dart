@@ -28,9 +28,9 @@ class PdfSignatureService {
       if (obj.value is! PdfDictionary) continue;
       final dict = obj.value as PdfDictionary;
 
-      final typeObj = doc.resolve(dict.get('Type'));
-      final subFilterObj = doc.resolve(dict.get('SubFilter'));
-      final byteRangeObj = doc.resolve(dict.get('ByteRange'));
+      final typeObj = doc.resolve(dict.entries['Type']);
+      final subFilterObj = doc.resolve(dict.entries['SubFilter']);
+      final byteRangeObj = doc.resolve(dict.entries['ByteRange']);
 
       final isSigDict = (typeObj is PdfName && typeObj.name == 'Sig') ||
           (subFilterObj is PdfName &&
@@ -43,33 +43,27 @@ class PdfSignatureService {
 
       // Extract signer metadata
       String signerName = 'Digital Signer';
-      final nameObj = doc.resolve(dict.get('Name'));
+      final nameObj = doc.resolve(dict.entries['Name']);
       if (nameObj is PdfString) {
         signerName = nameObj.value;
       }
 
       String? reason;
-      final reasonObj = doc.resolve(dict.get('Reason'));
+      final reasonObj = doc.resolve(dict.entries['Reason']);
       if (reasonObj is PdfString) {
         reason = reasonObj.value;
       }
 
       String? location;
-      final locObj = doc.resolve(dict.get('Location'));
+      final locObj = doc.resolve(dict.entries['Location']);
       if (locObj is PdfString) {
         location = locObj.value;
       }
 
       String? signingTime;
-      final mObj = doc.resolve(dict.get('M'));
+      final mObj = doc.resolve(dict.entries['M']);
       if (mObj is PdfString) {
         signingTime = mObj.value;
-      }
-
-      String? contactInfo;
-      final contactObj = doc.resolve(dict.get('ContactInfo'));
-      if (contactObj is PdfString) {
-        contactInfo = contactObj.value;
       }
 
       List<int> byteRange = [];
@@ -160,7 +154,7 @@ class PdfSignatureService {
     final pageIndex = options.pageNumber - 1;
     if (pageIndex < 0 || pageIndex >= doc.pages.length) {
       return Failure(
-        InvalidPageRangeError(
+        InvalidInputError(
           message:
               'Signature page number ${options.pageNumber} out of range (1..${doc.pages.length}).',
         ),
@@ -168,15 +162,7 @@ class PdfSignatureService {
     }
 
     final targetPage = doc.pages[pageIndex];
-    final pageDict = targetPage.dictionary;
-
-    // Get page height for coordinate flip
-    double pageHeight = 792.0;
-    final mediaBox = doc.resolve(pageDict.get('MediaBox'));
-    if (mediaBox is PdfArray && mediaBox.items.length >= 4) {
-      final h = doc.resolve(mediaBox.items[3]);
-      if (h is PdfNumber) pageHeight = h.value.toDouble();
-    }
+    final pageDict = targetPage.pageDict;
 
     // Allocate object ID
     int maxId = 0;
@@ -354,8 +340,8 @@ class PdfSignatureService {
     pageEntries['Resources'] = PdfIndirectRef(resObjId);
 
     // Reassign page
-    newObjects[targetPage.objectNumber] = PdfIndirectObject(
-      objNumber: targetPage.objectNumber,
+    newObjects[targetPage.pageRef.objNumber] = PdfIndirectObject(
+      objNumber: targetPage.pageRef.objNumber,
       value: PdfDictionary(pageEntries),
     );
 
