@@ -2,6 +2,7 @@ import '../../core/errors/app_error.dart';
 import '../../core/logging/app_logger.dart';
 import '../../core/result/result.dart';
 import '../../domain/models/page_range.dart';
+import '../../domain/models/pdf_edit_operation.dart';
 import '../../domain/models/pdf_operation.dart';
 import '../../domain/models/pdf_signature_models.dart';
 import '../../domain/models/processing_progress.dart';
@@ -494,6 +495,31 @@ class PdfProcessingService {
         'pageSize': pageSize,
         'orientation': orientation,
         'margin': margin,
+      },
+      onProgress: onProgress,
+      cancellationToken: cancellationToken,
+    );
+  }
+
+  /// Edit PDF document with text, shapes, annotations, and overlays.
+  Future<Result<PdfOperationResult, AppError>> editDocument({
+    required String operationId,
+    required String inputFilePath,
+    required List<PdfEditOperation> operations,
+    String? outputDirectory,
+    String suggestedOutputName = 'edited_document.pdf',
+    void Function(ProcessingProgressContract progress)? onProgress,
+    CancellationToken? cancellationToken,
+  }) async {
+    return _executeWorkflow(
+      operationId: operationId,
+      toolId: 'edit-pdf',
+      operationType: PdfOperationType.custom,
+      inputFilePaths: [inputFilePath],
+      outputDirectory: outputDirectory,
+      suggestedOutputName: suggestedOutputName,
+      options: {
+        'operations': operations,
       },
       onProgress: onProgress,
       cancellationToken: cancellationToken,

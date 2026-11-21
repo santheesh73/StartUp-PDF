@@ -127,21 +127,14 @@ class _EditPdfScreenState extends ConsumerState<EditPdfScreen> {
     });
 
     _cancellationToken = CancellationToken();
-    final service = ref.read(pdfProcessingServiceProvider);
+    final service = ref.read(processingServiceProvider);
 
-    final request = PdfOperationRequest(
-      toolId: 'edit-pdf',
-      inputPaths: [_selectedDoc!.filePath],
-      outputDestinationPath:
-          '${_selectedDoc!.filePath.replaceAll('.pdf', '')}_edited.pdf',
-      options: {
-        'operations': _operations,
-      },
-    );
-
-    final res = await service.execute(
-      request: request,
-      onProgress: (p) => setState(() => _progress = p),
+    final res = await service.editDocument(
+      operationId: 'edit_${DateTime.now().millisecondsSinceEpoch}',
+      inputFilePath: _selectedDoc!.reference.filePath,
+      operations: List<PdfEditOperation>.from(_operations),
+      onProgress: (ProcessingProgressContract p) =>
+          setState(() => _progress = p),
       cancellationToken: _cancellationToken,
     );
 
@@ -161,23 +154,33 @@ class _EditPdfScreenState extends ConsumerState<EditPdfScreen> {
   Widget build(BuildContext context) {
     return ToolWorkflowScaffold(
       title: 'Edit PDF',
-      subtitle: 'Add text notes, shapes, highlights, and annotations locally.',
+      description:
+          'Add text notes, shapes, highlights, and annotations locally.',
+      icon: Icons.edit,
       isProcessing: _isProcessing,
       progress: _progress,
       result: _result,
       error: _error,
-      onExecute:
-          _operations.isNotEmpty && !_isProcessing ? _executeEdits : null,
+      onRetry: _operations.isNotEmpty && !_isProcessing ? _executeEdits : null,
       onCancel: () => _cancellationToken?.cancel(),
       onReset: () {
         setState(() {
           _selectedDoc = null;
           _operations.clear();
+          _undoneOperations.clear();
           _result = null;
           _error = null;
         });
       },
-      content: _selectedDoc == null ? _buildFilePicker() : _buildEditorUI(),
+      actionButton:
+          _selectedDoc != null && _operations.isNotEmpty && !_isProcessing
+              ? AppButton(
+                  label: 'Save Edits',
+                  icon: Icons.save,
+                  onPressed: _executeEdits,
+                )
+              : null,
+      body: _selectedDoc == null ? _buildFilePicker() : _buildEditorUI(),
     );
   }
 
@@ -199,7 +202,8 @@ class _EditPdfScreenState extends ConsumerState<EditPdfScreen> {
               const Text(
                 'Edits operate offline on a private copy. Original is never overwritten.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.mutedText, fontSize: 13),
+                style: TextStyle(
+                    color: AppColors.textSecondaryLight, fontSize: 13),
               ),
               const SizedBox(height: 20),
               AppButton(
@@ -399,8 +403,8 @@ class _EditPdfScreenState extends ConsumerState<EditPdfScreen> {
                   if (pageOps.isEmpty)
                     const Text(
                       'No edits on this page yet. Use the tools above to add elements.',
-                      style:
-                          TextStyle(color: AppColors.mutedText, fontSize: 13),
+                      style: TextStyle(
+                          color: AppColors.textSecondaryLight, fontSize: 13),
                     )
                   else
                     ...pageOps.map(

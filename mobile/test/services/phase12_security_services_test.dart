@@ -4,7 +4,6 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:startup_pdf_mobile/domain/models/engine_capabilities.dart';
-import 'package:startup_pdf_mobile/domain/models/pdf_comparison_models.dart';
 import 'package:startup_pdf_mobile/domain/models/pdf_operation.dart';
 import 'package:startup_pdf_mobile/domain/models/pdf_security_models.dart';
 import 'package:startup_pdf_mobile/domain/models/pdf_signature_models.dart';

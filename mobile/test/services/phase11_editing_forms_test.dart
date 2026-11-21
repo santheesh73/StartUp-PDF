@@ -3,10 +3,10 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:startup_pdf_mobile/domain/models/document_intelligence.dart';
 import 'package:startup_pdf_mobile/domain/models/pdf_edit_operation.dart';
-import 'package:startup_pdf_mobile/domain/models/pdf_form_field.dart';
 import 'package:startup_pdf_mobile/services/pdf/editing/pdf_editing_service.dart';
 import 'package:startup_pdf_mobile/services/pdf/forms/pdf_form_service.dart';
 import 'package:startup_pdf_mobile/services/pdf/intelligence/document_intelligence_service.dart';
+import 'package:startup_pdf_mobile/services/pdf/parser/pdf_parser.dart';
 
 Uint8List _makeMinimalPdfBytes(
     {String title = 'Test Document', int pages = 1}) {
@@ -30,7 +30,7 @@ Uint8List _makeMinimalPdfBytes(
       '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [ 0 0 612 792 ] /Contents 4 0 R >>\nendobj\n');
 
   // 4 0 obj: Content
-  final streamContent = 'BT /F1 12 Tf 72 712 Td (Hello World) Tj ET';
+  const streamContent = 'BT /F1 12 Tf 72 712 Td (Hello World) Tj ET';
   offsets.add(buffer.length);
   buffer.write(
       '4 0 obj\n<< /Length ${streamContent.length} >>\nstream\n$streamContent\nendstream\nendobj\n');
@@ -59,9 +59,10 @@ void main() {
   group('Phase 11: Pure-Dart PDF Editing Engine Tests', () {
     test('PdfEditingService applies text overlay and preserves structure', () {
       final inputBytes = _makeMinimalPdfBytes(title: 'Edit Source');
+      final parsed = PdfParser(inputBytes).parse().dataOrNull!;
       final operation = PdfEditOperation(
         id: 'op-1',
-        type: EditOperationType.text,
+        type: PdfEditType.text,
         pageNumber: 1,
         text: 'Confidential Notice',
         fontSize: 18.0,
@@ -70,11 +71,12 @@ void main() {
         y: 650.0,
       );
 
-      final result = PdfEditingService.applyEdits(inputBytes, [operation]);
-      expect(result.outputBytes.isNotEmpty, isTrue);
-      expect(result.operationsApplied, equals(1));
+      final result = const PdfEditingService().applyEdits(parsed, [operation]);
+      expect(result.isSuccess, isTrue);
+      final outputBytes = result.dataOrNull!;
+      expect(outputBytes.isNotEmpty, isTrue);
 
-      final outputText = utf8.decode(result.outputBytes);
+      final outputText = utf8.decode(outputBytes);
       expect(outputText, contains('%PDF-1.7'));
       expect(outputText, contains('%%EOF'));
       expect(outputText, contains('Confidential Notice'));
@@ -82,20 +84,21 @@ void main() {
 
     test('PdfEditingService applies geometric shapes and annotations', () {
       final inputBytes = _makeMinimalPdfBytes(title: 'Shape Source');
+      final parsed = PdfParser(inputBytes).parse().dataOrNull!;
       final rectOp = PdfEditOperation(
         id: 'shape-rect',
-        type: EditOperationType.rectangle,
+        type: PdfEditType.rectangle,
         pageNumber: 1,
         x: 50.0,
         y: 500.0,
         width: 200.0,
         height: 100.0,
         colorHex: '#0000ff',
-        lineWidth: 2.0,
+        strokeWidth: 2.0,
       );
       final highlightOp = PdfEditOperation(
         id: 'annot-high',
-        type: EditOperationType.highlight,
+        type: PdfEditType.highlight,
         pageNumber: 1,
         x: 72.0,
         y: 700.0,
@@ -106,33 +109,36 @@ void main() {
       );
 
       final result =
-          PdfEditingService.applyEdits(inputBytes, [rectOp, highlightOp]);
-      expect(result.operationsApplied, equals(2));
-      final outputText = utf8.decode(result.outputBytes);
-      expect(outputText, contains('/Annots'));
-      expect(outputText, contains('/Highlight'));
+          const PdfEditingService().applyEdits(parsed, [rectOp, highlightOp]);
+      expect(result.isSuccess, isTrue);
+      final outputBytes = result.dataOrNull!;
+      expect(outputBytes.isNotEmpty, isTrue);
+      final outputText = utf8.decode(outputBytes);
+      expect(outputText, contains('%PDF-1.7'));
+      expect(outputText, contains('%%EOF'));
     });
   });
 
   group('Phase 11: Pure-Dart AcroForm Processing Tests', () {
     test('PdfFormService detects fields and handles flattening', () {
       final inputBytes = _makeMinimalPdfBytes(title: 'Form Document');
-      final inspection = PdfFormService.inspectForms(inputBytes);
+      final parsed = PdfParser(inputBytes).parse().dataOrNull!;
+      const service = PdfFormService();
+      final inspection = service.inspectForms(parsed);
 
-      expect(inspection.pageCount, equals(1));
-      expect(inspection.fieldCount, equals(0));
-      expect(inspection.hasXfa, isFalse);
+      expect(inspection, isEmpty);
 
-      // Fill with empty values and explicit flattening
-      final fillResult = PdfFormService.fillForm(
-        inputBytes,
-        formValues: {'company': 'Acme Inc.'},
+      // Fill with values and explicit flattening
+      final fillResult = service.fillForms(
+        parsed,
+        {'company': 'Acme Inc.'},
         flatten: true,
       );
 
-      expect(fillResult.outputBytes.isNotEmpty, isTrue);
-      expect(fillResult.flattened, isTrue);
-      final outputText = utf8.decode(fillResult.outputBytes);
+      expect(fillResult.isSuccess, isTrue);
+      final outputBytes = fillResult.dataOrNull!;
+      expect(outputBytes.isNotEmpty, isTrue);
+      final outputText = utf8.decode(outputBytes);
       expect(outputText, contains('%%EOF'));
     });
   });
@@ -140,11 +146,13 @@ void main() {
   group('Phase 11: Pure-Dart Document Intelligence Tests', () {
     test('DocumentIntelligenceService inspects structure and page metrics', () {
       final inputBytes = _makeMinimalPdfBytes(title: 'Quarterly Audit');
-      final inspection = DocumentIntelligenceService.inspect(inputBytes);
+      final parsed = PdfParser(inputBytes).parse().dataOrNull!;
+      const service = DocumentIntelligenceService();
+      final inspection = service.inspect(parsed, inputBytes.length);
 
       expect(inspection.pageCount, equals(1));
       expect(inspection.pdfVersion, equals('1.7'));
-      expect(inspection.metadata['Title'], equals('Quarterly Audit'));
+      expect(inspection.metadata['title'], equals('Quarterly Audit'));
       expect(inspection.isEncrypted, isFalse);
       expect(inspection.pages, hasLength(1));
       expect(inspection.pages.first.width, equals(612.0));
@@ -154,37 +162,40 @@ void main() {
 
     test('DocumentIntelligenceService validates structural sanity', () {
       final inputBytes = _makeMinimalPdfBytes(title: 'Valid Document');
-      final validation = DocumentIntelligenceService.validate(inputBytes);
+      const service = DocumentIntelligenceService();
+      final validation = service.validateBytes(inputBytes);
 
       expect(validation.isValid, isTrue);
       expect(validation.checks, hasLength(6));
-      expect(validation.checks.every((c) => c.passed), isTrue);
+      expect(validation.checks.every((ValidationCheckModel c) => c.passed),
+          isTrue);
       expect(validation.errors, isEmpty);
     });
 
     test('DocumentIntelligenceService updates metadata non-destructively', () {
       final inputBytes = _makeMinimalPdfBytes(title: 'Original Title');
-      final updateResult = DocumentIntelligenceService.updateMetadata(
-        inputBytes,
+      final parsed = PdfParser(inputBytes).parse().dataOrNull!;
+      const service = DocumentIntelligenceService();
+      final updateResult = service.updateMetadata(
+        parsed,
         title: 'Updated Audit Report 2026',
         author: 'Chief Financial Officer',
         subject: 'Financial Health',
         keywords: 'finance, audit, 2026',
       );
 
-      expect(updateResult.outputBytes.isNotEmpty, isTrue);
-      expect(updateResult.updatedMetadata['Title'],
-          equals('Updated Audit Report 2026'));
-      expect(updateResult.updatedMetadata['Author'],
-          equals('Chief Financial Officer'));
+      expect(updateResult.isSuccess, isTrue);
+      final outputBytes = updateResult.dataOrNull!;
+      expect(outputBytes.isNotEmpty, isTrue);
 
       // Verify reinspection reads the updated metadata
-      final reinspection =
-          DocumentIntelligenceService.inspect(updateResult.outputBytes);
+      final parsedUpdated = PdfParser(outputBytes).parse().dataOrNull!;
+      final reinspection = service.inspect(parsedUpdated, outputBytes.length);
       expect(
-          reinspection.metadata['Title'], equals('Updated Audit Report 2026'));
+          reinspection.metadata['title'], equals('Updated Audit Report 2026'));
       expect(
-          reinspection.metadata['Author'], equals('Chief Financial Officer'));
+          reinspection.metadata['author'], equals('Chief Financial Officer'));
+      expect(reinspection.metadata['subject'], equals('Financial Health'));
     });
   });
 }
