@@ -10,7 +10,8 @@ class PdfComparisonService {
   const PdfComparisonService();
 
   /// Extracts text lines from a page's content streams.
-  List<String> extractTextLinesFromPage(ParsedPdfDocument doc, ParsedPdfPage page) {
+  List<String> extractTextLinesFromPage(
+      ParsedPdfDocument doc, ParsedPdfPage page) {
     final contentsObj = doc.resolve(page.dictionary.get('Contents'));
     final List<Uint8List> streamBytesList = [];
 
@@ -30,7 +31,7 @@ class PdfComparisonService {
     final buffer = StringBuffer();
     for (final bytes in streamBytesList) {
       final rawStr = latin1.decode(bytes, allowInvalid: true);
-      
+
       // Look for text operators: (...) Tj, (...) ', or [...] TJ
       final tjRegex = RegExp(r'\((.*?)\)\s*(?:Tj|\x27)');
       for (final match in tjRegex.allMatches(rawStr)) {
@@ -229,7 +230,8 @@ class PdfComparisonService {
               ? PageComparisonStatus.identical
               : PageComparisonStatus.modified,
           similarityPercent: double.parse(pageSimilarity.toStringAsFixed(1)),
-          textDifferencesCount: diffChunks.where((c) => c.diffType != DiffType.equal).length,
+          textDifferencesCount:
+              diffChunks.where((c) => c.diffType != DiffType.equal).length,
           textDiffs: diffChunks,
           dimensionDiff: dimDiff,
         ),
@@ -242,7 +244,8 @@ class PdfComparisonService {
 
     String summary;
     if (overallSimilarity >= 99.9 && doc1Pages.length == doc2Pages.length) {
-      summary = 'Documents are identical in structure, text content, and layout.';
+      summary =
+          'Documents are identical in structure, text content, and layout.';
     } else {
       summary =
           'Comparison identified $modifiedPages modified, $addedPages added, and $removedPages removed pages ($overallSimilarity% similarity).';
@@ -301,11 +304,13 @@ class PdfComparisonService {
 
     // Obj 1: Catalog
     offsets.add(buffer.length);
-    buffer.add(utf8.encode('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n'));
+    buffer.add(
+        utf8.encode('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n'));
 
     // Obj 2: Pages root
     offsets.add(buffer.length);
-    buffer.add(utf8.encode('2 0 obj\n<< /Type /Pages /Kids [ 3 0 R ] /Count 1 >>\nendobj\n'));
+    buffer.add(utf8.encode(
+        '2 0 obj\n<< /Type /Pages /Kids [ 3 0 R ] /Count 1 >>\nendobj\n'));
 
     // Obj 3: Page
     offsets.add(buffer.length);

@@ -10,7 +10,8 @@ class PdfSecurityService {
   const PdfSecurityService();
 
   /// Comprehensive document security, /P permissions bitmask, and active content audit.
-  DocumentSecurityReport inspectSecurity(ParsedPdfDocument doc, Uint8List rawBytes) {
+  DocumentSecurityReport inspectSecurity(
+      ParsedPdfDocument doc, Uint8List rawBytes) {
     // 1. Encryption & Permissions
     bool isEncrypted = doc.isEncrypted;
     String? encryptionAlgorithm;
@@ -75,7 +76,8 @@ class PdfSecurityService {
     final embeddedFileCount = efMatches.length;
 
     // External URIs
-    final uriMatches = RegExp(r'/URI\s*\((https?://[^\)]+)\)').allMatches(rawText);
+    final uriMatches =
+        RegExp(r'/URI\s*\((https?://[^\)]+)\)').allMatches(rawText);
     final externalUris = <String>[];
     for (final m in uriMatches) {
       final u = m.group(1);
@@ -83,8 +85,11 @@ class PdfSecurityService {
         externalUris.add(u);
       }
     }
-    final hasExternalUris = externalUris.isNotEmpty || RegExp(r'/URI\b').hasMatch(rawText);
-    final externalUriCount = externalUris.isNotEmpty ? externalUris.length : (RegExp(r'/URI\b').allMatches(rawText).length);
+    final hasExternalUris =
+        externalUris.isNotEmpty || RegExp(r'/URI\b').hasMatch(rawText);
+    final externalUriCount = externalUris.isNotEmpty
+        ? externalUris.length
+        : (RegExp(r'/URI\b').allMatches(rawText).length);
 
     // OpenAction
     final hasOpenAction = RegExp(r'/OpenAction\b').hasMatch(rawText);
@@ -103,7 +108,8 @@ class PdfSecurityService {
     );
 
     // 3. Digital Signatures Inspection
-    final signatureReport = const PdfSignatureService().inspectSignatures(doc, rawBytes.length);
+    final signatureReport =
+        const PdfSignatureService().inspectSignatures(doc, rawBytes.length);
 
     // 4. Objective Risk Scoring
     final risks = <SecurityRiskIndicator>[];
@@ -174,7 +180,9 @@ class PdfSecurityService {
       );
     }
 
-    final isSafeVerdict = !hasLaunchActions && !hasJavascript && !signatureReport.hasTamperedSignatures;
+    final isSafeVerdict = !hasLaunchActions &&
+        !hasJavascript &&
+        !signatureReport.hasTamperedSignatures;
 
     String summary;
     if (isSafeVerdict) {

@@ -8,7 +8,8 @@ import 'package:startup_pdf_mobile/services/pdf/editing/pdf_editing_service.dart
 import 'package:startup_pdf_mobile/services/pdf/forms/pdf_form_service.dart';
 import 'package:startup_pdf_mobile/services/pdf/intelligence/document_intelligence_service.dart';
 
-Uint8List _makeMinimalPdfBytes({String title = 'Test Document', int pages = 1}) {
+Uint8List _makeMinimalPdfBytes(
+    {String title = 'Test Document', int pages = 1}) {
   final buffer = StringBuffer();
   final offsets = <int>[];
 
@@ -20,20 +21,24 @@ Uint8List _makeMinimalPdfBytes({String title = 'Test Document', int pages = 1}) 
 
   // 2 0 obj: Pages
   offsets.add(buffer.length);
-  buffer.write('2 0 obj\n<< /Type /Pages /Kids [ 3 0 R ] /Count $pages >>\nendobj\n');
+  buffer.write(
+      '2 0 obj\n<< /Type /Pages /Kids [ 3 0 R ] /Count $pages >>\nendobj\n');
 
   // 3 0 obj: Page
   offsets.add(buffer.length);
-  buffer.write('3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [ 0 0 612 792 ] /Contents 4 0 R >>\nendobj\n');
+  buffer.write(
+      '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [ 0 0 612 792 ] /Contents 4 0 R >>\nendobj\n');
 
   // 4 0 obj: Content
   final streamContent = 'BT /F1 12 Tf 72 712 Td (Hello World) Tj ET';
   offsets.add(buffer.length);
-  buffer.write('4 0 obj\n<< /Length ${streamContent.length} >>\nstream\n$streamContent\nendstream\nendobj\n');
+  buffer.write(
+      '4 0 obj\n<< /Length ${streamContent.length} >>\nstream\n$streamContent\nendstream\nendobj\n');
 
   // 5 0 obj: Info
   offsets.add(buffer.length);
-  buffer.write('5 0 obj\n<< /Title ($title) /Author (Startup-PDF) >>\nendobj\n');
+  buffer
+      .write('5 0 obj\n<< /Title ($title) /Author (Startup-PDF) >>\nendobj\n');
 
   // Xref
   final startXref = buffer.length;
@@ -44,7 +49,8 @@ Uint8List _makeMinimalPdfBytes({String title = 'Test Document', int pages = 1}) 
   }
 
   // Trailer
-  buffer.write('trailer\n<< /Size 6 /Root 1 0 R /Info 5 0 R >>\nstartxref\n$startXref\n%%EOF\n');
+  buffer.write(
+      'trailer\n<< /Size 6 /Root 1 0 R /Info 5 0 R >>\nstartxref\n$startXref\n%%EOF\n');
 
   return Uint8List.fromList(utf8.encode(buffer.toString()));
 }
@@ -99,7 +105,8 @@ void main() {
         opacity: 0.4,
       );
 
-      final result = PdfEditingService.applyEdits(inputBytes, [rectOp, highlightOp]);
+      final result =
+          PdfEditingService.applyEdits(inputBytes, [rectOp, highlightOp]);
       expect(result.operationsApplied, equals(2));
       final outputText = utf8.decode(result.outputBytes);
       expect(outputText, contains('/Annots'));
@@ -166,13 +173,18 @@ void main() {
       );
 
       expect(updateResult.outputBytes.isNotEmpty, isTrue);
-      expect(updateResult.updatedMetadata['Title'], equals('Updated Audit Report 2026'));
-      expect(updateResult.updatedMetadata['Author'], equals('Chief Financial Officer'));
+      expect(updateResult.updatedMetadata['Title'],
+          equals('Updated Audit Report 2026'));
+      expect(updateResult.updatedMetadata['Author'],
+          equals('Chief Financial Officer'));
 
       // Verify reinspection reads the updated metadata
-      final reinspection = DocumentIntelligenceService.inspect(updateResult.outputBytes);
-      expect(reinspection.metadata['Title'], equals('Updated Audit Report 2026'));
-      expect(reinspection.metadata['Author'], equals('Chief Financial Officer'));
+      final reinspection =
+          DocumentIntelligenceService.inspect(updateResult.outputBytes);
+      expect(
+          reinspection.metadata['Title'], equals('Updated Audit Report 2026'));
+      expect(
+          reinspection.metadata['Author'], equals('Chief Financial Officer'));
     });
   });
 }

@@ -19,7 +19,8 @@ class PdfSignatureService {
   }
 
   /// Scans indirect objects and AcroForm dictionaries for digital signature structures.
-  SignatureInspectionResult inspectSignatures(ParsedPdfDocument doc, [int? totalFileSize]) {
+  SignatureInspectionResult inspectSignatures(ParsedPdfDocument doc,
+      [int? totalFileSize]) {
     final signatures = <DigitalSignatureInfo>[];
     int fileSize = totalFileSize ?? 0;
 
@@ -199,35 +200,45 @@ class PdfSignatureService {
         // Background and border
         streamBuffer.write('q\n');
         streamBuffer.write('0.95 0.97 1.0 rg\n'); // faint blue tint
-        streamBuffer.write('${x.toStringAsFixed(2)} ${y.toStringAsFixed(2)} ${w.toStringAsFixed(2)} ${h.toStringAsFixed(2)} re f\n');
+        streamBuffer.write(
+            '${x.toStringAsFixed(2)} ${y.toStringAsFixed(2)} ${w.toStringAsFixed(2)} ${h.toStringAsFixed(2)} re f\n');
         streamBuffer.write('0.2 0.35 0.7 RG 1.5 w\n');
-        streamBuffer.write('${x.toStringAsFixed(2)} ${y.toStringAsFixed(2)} ${w.toStringAsFixed(2)} ${h.toStringAsFixed(2)} re S\n');
+        streamBuffer.write(
+            '${x.toStringAsFixed(2)} ${y.toStringAsFixed(2)} ${w.toStringAsFixed(2)} ${h.toStringAsFixed(2)} re S\n');
 
         // Draw signature strokes if provided, or synthetic stylish stroke
         if (options.strokePoints != null && options.strokePoints!.length >= 2) {
           streamBuffer.write('0.05 0.15 0.5 RG 2 w 1 J 1 j\n');
           final p0 = options.strokePoints![0];
-          streamBuffer.write('${p0[0].toStringAsFixed(2)} ${p0[1].toStringAsFixed(2)} m\n');
+          streamBuffer.write(
+              '${p0[0].toStringAsFixed(2)} ${p0[1].toStringAsFixed(2)} m\n');
           for (int i = 1; i < options.strokePoints!.length; i++) {
             final pt = options.strokePoints![i];
-            streamBuffer.write('${pt[0].toStringAsFixed(2)} ${pt[1].toStringAsFixed(2)} l\n');
+            streamBuffer.write(
+                '${pt[0].toStringAsFixed(2)} ${pt[1].toStringAsFixed(2)} l\n');
           }
           streamBuffer.write('S\n');
         } else {
           // Default professional wave stroke
           streamBuffer.write('0.05 0.15 0.5 RG 2 w 1 J 1 j\n');
           final midY = y + h * 0.45;
-          streamBuffer.write('${(x + 15).toStringAsFixed(2)} ${midY.toStringAsFixed(2)} m\n');
-          streamBuffer.write('${(x + w * 0.3).toStringAsFixed(2)} ${(midY + h * 0.3).toStringAsFixed(2)} l\n');
-          streamBuffer.write('${(x + w * 0.5).toStringAsFixed(2)} ${(midY - h * 0.2).toStringAsFixed(2)} l\n');
-          streamBuffer.write('${(x + w * 0.7).toStringAsFixed(2)} ${(midY + h * 0.25).toStringAsFixed(2)} l\n');
-          streamBuffer.write('${(x + w - 15).toStringAsFixed(2)} ${midY.toStringAsFixed(2)} l S\n');
+          streamBuffer.write(
+              '${(x + 15).toStringAsFixed(2)} ${midY.toStringAsFixed(2)} m\n');
+          streamBuffer.write(
+              '${(x + w * 0.3).toStringAsFixed(2)} ${(midY + h * 0.3).toStringAsFixed(2)} l\n');
+          streamBuffer.write(
+              '${(x + w * 0.5).toStringAsFixed(2)} ${(midY - h * 0.2).toStringAsFixed(2)} l\n');
+          streamBuffer.write(
+              '${(x + w * 0.7).toStringAsFixed(2)} ${(midY + h * 0.25).toStringAsFixed(2)} l\n');
+          streamBuffer.write(
+              '${(x + w - 15).toStringAsFixed(2)} ${midY.toStringAsFixed(2)} l S\n');
         }
 
         // Subtext
         final escName = escapePdfText(options.signerName);
         streamBuffer.write('BT /F_SIG 8 Tf 0.3 0.3 0.3 rg\n');
-        streamBuffer.write('${(x + 8).toStringAsFixed(2)} ${(y + 6).toStringAsFixed(2)} Td\n');
+        streamBuffer.write(
+            '${(x + 8).toStringAsFixed(2)} ${(y + 6).toStringAsFixed(2)} Td\n');
         streamBuffer.write('(Digitally verified mark: $escName) Tj ET\n');
         streamBuffer.write('Q\n');
         break;
@@ -236,9 +247,11 @@ class PdfSignatureService {
         // Background and border
         streamBuffer.write('q\n');
         streamBuffer.write('0.98 0.98 0.98 rg\n');
-        streamBuffer.write('${x.toStringAsFixed(2)} ${y.toStringAsFixed(2)} ${w.toStringAsFixed(2)} ${h.toStringAsFixed(2)} re f\n');
+        streamBuffer.write(
+            '${x.toStringAsFixed(2)} ${y.toStringAsFixed(2)} ${w.toStringAsFixed(2)} ${h.toStringAsFixed(2)} re f\n');
         streamBuffer.write('0.3 0.4 0.5 RG 1 w\n');
-        streamBuffer.write('${x.toStringAsFixed(2)} ${y.toStringAsFixed(2)} ${w.toStringAsFixed(2)} ${h.toStringAsFixed(2)} re S\n');
+        streamBuffer.write(
+            '${x.toStringAsFixed(2)} ${y.toStringAsFixed(2)} ${w.toStringAsFixed(2)} ${h.toStringAsFixed(2)} re S\n');
 
         // Main text
         final text = options.typedText ?? options.signerName;
@@ -246,13 +259,16 @@ class PdfSignatureService {
         final escSigner = escapePdfText(options.signerName);
 
         streamBuffer.write('BT /F_SIG 16 Tf 0.1 0.15 0.4 rg\n');
-        streamBuffer.write('${(x + 12).toStringAsFixed(2)} ${(y + h * 0.45).toStringAsFixed(2)} Td\n');
+        streamBuffer.write(
+            '${(x + 12).toStringAsFixed(2)} ${(y + h * 0.45).toStringAsFixed(2)} Td\n');
         streamBuffer.write('($escText) Tj ET\n');
 
         // Subtitle
         streamBuffer.write('BT /F_SIG 7 Tf 0.4 0.4 0.4 rg\n');
-        streamBuffer.write('${(x + 12).toStringAsFixed(2)} ${(y + 8).toStringAsFixed(2)} Td\n');
-        streamBuffer.write('(Signed by $escSigner on Startup-PDF Privacy Platform) Tj ET\n');
+        streamBuffer.write(
+            '${(x + 12).toStringAsFixed(2)} ${(y + 8).toStringAsFixed(2)} Td\n');
+        streamBuffer.write(
+            '(Signed by $escSigner on Startup-PDF Privacy Platform) Tj ET\n');
         streamBuffer.write('Q\n');
         break;
 
@@ -260,13 +276,17 @@ class PdfSignatureService {
         // Image box
         streamBuffer.write('q\n');
         streamBuffer.write('0.95 0.95 0.95 rg\n');
-        streamBuffer.write('${x.toStringAsFixed(2)} ${y.toStringAsFixed(2)} ${w.toStringAsFixed(2)} ${h.toStringAsFixed(2)} re f\n');
+        streamBuffer.write(
+            '${x.toStringAsFixed(2)} ${y.toStringAsFixed(2)} ${w.toStringAsFixed(2)} ${h.toStringAsFixed(2)} re f\n');
         streamBuffer.write('0.2 0.3 0.4 RG 1 w [3 2] 0 d\n');
-        streamBuffer.write('${x.toStringAsFixed(2)} ${y.toStringAsFixed(2)} ${w.toStringAsFixed(2)} ${h.toStringAsFixed(2)} re S\n');
+        streamBuffer.write(
+            '${x.toStringAsFixed(2)} ${y.toStringAsFixed(2)} ${w.toStringAsFixed(2)} ${h.toStringAsFixed(2)} re S\n');
         final escImgName = escapePdfText(options.signerName);
         streamBuffer.write('BT /F_SIG 9 Tf 0.2 0.2 0.2 rg\n');
-        streamBuffer.write('${(x + 10).toStringAsFixed(2)} ${(y + h * 0.4).toStringAsFixed(2)} Td\n');
-        streamBuffer.write('([Electronic Signature Image: $escImgName]) Tj ET\n');
+        streamBuffer.write(
+            '${(x + 10).toStringAsFixed(2)} ${(y + h * 0.4).toStringAsFixed(2)} Td\n');
+        streamBuffer
+            .write('([Electronic Signature Image: $escImgName]) Tj ET\n');
         streamBuffer.write('Q\n');
         break;
     }

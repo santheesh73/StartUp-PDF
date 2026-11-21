@@ -166,7 +166,8 @@ class _EditPdfScreenState extends ConsumerState<EditPdfScreen> {
       progress: _progress,
       result: _result,
       error: _error,
-      onExecute: _operations.isNotEmpty && !_isProcessing ? _executeEdits : null,
+      onExecute:
+          _operations.isNotEmpty && !_isProcessing ? _executeEdits : null,
       onCancel: () => _cancellationToken?.cancel(),
       onReset: () {
         setState(() {
@@ -214,7 +215,8 @@ class _EditPdfScreenState extends ConsumerState<EditPdfScreen> {
   }
 
   Widget _buildEditorUI() {
-    final pageOps = _operations.where((o) => o.pageNumber == _currentPage).toList();
+    final pageOps =
+        _operations.where((o) => o.pageNumber == _currentPage).toList();
 
     return SingleChildScrollView(
       child: Column(
@@ -223,7 +225,8 @@ class _EditPdfScreenState extends ConsumerState<EditPdfScreen> {
           // 1. Page navigation bar
           AppCard(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -266,11 +269,16 @@ class _EditPdfScreenState extends ConsumerState<EditPdfScreen> {
                     runSpacing: 8,
                     children: [
                       _buildToolChoice(PdfEditType.text, 'Text', Icons.title),
-                      _buildToolChoice(PdfEditType.rectangle, 'Rectangle', Icons.crop_square),
-                      _buildToolChoice(PdfEditType.circle, 'Circle', Icons.circle_outlined),
-                      _buildToolChoice(PdfEditType.line, 'Line', Icons.show_chart),
-                      _buildToolChoice(PdfEditType.highlight, 'Highlight', Icons.highlight),
-                      _buildToolChoice(PdfEditType.freehand, 'Draw', Icons.draw),
+                      _buildToolChoice(PdfEditType.rectangle, 'Rectangle',
+                          Icons.crop_square),
+                      _buildToolChoice(
+                          PdfEditType.circle, 'Circle', Icons.circle_outlined),
+                      _buildToolChoice(
+                          PdfEditType.line, 'Line', Icons.show_chart),
+                      _buildToolChoice(
+                          PdfEditType.highlight, 'Highlight', Icons.highlight),
+                      _buildToolChoice(
+                          PdfEditType.freehand, 'Draw', Icons.draw),
                     ],
                   ),
                 ],
@@ -314,7 +322,8 @@ class _EditPdfScreenState extends ConsumerState<EditPdfScreen> {
                   ],
 
                   // Color Picker
-                  const Text('Color:', style: TextStyle(fontWeight: FontWeight.w600)),
+                  const Text('Color:',
+                      style: TextStyle(fontWeight: FontWeight.w600)),
                   const SizedBox(height: 8),
                   Row(
                     children: _colorOptions.map((c) {
@@ -330,12 +339,15 @@ class _EditPdfScreenState extends ConsumerState<EditPdfScreen> {
                             color: rgb,
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: isSelected ? Colors.black : Colors.transparent,
+                              color: isSelected
+                                  ? Colors.black
+                                  : Colors.transparent,
                               width: 2.5,
                             ),
                           ),
                           child: isSelected
-                              ? const Icon(Icons.check, size: 16, color: Colors.white)
+                              ? const Icon(Icons.check,
+                                  size: 16, color: Colors.white)
                               : null,
                         ),
                       );
@@ -387,7 +399,8 @@ class _EditPdfScreenState extends ConsumerState<EditPdfScreen> {
                   if (pageOps.isEmpty)
                     const Text(
                       'No edits on this page yet. Use the tools above to add elements.',
-                      style: TextStyle(color: AppColors.mutedText, fontSize: 13),
+                      style:
+                          TextStyle(color: AppColors.mutedText, fontSize: 13),
                     )
                   else
                     ...pageOps.map(
@@ -399,7 +412,8 @@ class _EditPdfScreenState extends ConsumerState<EditPdfScreen> {
                               ? 'Text: "${op.text}"'
                               : op.type.name.toUpperCase(),
                         ),
-                        subtitle: Text('Pos: (${op.x.toInt()}, ${op.y.toInt()})'),
+                        subtitle:
+                            Text('Pos: (${op.x.toInt()}, ${op.y.toInt()})'),
                         trailing: IconButton(
                           icon: const Icon(Icons.delete_outline, size: 18),
                           onPressed: () {

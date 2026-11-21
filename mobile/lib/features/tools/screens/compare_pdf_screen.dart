@@ -90,7 +90,8 @@ class _ComparePdfScreenState extends ConsumerState<ComparePdfScreen> {
       _isProcessing = true;
       _error = null;
       _result = null;
-      _progress = ProcessingProgressContract.indeterminate('Generating PDF comparison report...');
+      _progress = ProcessingProgressContract.indeterminate(
+          'Generating PDF comparison report...');
     });
 
     _cancellationToken = CancellationToken();
@@ -156,7 +157,8 @@ class _ComparePdfScreenState extends ConsumerState<ComparePdfScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.compare_arrows, size: 48, color: AppTheme.primaryColor),
+              const Icon(Icons.compare_arrows,
+                  size: 48, color: AppTheme.primaryColor),
               const SizedBox(height: 12),
               const Text(
                 'Select Two Documents to Compare',
@@ -196,16 +198,21 @@ class _ComparePdfScreenState extends ConsumerState<ComparePdfScreen> {
                     children: [
                       const Text(
                         'Original Document',
-                        style: TextStyle(fontSize: 11, color: Colors.grey, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                            fontSize: 11,
+                            color: Colors.grey,
+                            fontWeight: FontWeight.bold),
                       ),
                       Text(
                         _doc1!.fileName,
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                        style: const TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 13),
                         overflow: TextOverflow.ellipsis,
                       ),
                       Text(
                         '${_doc1!.pageCount} pages • ${(_doc1!.fileSizeBytes / 1024).toStringAsFixed(1)} KB',
-                        style: const TextStyle(color: Colors.grey, fontSize: 11),
+                        style:
+                            const TextStyle(color: Colors.grey, fontSize: 11),
                       ),
                     ],
                   ),
@@ -227,16 +234,21 @@ class _ComparePdfScreenState extends ConsumerState<ComparePdfScreen> {
                     children: [
                       const Text(
                         'Revised Document',
-                        style: TextStyle(fontSize: 11, color: Colors.grey, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                            fontSize: 11,
+                            color: Colors.grey,
+                            fontWeight: FontWeight.bold),
                       ),
                       Text(
                         _doc2!.fileName,
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                        style: const TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 13),
                         overflow: TextOverflow.ellipsis,
                       ),
                       Text(
                         '${_doc2!.pageCount} pages • ${(_doc2!.fileSizeBytes / 1024).toStringAsFixed(1)} KB',
-                        style: const TextStyle(color: Colors.grey, fontSize: 11),
+                        style:
+                            const TextStyle(color: Colors.grey, fontSize: 11),
                       ),
                     ],
                   ),
@@ -269,12 +281,15 @@ class _ComparePdfScreenState extends ConsumerState<ComparePdfScreen> {
                     children: [
                       const Text(
                         'Overall Document Similarity',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 13),
                       ),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
-                          color: _comparisonReport!.overallSimilarityPercent >= 99.0
+                          color: _comparisonReport!.overallSimilarityPercent >=
+                                  99.0
                               ? Colors.green.shade600
                               : Colors.amber.shade800,
                           borderRadius: BorderRadius.circular(6),
@@ -333,8 +348,10 @@ class _ComparePdfScreenState extends ConsumerState<ComparePdfScreen> {
             ),
             const SizedBox(height: 8),
             ..._comparisonReport!.pages.map((p) {
-              final pNum1 = p.pageNumberDoc1 != null ? 'P${p.pageNumberDoc1}' : '-';
-              final pNum2 = p.pageNumberDoc2 != null ? 'P${p.pageNumberDoc2}' : '-';
+              final pNum1 =
+                  p.pageNumberDoc1 != null ? 'P${p.pageNumberDoc1}' : '-';
+              final pNum2 =
+                  p.pageNumberDoc2 != null ? 'P${p.pageNumberDoc2}' : '-';
               return Card(
                 elevation: 0,
                 shape: RoundedRectangleBorder(
@@ -346,7 +363,8 @@ class _ComparePdfScreenState extends ConsumerState<ComparePdfScreen> {
                   child: Row(
                     children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
                           color: p.status == PageComparisonStatus.identical
                               ? Colors.green.shade100
@@ -355,7 +373,8 @@ class _ComparePdfScreenState extends ConsumerState<ComparePdfScreen> {
                         ),
                         child: Text(
                           '$pNum1 → $pNum2',
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                          style: const TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 12),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -368,14 +387,16 @@ class _ComparePdfScreenState extends ConsumerState<ComparePdfScreen> {
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 12,
-                                color: p.status == PageComparisonStatus.identical
-                                    ? Colors.green.shade800
-                                    : Colors.amber.shade900,
+                                color:
+                                    p.status == PageComparisonStatus.identical
+                                        ? Colors.green.shade800
+                                        : Colors.amber.shade900,
                               ),
                             ),
                             Text(
                               '${p.similarityPercent}% similarity • ${p.textDifferencesCount} difference(s)',
-                              style: const TextStyle(color: Colors.grey, fontSize: 11),
+                              style: const TextStyle(
+                                  color: Colors.grey, fontSize: 11),
                             ),
                           ],
                         ),
@@ -396,7 +417,8 @@ class _ComparePdfScreenState extends ConsumerState<ComparePdfScreen> {
       children: [
         Text(
           value,
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: color),
+          style: TextStyle(
+              fontWeight: FontWeight.bold, fontSize: 16, color: color),
         ),
         Text(
           label,

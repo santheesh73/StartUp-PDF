@@ -71,7 +71,8 @@ class _SignPdfScreenState extends ConsumerState<SignPdfScreen> {
       _isProcessing = true;
       _error = null;
       _result = null;
-      _progress = ProcessingProgressContract.indeterminate('Applying electronic signature mark...');
+      _progress = ProcessingProgressContract.indeterminate(
+          'Applying electronic signature mark...');
     });
 
     _cancellationToken = CancellationToken();
@@ -88,9 +89,10 @@ class _SignPdfScreenState extends ConsumerState<SignPdfScreen> {
           ? 'Authorized Signer'
           : _signerNameController.text.trim(),
       typedText: _signerNameController.text.trim(),
-      strokePoints: _signatureType == SignatureType.drawn && _drawnStrokes.isNotEmpty
-          ? _drawnStrokes
-          : null,
+      strokePoints:
+          _signatureType == SignatureType.drawn && _drawnStrokes.isNotEmpty
+              ? _drawnStrokes
+              : null,
     );
 
     final request = PdfOperationRequest(
@@ -153,7 +155,8 @@ class _SignPdfScreenState extends ConsumerState<SignPdfScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.draw_outlined, size: 48, color: AppTheme.primaryColor),
+              const Icon(Icons.draw_outlined,
+                  size: 48, color: AppTheme.primaryColor),
               const SizedBox(height: 12),
               const Text(
                 'No PDF Selected for Signing',
@@ -192,12 +195,14 @@ class _SignPdfScreenState extends ConsumerState<SignPdfScreen> {
                     children: [
                       Text(
                         _selectedDoc!.fileName,
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                        style: const TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 14),
                         overflow: TextOverflow.ellipsis,
                       ),
                       Text(
                         '${_selectedDoc!.pageCount} page(s) • ${(_selectedDoc!.fileSizeBytes / 1024).toStringAsFixed(1)} KB',
-                        style: const TextStyle(color: Colors.grey, fontSize: 12),
+                        style:
+                            const TextStyle(color: Colors.grey, fontSize: 12),
                       ),
                     ],
                   ),
@@ -283,8 +288,13 @@ class _SignPdfScreenState extends ConsumerState<SignPdfScreen> {
                     setState(() {
                       // Normalize coordinates relative to signature box
                       _drawnStrokes.add([
-                        _posX + (details.localPosition.dx.clamp(0, 200) / 200.0) * 160.0,
-                        _posY + ((130 - details.localPosition.dy.clamp(0, 130)) / 130.0) * 50.0,
+                        _posX +
+                            (details.localPosition.dx.clamp(0, 200) / 200.0) *
+                                160.0,
+                        _posY +
+                            ((130 - details.localPosition.dy.clamp(0, 130)) /
+                                    130.0) *
+                                50.0,
                       ]);
                     });
                   }
@@ -322,7 +332,8 @@ class _SignPdfScreenState extends ConsumerState<SignPdfScreen> {
                     isDense: true,
                   ),
                   items: List.generate(_selectedDoc!.pageCount, (i) => i + 1)
-                      .map((p) => DropdownMenuItem(value: p, child: Text('Page $p')))
+                      .map((p) =>
+                          DropdownMenuItem(value: p, child: Text('Page $p')))
                       .toList(),
                   onChanged: (p) => setState(() => _selectedPage = p ?? 1),
                 ),
@@ -337,9 +348,12 @@ class _SignPdfScreenState extends ConsumerState<SignPdfScreen> {
                     isDense: true,
                   ),
                   items: const [
-                    DropdownMenuItem(value: 'bottom-right', child: Text('Bottom Right')),
-                    DropdownMenuItem(value: 'bottom-left', child: Text('Bottom Left')),
-                    DropdownMenuItem(value: 'centered', child: Text('Center Page')),
+                    DropdownMenuItem(
+                        value: 'bottom-right', child: Text('Bottom Right')),
+                    DropdownMenuItem(
+                        value: 'bottom-left', child: Text('Bottom Left')),
+                    DropdownMenuItem(
+                        value: 'centered', child: Text('Center Page')),
                   ],
                   onChanged: (pos) {
                     setState(() {

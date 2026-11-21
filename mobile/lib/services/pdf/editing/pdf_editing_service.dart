@@ -161,7 +161,8 @@ class PdfEditingService {
             streamBuffer.write('q ');
             if (gsAlias.isNotEmpty) streamBuffer.write('/$gsAlias gs ');
             streamBuffer.write('$r $g $b rg BT /F_ED_H $fs Tf ');
-            streamBuffer.write('${px.toStringAsFixed(2)} ${(py + vh * 0.2).toStringAsFixed(2)} Td ');
+            streamBuffer.write(
+                '${px.toStringAsFixed(2)} ${(py + vh * 0.2).toStringAsFixed(2)} Td ');
             streamBuffer.write('($escaped) Tj ET Q\n');
             break;
 
@@ -175,11 +176,14 @@ class PdfEditingService {
               Uint8List finalJpeg;
               int imgW = math.max(1, vw.toInt());
               int imgH = math.max(1, vh.toInt());
-              if (rawBytes.length > 2 && rawBytes[0] == 0xFF && rawBytes[1] == 0xD8) {
+              if (rawBytes.length > 2 &&
+                  rawBytes[0] == 0xFF &&
+                  rawBytes[1] == 0xD8) {
                 finalJpeg = rawBytes;
               } else {
                 finalJpeg = const JpegEncoder().encodeRgb(
-                  Uint8List.fromList(List.generate(imgW * imgH * 3, (i) => 220)),
+                  Uint8List.fromList(
+                      List.generate(imgW * imgH * 3, (i) => 220)),
                   imgW,
                   imgH,
                 );
@@ -205,8 +209,10 @@ class PdfEditingService {
 
               streamBuffer.write('q ');
               if (gsAlias.isNotEmpty) streamBuffer.write('/$gsAlias gs ');
-              streamBuffer.write('${vw.toStringAsFixed(2)} 0 0 ${vh.toStringAsFixed(2)} ');
-              streamBuffer.write('${px.toStringAsFixed(2)} ${py.toStringAsFixed(2)} cm ');
+              streamBuffer.write(
+                  '${vw.toStringAsFixed(2)} 0 0 ${vh.toStringAsFixed(2)} ');
+              streamBuffer.write(
+                  '${px.toStringAsFixed(2)} ${py.toStringAsFixed(2)} cm ');
               streamBuffer.write('/$imgAlias Do Q\n');
             }
             break;
@@ -214,13 +220,16 @@ class PdfEditingService {
           case PdfEditType.rectangle:
             streamBuffer.write('q ');
             if (gsAlias.isNotEmpty) streamBuffer.write('/$gsAlias gs ');
-            streamBuffer.write('${op.strokeWidth.toStringAsFixed(1)} w $r $g $b RG ');
+            streamBuffer
+                .write('${op.strokeWidth.toStringAsFixed(1)} w $r $g $b RG ');
             if (op.fillColorHex != null) {
               final fRgb = hexToRgb(op.fillColorHex!);
               streamBuffer.write('${fRgb[0]} ${fRgb[1]} ${fRgb[2]} rg ');
-              streamBuffer.write('${px.toStringAsFixed(2)} ${py.toStringAsFixed(2)} ${vw.toStringAsFixed(2)} ${vh.toStringAsFixed(2)} re B Q\n');
+              streamBuffer.write(
+                  '${px.toStringAsFixed(2)} ${py.toStringAsFixed(2)} ${vw.toStringAsFixed(2)} ${vh.toStringAsFixed(2)} re B Q\n');
             } else {
-              streamBuffer.write('${px.toStringAsFixed(2)} ${py.toStringAsFixed(2)} ${vw.toStringAsFixed(2)} ${vh.toStringAsFixed(2)} re S Q\n');
+              streamBuffer.write(
+                  '${px.toStringAsFixed(2)} ${py.toStringAsFixed(2)} ${vw.toStringAsFixed(2)} ${vh.toStringAsFixed(2)} re S Q\n');
             }
             break;
 
@@ -231,53 +240,70 @@ class PdfEditingService {
             final k = 0.55228475 * rad;
             streamBuffer.write('q ');
             if (gsAlias.isNotEmpty) streamBuffer.write('/$gsAlias gs ');
-            streamBuffer.write('${op.strokeWidth.toStringAsFixed(1)} w $r $g $b RG ');
-            streamBuffer.write('${(cx + rad).toStringAsFixed(2)} ${cy.toStringAsFixed(2)} m ');
-            streamBuffer.write('${(cx + rad).toStringAsFixed(2)} ${(cy + k).toStringAsFixed(2)} ${(cx + k).toStringAsFixed(2)} ${(cy + rad).toStringAsFixed(2)} ${cx.toStringAsFixed(2)} ${(cy + rad).toStringAsFixed(2)} c ');
-            streamBuffer.write('${(cx - k).toStringAsFixed(2)} ${(cy + rad).toStringAsFixed(2)} ${(cx - rad).toStringAsFixed(2)} ${(cy + k).toStringAsFixed(2)} ${(cx - rad).toStringAsFixed(2)} ${cy.toStringAsFixed(2)} c ');
-            streamBuffer.write('${(cx - rad).toStringAsFixed(2)} ${(cy - k).toStringAsFixed(2)} ${(cx - k).toStringAsFixed(2)} ${(cy - rad).toStringAsFixed(2)} ${cx.toStringAsFixed(2)} ${(cy - rad).toStringAsFixed(2)} c ');
-            streamBuffer.write('${(cx + k).toStringAsFixed(2)} ${(cy - rad).toStringAsFixed(2)} ${(cx + rad).toStringAsFixed(2)} ${(cy - k).toStringAsFixed(2)} ${(cx + rad).toStringAsFixed(2)} ${cy.toStringAsFixed(2)} c S Q\n');
+            streamBuffer
+                .write('${op.strokeWidth.toStringAsFixed(1)} w $r $g $b RG ');
+            streamBuffer.write(
+                '${(cx + rad).toStringAsFixed(2)} ${cy.toStringAsFixed(2)} m ');
+            streamBuffer.write(
+                '${(cx + rad).toStringAsFixed(2)} ${(cy + k).toStringAsFixed(2)} ${(cx + k).toStringAsFixed(2)} ${(cy + rad).toStringAsFixed(2)} ${cx.toStringAsFixed(2)} ${(cy + rad).toStringAsFixed(2)} c ');
+            streamBuffer.write(
+                '${(cx - k).toStringAsFixed(2)} ${(cy + rad).toStringAsFixed(2)} ${(cx - rad).toStringAsFixed(2)} ${(cy + k).toStringAsFixed(2)} ${(cx - rad).toStringAsFixed(2)} ${cy.toStringAsFixed(2)} c ');
+            streamBuffer.write(
+                '${(cx - rad).toStringAsFixed(2)} ${(cy - k).toStringAsFixed(2)} ${(cx - k).toStringAsFixed(2)} ${(cy - rad).toStringAsFixed(2)} ${cx.toStringAsFixed(2)} ${(cy - rad).toStringAsFixed(2)} c ');
+            streamBuffer.write(
+                '${(cx + k).toStringAsFixed(2)} ${(cy - rad).toStringAsFixed(2)} ${(cx + rad).toStringAsFixed(2)} ${(cy - k).toStringAsFixed(2)} ${(cx + rad).toStringAsFixed(2)} ${cy.toStringAsFixed(2)} c S Q\n');
             break;
 
           case PdfEditType.line:
           case PdfEditType.arrow:
             streamBuffer.write('q ');
             if (gsAlias.isNotEmpty) streamBuffer.write('/$gsAlias gs ');
-            streamBuffer.write('${op.strokeWidth.toStringAsFixed(1)} w $r $g $b RG 1 J ');
-            streamBuffer.write('${px.toStringAsFixed(2)} ${py.toStringAsFixed(2)} m ');
-            streamBuffer.write('${(px + vw).toStringAsFixed(2)} ${(py + vh).toStringAsFixed(2)} l S Q\n');
+            streamBuffer.write(
+                '${op.strokeWidth.toStringAsFixed(1)} w $r $g $b RG 1 J ');
+            streamBuffer
+                .write('${px.toStringAsFixed(2)} ${py.toStringAsFixed(2)} m ');
+            streamBuffer.write(
+                '${(px + vw).toStringAsFixed(2)} ${(py + vh).toStringAsFixed(2)} l S Q\n');
             break;
 
           case PdfEditType.highlight:
             streamBuffer.write('q /GS_50 gs 1 0.95 0.2 rg ');
-            streamBuffer.write('${px.toStringAsFixed(2)} ${py.toStringAsFixed(2)} ${vw.toStringAsFixed(2)} ${vh.toStringAsFixed(2)} re f Q\n');
+            streamBuffer.write(
+                '${px.toStringAsFixed(2)} ${py.toStringAsFixed(2)} ${vw.toStringAsFixed(2)} ${vh.toStringAsFixed(2)} re f Q\n');
             break;
 
           case PdfEditType.underline:
             streamBuffer.write('q $r $g $b RG 1.5 w ');
-            streamBuffer.write('${px.toStringAsFixed(2)} ${py.toStringAsFixed(2)} m ');
-            streamBuffer.write('${(px + vw).toStringAsFixed(2)} ${py.toStringAsFixed(2)} l S Q\n');
+            streamBuffer
+                .write('${px.toStringAsFixed(2)} ${py.toStringAsFixed(2)} m ');
+            streamBuffer.write(
+                '${(px + vw).toStringAsFixed(2)} ${py.toStringAsFixed(2)} l S Q\n');
             break;
 
           case PdfEditType.strikeout:
             final midY = py + vh / 2.0;
             streamBuffer.write('q $r $g $b RG 1.5 w ');
-            streamBuffer.write('${px.toStringAsFixed(2)} ${midY.toStringAsFixed(2)} m ');
-            streamBuffer.write('${(px + vw).toStringAsFixed(2)} ${midY.toStringAsFixed(2)} l S Q\n');
+            streamBuffer.write(
+                '${px.toStringAsFixed(2)} ${midY.toStringAsFixed(2)} m ');
+            streamBuffer.write(
+                '${(px + vw).toStringAsFixed(2)} ${midY.toStringAsFixed(2)} l S Q\n');
             break;
 
           case PdfEditType.freehand:
             if (op.points.length >= 2) {
               streamBuffer.write('q ');
               if (gsAlias.isNotEmpty) streamBuffer.write('/$gsAlias gs ');
-              streamBuffer.write('${op.strokeWidth.toStringAsFixed(1)} w $r $g $b RG 1 J 1 j ');
+              streamBuffer.write(
+                  '${op.strokeWidth.toStringAsFixed(1)} w $r $g $b RG 1 J 1 j ');
               final p0 = op.points[0];
               final pt0Y = effH - p0.y;
-              streamBuffer.write('${p0.x.toStringAsFixed(2)} ${pt0Y.toStringAsFixed(2)} m ');
+              streamBuffer.write(
+                  '${p0.x.toStringAsFixed(2)} ${pt0Y.toStringAsFixed(2)} m ');
               for (int i = 1; i < op.points.length; i++) {
                 final pt = op.points[i];
                 final pY = effH - pt.y;
-                streamBuffer.write('${pt.x.toStringAsFixed(2)} ${pY.toStringAsFixed(2)} l ');
+                streamBuffer.write(
+                    '${pt.x.toStringAsFixed(2)} ${pY.toStringAsFixed(2)} l ');
               }
               streamBuffer.write('S Q\n');
             }

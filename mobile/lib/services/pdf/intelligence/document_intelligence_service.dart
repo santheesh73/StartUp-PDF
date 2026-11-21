@@ -188,7 +188,8 @@ class DocumentIntelligenceService {
     ));
 
     // Check 2: Header magic bytes
-    final headerStr = utf8.decode(bytes.take(1024).toList(), allowMalformed: true);
+    final headerStr =
+        utf8.decode(bytes.take(1024).toList(), allowMalformed: true);
     final hasHeader = headerStr.contains('%PDF-');
     if (!hasHeader) {
       errors.add('Missing %PDF- header in document preamble.');
@@ -209,11 +210,13 @@ class DocumentIntelligenceService {
     final parser = PdfParser(bytes);
     final parseResult = parser.parse();
     if (parseResult.isFailure) {
-      errors.add('Document parsing failed: ${parseResult.errorOrNull?.message}');
+      errors
+          .add('Document parsing failed: ${parseResult.errorOrNull?.message}');
       checks.add(ValidationCheckModel(
         name: 'structure_parse',
         passed: false,
-        message: 'ISO 32000-1 parsing failed: ${parseResult.errorOrNull?.message}',
+        message:
+            'ISO 32000-1 parsing failed: ${parseResult.errorOrNull?.message}',
       ));
       return DocumentValidationReportModel(
         isValid: false,
@@ -273,12 +276,15 @@ class DocumentIntelligenceService {
     if (!validDims) errors.add('Invalid MediaBox dimensions detected.');
 
     // Check 6: EOF marker
-    final tailStr = utf8.decode(bytes.skip(math.max(0, bytes.length - 1024)).toList(), allowMalformed: true);
+    final tailStr = utf8.decode(
+        bytes.skip(math.max(0, bytes.length - 1024)).toList(),
+        allowMalformed: true);
     final hasEof = tailStr.contains('%%EOF');
     checks.add(ValidationCheckModel(
       name: 'eof_marker',
       passed: hasEof,
-      message: hasEof ? '%%EOF marker present.' : 'Missing %%EOF marker near EOF.',
+      message:
+          hasEof ? '%%EOF marker present.' : 'Missing %%EOF marker near EOF.',
     ));
     if (!hasEof) warnings.add('Missing %%EOF marker near EOF.');
 
@@ -318,14 +324,16 @@ class DocumentIntelligenceService {
       infoId = doc.infoRef!.objNumber;
       final existingInfoObj = newObjects[infoId]!;
       final entries = existingInfoObj.value is PdfDictionary
-          ? Map<String, PdfObject>.from((existingInfoObj.value as PdfDictionary).entries)
+          ? Map<String, PdfObject>.from(
+              (existingInfoObj.value as PdfDictionary).entries)
           : <String, PdfObject>{};
 
       if (title != null) entries['Title'] = PdfString(title);
       if (author != null) entries['Author'] = PdfString(author);
       if (subject != null) entries['Subject'] = PdfString(subject);
       if (keywords != null) entries['Keywords'] = PdfString(keywords);
-      entries['ModDate'] = PdfString('D:${DateTime.now().toUtc().toIso8601String().replaceAll(RegExp(r'[-:T]'), '').split('.').first}Z');
+      entries['ModDate'] = PdfString(
+          'D:${DateTime.now().toUtc().toIso8601String().replaceAll(RegExp(r'[-:T]'), '').split('.').first}Z');
 
       newObjects[infoId] = PdfIndirectObject(
         objNumber: infoId,
@@ -336,7 +344,8 @@ class DocumentIntelligenceService {
       infoId = ++maxId;
       final entries = <String, PdfObject>{
         'Creator': const PdfString('Startup-PDF Mobile Engine'),
-        'CreationDate': PdfString('D:${DateTime.now().toUtc().toIso8601String().replaceAll(RegExp(r'[-:T]'), '').split('.').first}Z'),
+        'CreationDate': PdfString(
+            'D:${DateTime.now().toUtc().toIso8601String().replaceAll(RegExp(r'[-:T]'), '').split('.').first}Z'),
       };
       if (title != null) entries['Title'] = PdfString(title);
       if (author != null) entries['Author'] = PdfString(author);

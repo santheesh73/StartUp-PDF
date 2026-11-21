@@ -130,7 +130,8 @@ class _PdfFormsScreenState extends ConsumerState<PdfFormsScreen> {
       _isProcessing = true;
       _error = null;
       _result = null;
-      _progress = ProcessingProgressContract.indeterminate('Populating form...');
+      _progress =
+          ProcessingProgressContract.indeterminate('Populating form...');
     });
 
     _cancellationToken = CancellationToken();
@@ -175,7 +176,8 @@ class _PdfFormsScreenState extends ConsumerState<PdfFormsScreen> {
       progress: _progress,
       result: _result,
       error: _error,
-      onExecute: _selectedDoc != null && !_isProcessing ? _executeFormFill : null,
+      onExecute:
+          _selectedDoc != null && !_isProcessing ? _executeFormFill : null,
       onCancel: () => _cancellationToken?.cancel(),
       onReset: () {
         setState(() {
@@ -262,7 +264,8 @@ class _PdfFormsScreenState extends ConsumerState<PdfFormsScreen> {
                     title: const Text('Flatten Form on Export'),
                     subtitle: const Text(
                       'Converts interactive fields into permanent page text and checkmarks, disabling further editing.',
-                      style: TextStyle(fontSize: 12, color: AppColors.mutedText),
+                      style:
+                          TextStyle(fontSize: 12, color: AppColors.mutedText),
                     ),
                     value: _flattenForm,
                     onChanged: (val) => setState(() => _flattenForm = val),
@@ -313,7 +316,8 @@ class _PdfFormsScreenState extends ConsumerState<PdfFormsScreen> {
                             ),
                             child: const Text(
                               'Read Only',
-                              style: TextStyle(fontSize: 10, color: Colors.grey),
+                              style:
+                                  TextStyle(fontSize: 10, color: Colors.grey),
                             ),
                           ),
                       ],
@@ -332,8 +336,8 @@ class _PdfFormsScreenState extends ConsumerState<PdfFormsScreen> {
 
   Widget _buildFieldControl(PdfFormFieldModel field) {
     if (field.type == PdfFormFieldType.checkbox) {
-      final isChecked = _fieldValues[field.name] == true ||
-          _fieldValues[field.name] == 'Yes';
+      final isChecked =
+          _fieldValues[field.name] == true || _fieldValues[field.name] == 'Yes';
       return CheckboxListTile(
         contentPadding: EdgeInsets.zero,
         title: Text(field.name),

@@ -50,7 +50,8 @@ void main() {
     test('PageRangeParser permutation validation for organize-pages', () {
       const totalPages = 3;
       // User specifies 1-based "3, 1, 2", internal adapter receives 0-based [2, 0, 1]
-      final permResult = PageRangeParser.parsePermutation('3, 1, 2', totalPages);
+      final permResult =
+          PageRangeParser.parsePermutation('3, 1, 2', totalPages);
       expect(permResult.isSuccess, isTrue);
       expect(permResult.dataOrNull, equals([2, 0, 1]));
 
@@ -59,7 +60,8 @@ void main() {
       expect(dupResult.isFailure, isTrue);
 
       // Incomplete sequence rejection
-      final incompleteResult = PageRangeParser.parsePermutation('2, 1', totalPages);
+      final incompleteResult =
+          PageRangeParser.parsePermutation('2, 1', totalPages);
       expect(incompleteResult.isFailure, isTrue);
     });
   });

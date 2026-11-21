@@ -33,11 +33,13 @@ Uint8List _makeMinimalPdfBytes({
 
   // 2 0 obj: Pages
   offsets.add(buffer.length);
-  buffer.write('2 0 obj\n<< /Type /Pages /Kids [ 3 0 R ] /Count 1 >>\nendobj\n');
+  buffer
+      .write('2 0 obj\n<< /Type /Pages /Kids [ 3 0 R ] /Count 1 >>\nendobj\n');
 
   // 3 0 obj: Page
   offsets.add(buffer.length);
-  buffer.write('3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [ 0 0 612 792 ] /Contents 4 0 R >>\nendobj\n');
+  buffer.write(
+      '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [ 0 0 612 792 ] /Contents 4 0 R >>\nendobj\n');
 
   // 4 0 obj: Content
   var streamContent = 'BT /F1 12 Tf 72 712 Td ($text) Tj ET\n';
@@ -52,11 +54,13 @@ Uint8List _makeMinimalPdfBytes({
   }
 
   offsets.add(buffer.length);
-  buffer.write('4 0 obj\n<< /Length ${streamContent.length} >>\nstream\n$streamContent\nendstream\nendobj\n');
+  buffer.write(
+      '4 0 obj\n<< /Length ${streamContent.length} >>\nstream\n$streamContent\nendstream\nendobj\n');
 
   // 5 0 obj: Info
   offsets.add(buffer.length);
-  buffer.write('5 0 obj\n<< /Title ($title) /Author (Startup-PDF Privacy) >>\nendobj\n');
+  buffer.write(
+      '5 0 obj\n<< /Title ($title) /Author (Startup-PDF Privacy) >>\nendobj\n');
 
   int totalObjs = 6;
 
@@ -78,14 +82,16 @@ Uint8List _makeMinimalPdfBytes({
   }
 
   // Trailer
-  buffer.write('trailer\n<< /Size $totalObjs /Root 1 0 R /Info 5 0 R >>\nstartxref\n$startXref\n%%EOF\n');
+  buffer.write(
+      'trailer\n<< /Size $totalObjs /Root 1 0 R /Info 5 0 R >>\nstartxref\n$startXref\n%%EOF\n');
 
   return Uint8List.fromList(utf8.encode(buffer.toString()));
 }
 
 void main() {
   group('Phase 12: Mobile Security & Signature Services Tests', () {
-    test('PdfSignatureService applies visual typed and drawn signature stamps', () {
+    test('PdfSignatureService applies visual typed and drawn signature stamps',
+        () {
       const service = PdfSignatureService();
       final pdfBytes = _makeMinimalPdfBytes();
       final parsed = PdfParser(pdfBytes).parse().dataOrNull!;
@@ -139,25 +145,33 @@ void main() {
       expect(textDrawn, contains('Digitally verified mark'));
     });
 
-    test('PdfSignatureService detects digital signature dictionaries and byte ranges', () {
+    test(
+        'PdfSignatureService detects digital signature dictionaries and byte ranges',
+        () {
       const service = PdfSignatureService();
       final pdfBytes = _makeMinimalPdfBytes(includeSignature: true);
       final parsed = PdfParser(pdfBytes).parse().dataOrNull!;
 
       final inspectResult = service.inspectSignatures(parsed, 600);
       expect(inspectResult.totalSignatures, equals(1));
-      expect(inspectResult.signatures.first.signerName, equals('Alice Engineer'));
+      expect(
+          inspectResult.signatures.first.signerName, equals('Alice Engineer'));
       expect(inspectResult.signatures.first.reason, equals('Design Approval'));
-      expect(inspectResult.signatures.first.byteRange, equals([0, 200, 400, 200]));
+      expect(
+          inspectResult.signatures.first.byteRange, equals([0, 200, 400, 200]));
       expect(inspectResult.signatures.first.isValid, isTrue);
       expect(inspectResult.hasValidSignatures, isTrue);
       expect(inspectResult.hasTamperedSignatures, isFalse);
     });
 
-    test('PdfComparisonService performs dual-document text & geometry comparison', () {
+    test(
+        'PdfComparisonService performs dual-document text & geometry comparison',
+        () {
       const service = PdfComparisonService();
-      final doc1Bytes = _makeMinimalPdfBytes(text: 'Contract Version 1.0\nGoverning Law: Delaware');
-      final doc2Bytes = _makeMinimalPdfBytes(text: 'Contract Version 2.0\nGoverning Law: Delaware');
+      final doc1Bytes = _makeMinimalPdfBytes(
+          text: 'Contract Version 1.0\nGoverning Law: Delaware');
+      final doc2Bytes = _makeMinimalPdfBytes(
+          text: 'Contract Version 2.0\nGoverning Law: Delaware');
 
       final parsed1 = PdfParser(doc1Bytes).parse().dataOrNull!;
       final parsed2 = PdfParser(doc2Bytes).parse().dataOrNull!;
@@ -199,7 +213,8 @@ void main() {
       expect(unres.canExtractAccessibility, isTrue);
     });
 
-    test('PdfSecurityService detects active content without executing scripts', () {
+    test('PdfSecurityService detects active content without executing scripts',
+        () {
       const service = PdfSecurityService();
 
       // Clean document
@@ -222,26 +237,42 @@ void main() {
       expect(activeReport.activeContent.hasJavascript, isTrue);
       expect(activeReport.activeContent.hasLaunchActions, isTrue);
       expect(activeReport.activeContent.hasExternalUris, isTrue);
-      expect(activeReport.activeContent.externalUris, contains('https://startup-pdf.io/verify'));
+      expect(activeReport.activeContent.externalUris,
+          contains('https://startup-pdf.io/verify'));
       expect(activeReport.isSafeVerdict, isFalse);
 
       // Verify risk indicators
-      expect(activeReport.riskIndicators.any((r) => r.severity == SecurityRiskSeverity.high), isTrue);
-      expect(activeReport.riskIndicators.any((r) => r.severity == SecurityRiskSeverity.medium), isTrue);
+      expect(
+          activeReport.riskIndicators
+              .any((r) => r.severity == SecurityRiskSeverity.high),
+          isTrue);
+      expect(
+          activeReport.riskIndicators
+              .any((r) => r.severity == SecurityRiskSeverity.medium),
+          isTrue);
     });
 
-    test('DartPdfEngine handles sign-pdf and compare-pdf in capability reporting and execution', () async {
+    test(
+        'DartPdfEngine handles sign-pdf and compare-pdf in capability reporting and execution',
+        () async {
       final engine = DartPdfEngine();
       await engine.initialize();
 
       expect(engine.capabilities.supportsTool('sign-pdf'), isTrue);
       expect(engine.capabilities.supportsTool('compare-pdf'), isTrue);
-      expect(engine.capabilities.supportsCapability(EngineCapability.signPdf), isTrue);
-      expect(engine.capabilities.supportsCapability(EngineCapability.comparePdf), isTrue);
-      expect(engine.capabilities.supportsCapability(EngineCapability.securityInspection), isTrue);
+      expect(engine.capabilities.supportsCapability(EngineCapability.signPdf),
+          isTrue);
+      expect(
+          engine.capabilities.supportsCapability(EngineCapability.comparePdf),
+          isTrue);
+      expect(
+          engine.capabilities
+              .supportsCapability(EngineCapability.securityInspection),
+          isTrue);
 
       // Test execute sign-pdf
-      final tempDir = await Directory.systemTemp.createTemp('dart_engine_phase12_');
+      final tempDir =
+          await Directory.systemTemp.createTemp('dart_engine_phase12_');
       try {
         final sample1File = File('${tempDir.path}/doc1.pdf');
         await sample1File.writeAsBytes(_makeMinimalPdfBytes(title: 'Doc 1'));

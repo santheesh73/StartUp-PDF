@@ -534,9 +534,9 @@ class DartPdfEngine implements PdfEngine {
 
         case 'sign-pdf':
           expectedOutputPages = parsedInputs.first.pageCount;
-          final visualOpts = request.options['visualSignature']
-                  as VisualSignatureOptions? ??
-              const VisualSignatureOptions();
+          final visualOpts =
+              request.options['visualSignature'] as VisualSignatureOptions? ??
+                  const VisualSignatureOptions();
           manipulationResult = const PdfSignatureService().applyVisualSignature(
             parsedInputs.first,
             visualOpts,

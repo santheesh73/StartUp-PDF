@@ -181,9 +181,8 @@ class PdfFormService {
       // 1. Convert field appearances directly into static page content streams
       final pageFlattenCmds = <int, List<String>>{};
       for (final f in detectedFields) {
-        final val = fieldValues.containsKey(f.name)
-            ? fieldValues[f.name]
-            : f.value;
+        final val =
+            fieldValues.containsKey(f.name) ? fieldValues[f.name] : f.value;
         if (val == null || f.page == null || f.rect == null) continue;
         final pIdx = f.page! - 1;
         if (pIdx < 0 || pIdx >= doc.pages.length) continue;
@@ -197,12 +196,16 @@ class PdfFormService {
         if (f.type == PdfFormFieldType.checkbox) {
           final isChecked = val == true || val == 'Yes' || val == 'true';
           final buf = StringBuffer();
-          buf.write('q 0.98 0.98 0.98 rg 0.3 0.3 0.3 RG 1 w ${llx.toStringAsFixed(2)} ${lly.toStringAsFixed(2)} ${wBox.toStringAsFixed(2)} ${hBox.toStringAsFixed(2)} re B ');
+          buf.write(
+              'q 0.98 0.98 0.98 rg 0.3 0.3 0.3 RG 1 w ${llx.toStringAsFixed(2)} ${lly.toStringAsFixed(2)} ${wBox.toStringAsFixed(2)} ${hBox.toStringAsFixed(2)} re B ');
           if (isChecked) {
             buf.write('0.1 0.1 0.1 RG 1.8 w ');
-            buf.write('${(llx + wBox * 0.2).toStringAsFixed(2)} ${(lly + hBox * 0.48).toStringAsFixed(2)} m ');
-            buf.write('${(llx + wBox * 0.42).toStringAsFixed(2)} ${(lly + hBox * 0.22).toStringAsFixed(2)} l ');
-            buf.write('${(llx + wBox * 0.82).toStringAsFixed(2)} ${(lly + hBox * 0.78).toStringAsFixed(2)} l S ');
+            buf.write(
+                '${(llx + wBox * 0.2).toStringAsFixed(2)} ${(lly + hBox * 0.48).toStringAsFixed(2)} m ');
+            buf.write(
+                '${(llx + wBox * 0.42).toStringAsFixed(2)} ${(lly + hBox * 0.22).toStringAsFixed(2)} l ');
+            buf.write(
+                '${(llx + wBox * 0.82).toStringAsFixed(2)} ${(lly + hBox * 0.78).toStringAsFixed(2)} l S ');
           }
           buf.write('Q\n');
           pageFlattenCmds.putIfAbsent(pIdx, () => []).add(buf.toString());
@@ -212,8 +215,10 @@ class PdfFormService {
           final fs = math.max(8.0, math.min(14.0, hBox * 0.6));
           final ty = lly + math.max(2.0, (hBox - fs) / 2.0 + 1.5);
           final buf = StringBuffer();
-          buf.write('q 0.98 0.99 1 rg 0.5 0.5 0.5 RG 0.8 w ${llx.toStringAsFixed(2)} ${lly.toStringAsFixed(2)} ${wBox.toStringAsFixed(2)} ${hBox.toStringAsFixed(2)} re B ');
-          buf.write('BT /F_FL_H ${fs.toStringAsFixed(1)} Tf 0.05 0.05 0.05 rg ${(llx + 4).toStringAsFixed(2)} ${ty.toStringAsFixed(2)} Td ($escaped) Tj ET Q\n');
+          buf.write(
+              'q 0.98 0.99 1 rg 0.5 0.5 0.5 RG 0.8 w ${llx.toStringAsFixed(2)} ${lly.toStringAsFixed(2)} ${wBox.toStringAsFixed(2)} ${hBox.toStringAsFixed(2)} re B ');
+          buf.write(
+              'BT /F_FL_H ${fs.toStringAsFixed(1)} Tf 0.05 0.05 0.05 rg ${(llx + 4).toStringAsFixed(2)} ${ty.toStringAsFixed(2)} Td ($escaped) Tj ET Q\n');
           pageFlattenCmds.putIfAbsent(pIdx, () => []).add(buf.toString());
         }
       }
@@ -290,9 +295,9 @@ class PdfFormService {
       if (doc.catalogRef != null) {
         final catObj = doc.objects[doc.catalogRef!.objNumber];
         if (catObj != null && catObj.value is PdfDictionary) {
-          final catEntries =
-              Map<String, PdfObject>.from((catObj.value as PdfDictionary).entries)
-                ..remove('AcroForm');
+          final catEntries = Map<String, PdfObject>.from(
+              (catObj.value as PdfDictionary).entries)
+            ..remove('AcroForm');
           newObjects[doc.catalogRef!.objNumber] = PdfIndirectObject(
             objNumber: doc.catalogRef!.objNumber,
             value: PdfDictionary(catEntries),
@@ -308,8 +313,8 @@ class PdfFormService {
         final targetObj = newObjects[f.objectId];
         if (targetObj == null || targetObj.value is! PdfDictionary) continue;
 
-        final entries =
-            Map<String, PdfObject>.from((targetObj.value as PdfDictionary).entries);
+        final entries = Map<String, PdfObject>.from(
+            (targetObj.value as PdfDictionary).entries);
 
         if (f.type == PdfFormFieldType.checkbox) {
           final isTrue = entry.value == true ||
