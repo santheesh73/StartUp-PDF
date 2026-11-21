@@ -22,6 +22,18 @@ export type {
   ErrorResponse,
 } from "../schemas/catalog";
 
+export type {
+  PageAnalysis,
+  DocumentInspectionResponse,
+  FormField,
+  FormInspectionResponse,
+  ValidationCheck,
+  DocumentValidationResponse,
+  MetadataUpdateRequest,
+  MetadataUpdateResponse,
+  EditingCapabilitiesResponse,
+} from "../schemas/document";
+
 export class ApiError extends Error {
   readonly code: string;
   readonly status: number;

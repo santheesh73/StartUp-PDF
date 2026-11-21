@@ -168,6 +168,8 @@ describe("Cross-Platform Product Contracts Validation (Website)", () => {
         "protect-pdf",
         "redact-pdf",
         "ocr-pdf",
+        "edit-pdf",
+        "pdf-forms",
       ]);
 
       for (const tool of toolCatalogData.tools) {

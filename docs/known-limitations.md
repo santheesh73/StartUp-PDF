@@ -1,16 +1,16 @@
 # Startup-PDF — Technical Boundaries & Known Limitations
-## Phase 10 Architectural & Operational Disclosure
+## Phase 11 Architectural & Operational Disclosure
 
 **Document ID:** DOC-LIM-001  
 **Project:** Startup-PDF  
 **Subsystem:** Cross-Platform (Website, Backend, Mobile)  
-**Date:** 2026-11-07  
+**Date:** 2026-11-21  
 
 ---
 
 ## 1. Purpose
 
-In adherence to Startup-PDF's core engineering principle of transparent capability reporting, this document explicitly outlines the technical limits, operational boundaries, fidelity model, and planned capabilities of the platform as of Phase 10.
+In adherence to Startup-PDF's core engineering principle of transparent capability reporting, this document explicitly outlines the technical limits, operational boundaries, fidelity model, and planned capabilities of the platform as of Phase 11.
 
 ---
 
@@ -18,9 +18,9 @@ In adherence to Startup-PDF's core engineering principle of transparent capabili
 
 ### 2.1 Online Backend (`backend/`)
 - **Active Engines:**
-  - `StandardPdfEngine` (ISO 32000-1 pure Python PDF page organization and document security).
+  - `StandardPdfEngine` (ISO 32000-1 pure Python PDF page organization, document security, editing, forms, and intelligence).
   - `StandardConversionEngine` (Pure Python document conversion and format fidelity engine).
-- **Verified Operations (19 Tools):**
+- **Verified Operations (21 Tools):**
   1. `rotate-pdf`: Rotates all pages or custom page subsets (90°, 180°, 270° clockwise) with cumulative modulo 360 calculation.
   2. `organize-pages`: Re-indexes page order based on a validated 1-based permutation sequence.
   3. `remove-pages`: Removes specified page subsets (with safeguard preventing removal of all pages).
@@ -30,21 +30,23 @@ In adherence to Startup-PDF's core engineering principle of transparent capabili
   7. `unlock-pdf`: Decrypts authorized PDF documents using valid User or Owner passwords and permanently removes `/Encrypt` metadata.
   8. `redact-pdf`: Permanently purges underlying text tokens and glyphs from content streams, applies visual blackout overlays, and scrubs `/Info` metadata.
   9. `ocr-pdf`: Tunnels document through inspection (extractable text vs scanned raster), embeds searchable invisible text layers (`3 Tr`), and reports native engine availability.
-  10. `jpg-to-pdf`: Converts JPEG/PNG images into valid ISO 32000-1 PDF documents with proper dimensions and DPI scaling.
-  11. `word-to-pdf`: Converts Word documents (`.docx`) to clean ISO 32000-1 PDF documents preserving headings, paragraphs, and tables.
-  12. `powerpoint-to-pdf`: Converts PowerPoint presentations (`.pptx`) to landscape PDF slides preserving titles, body text, and slide order.
-  13. `excel-to-pdf`: Converts Excel workbooks (`.xlsx`) to tabular PDF pages with dynamic column auto-fitting and gridline rendering.
-  14. `html-to-pdf`: Converts HTML markup and web pages to PDF with strict SSRF filtering and clean semantic block rendering.
-  15. `pdf-to-word`: Extracts text, headings, and tabular structures from PDF into cleanly formatted OpenXML (`.docx`) documents.
-  16. `pdf-to-powerpoint`: Converts PDF pages into standard 16:9 presentation slides (`.pptx`) preserving text content and flow.
-  17. `pdf-to-excel`: Extracts tabular grid data and columnar text from PDF into structured OpenXML (`.xlsx`) workbooks.
-  18. `pdf-to-markdown`: Converts PDF content into clean CommonMark markdown with structured headings and tables.
-  19. `pdf-to-pdfa`: Converts standard PDF documents into ISO 19005-1 (PDF/A-1b) compliant archival documents with XMP metadata and sRGB OutputIntents.
-- **Other 14 Catalog Tools:** The backend accepts jobs for all canonical tools, but returns an explicit `ENGINE_UNDER_EVALUATION` status for unverified operations rather than producing mock or unverified outputs.
+  10. `edit-pdf`: Capability-aware PDF editing applying text overlays, PNG/JPEG image embeds, geometric shapes (rectangles, circles, lines, arrows), and standard annotations (highlights, strikeouts, freehand ink) with page-rotation coordinate normalization.
+  11. `pdf-forms`: AcroForm field discovery, interactive field population (text, checkboxes, radio buttons, dropdowns), and explicit form flattening converting interactive widgets into static page streams.
+  12. `jpg-to-pdf`: Converts JPEG/PNG images into valid ISO 32000-1 PDF documents with proper dimensions and DPI scaling.
+  13. `word-to-pdf`: Converts Word documents (`.docx`) to clean ISO 32000-1 PDF documents preserving headings, paragraphs, and tables.
+  14. `powerpoint-to-pdf`: Converts PowerPoint presentations (`.pptx`) to landscape PDF slides preserving titles, body text, and slide order.
+  15. `excel-to-pdf`: Converts Excel workbooks (`.xlsx`) to tabular PDF pages with dynamic column auto-fitting and gridline rendering.
+  16. `html-to-pdf`: Converts HTML markup and web pages to PDF with strict SSRF filtering and clean semantic block rendering.
+  17. `pdf-to-word`: Extracts text, headings, and tabular structures from PDF into cleanly formatted OpenXML (`.docx`) documents.
+  18. `pdf-to-powerpoint`: Converts PDF pages into standard 16:9 presentation slides (`.pptx`) preserving text content and flow.
+  19. `pdf-to-excel`: Extracts tabular grid data and columnar text from PDF into structured OpenXML (`.xlsx`) workbooks.
+  20. `pdf-to-markdown`: Converts PDF content into clean CommonMark markdown with structured headings and tables.
+  21. `pdf-to-pdfa`: Converts standard PDF documents into ISO 19005-1 (PDF/A-1b) compliant archival documents with XMP metadata and sRGB OutputIntents.
+- **Other 12 Catalog Tools:** The backend accepts jobs for all canonical tools, but returns an explicit `ENGINE_UNDER_EVALUATION` status for unverified operations rather than producing mock or unverified outputs.
 
 ### 2.2 Mobile Application (`mobile/`)
-- **Active Engine:** `DartPdfEngine` with native bindings and permissive PDF parsing.
-- **Offline Operations (13 Tools):**
+- **Active Engine:** `DartPdfEngine` with pure Dart ISO 32000-1 parsing and manipulation.
+- **Offline Operations (15 Tools):**
   1. `merge-pdf`
   2. `split-pdf`
   3. `remove-pages`
@@ -58,10 +60,12 @@ In adherence to Startup-PDF's core engineering principle of transparent capabili
   11. `watermark`
   12. `crop-pdf`
   13. `scan-to-pdf`
+  14. `edit-pdf`
+  15. `pdf-forms`
 - **Network Independence:** Mobile tools execute 100% locally on device with zero network calls, zero analytics, and zero cloud fallback.
 
-### 2.3 Planned Tools (14 Tools)
-The remaining 14 tools (such as PDF form filling, digital signatures, flattening, comparison, and PDF/X) are cataloged in `contracts/tool-catalog.json` with strict schemas, and are marked `planned` pending candidate engine evaluation.
+### 2.3 Planned Tools (12 Tools)
+The remaining 12 tools (such as digital certificate signing, document comparison, and advanced optimization) are cataloged in `contracts/tool-catalog.json` with strict schemas, and are marked `planned` pending candidate engine evaluation.
 
 ---
 
@@ -92,6 +96,22 @@ The remaining 14 tools (such as PDF form filling, digital signatures, flattening
 - **Metadata Embedding:** Generates standard XMP metadata packets adhering to the PDF/A identification schema (`pdfaExtension`, `pdfaProperty`, `pdfaid:part="1"`, `pdfaid:conformance="B"`).
 - **Catalog Normalization:** Validates and normalizes document catalog cross-references and object numbers without breaking existing stream contents.
 - **Limitation:** Does not synthesize or re-embed un-embedded Type 3 or proprietary raster fonts if the source PDF omitted them; users are notified if font outlines are incomplete.
+
+### 3.5 PDF Content Editing, Forms & Document Intelligence (Phase 11)
+- **Direct Body Text Reflow vs Capability-Aware Overlay Editing:**
+  - PDFs are compiled vector graphics drawing formats (`BT ... ET`, `Tj`, `TJ`) where characters are explicitly placed at fixed Cartesian coordinates rather than stored in semantic paragraphs.
+  - Startup-PDF enforces an honest capability model: arbitrary paragraph text reflow on arbitrary compiled third-party PDFs requires complete semantic font reconstruction and reverse-engineering of layout engines.
+  - Adding new text callouts, shapes (rectangles, circles, lines, arrows), annotations (highlights, strikeouts, underlines), freehand drawings, and embedded images is cleanly supported via ISO 32000-1 overlay streams and `/Annots` dictionaries. Direct text replacement is supported where exact matching stream patterns exist.
+- **Interactive AcroForms vs Dynamic Adobe XFA:**
+  - Standard AcroForm fields (Text `/Tx`, Checkbox `/Btn`, Radio `/Btn`, Dropdown `/Ch`, List `/Ch`) are fully detected and interactive values are set with valid normal appearance stream (`/AP -> /N`) generation.
+  - Proprietary Adobe XML Forms Architecture (XFA) dynamic packets are detected and surfaced with an explicit warning note (`Dynamic Adobe XFA Form Detected`). Dynamic XFA forms rely on Adobe's proprietary LiveCycle script engine and are not converted into static AcroForms silently.
+- **Form Flattening Invariant:**
+  - Flattening (`flatten: true`) permanently converts field `/AP` appearance streams directly into page `/Contents` streams and strips `/AcroForm` and widget annotations.
+  - In compliance with product invariants, forms are never silently flattened during ordinary saving. Flattening must be explicitly confirmed by user intent.
+- **Form Signature Widgets vs Cryptographic Signatures:**
+  - AcroForm signature widgets (`/Sig`) are detected as form elements. Startup-PDF does not falsely claim a visual signature widget represents an authenticated cryptographic digital signature (e.g. PAdES/CMS X.509 certificates).
+- **Page Rotation & Coordinate Space Normalization:**
+  - Edits applied to rotated pages (`/Rotate 90`, `180`, `270`) are automatically transformed from visual top-left screen coordinates into unrotated PDF native lower-left coordinates, preserving correct visual placement regardless of viewer rotation state.
 
 ---
 

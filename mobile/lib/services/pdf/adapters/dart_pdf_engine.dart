@@ -5,8 +5,12 @@ import '../../../core/result/result.dart';
 import '../../../domain/models/engine_capabilities.dart';
 import '../../images/image_decoder.dart';
 import '../../../domain/models/pdf_document.dart';
+import '../../../domain/models/pdf_edit_operation.dart';
 import '../../../domain/models/pdf_operation.dart';
 import '../../../domain/models/processing_progress.dart';
+import '../editing/pdf_editing_service.dart';
+import '../forms/pdf_form_service.dart';
+import '../intelligence/document_intelligence_service.dart';
 import '../parser/pdf_document_manipulator.dart';
 import '../parser/pdf_parser.dart';
 import '../pdf_engine.dart';
@@ -44,6 +48,11 @@ class DartPdfEngine implements PdfEngine {
           EngineCapability.imageToPdf,
           EngineCapability.pdfToImage,
           EngineCapability.scanToPdf,
+          EngineCapability.editPdf,
+          EngineCapability.pdfForms,
+          EngineCapability.documentIntelligence,
+          EngineCapability.metadataEditing,
+          EngineCapability.documentValidation,
         },
         supportedToolIds: {
           'merge-pdf',
@@ -60,6 +69,8 @@ class DartPdfEngine implements PdfEngine {
           'pdf-to-jpg',
           'compress-pdf',
           'scan-to-pdf',
+          'edit-pdf',
+          'pdf-forms',
         },
         unsupportedReasons: {
           'rendering':
@@ -486,6 +497,28 @@ class DartPdfEngine implements PdfEngine {
           manipulationResult = _manipulator.compressDocument(
             parsedInputs.first,
             compressionLevel: request.options['compressionLevel'] as int? ?? 9,
+          );
+          break;
+
+        case 'edit-pdf':
+          expectedOutputPages = parsedInputs.first.pageCount;
+          final opsList =
+              request.options['operations'] as List<PdfEditOperation>? ?? [];
+          manipulationResult = const PdfEditingService().applyEdits(
+            parsedInputs.first,
+            opsList,
+          );
+          break;
+
+        case 'pdf-forms':
+          expectedOutputPages = parsedInputs.first.pageCount;
+          final fieldValues =
+              request.options['fieldValues'] as Map<String, dynamic>? ?? {};
+          final flatten = request.options['flatten'] as bool? ?? false;
+          manipulationResult = const PdfFormService().fillForms(
+            parsedInputs.first,
+            fieldValues,
+            flatten: flatten,
           );
           break;
 

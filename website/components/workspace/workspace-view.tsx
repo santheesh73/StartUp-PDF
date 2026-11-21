@@ -2,16 +2,20 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Laptop, Clock, ArrowRight, ShieldCheck } from "lucide-react";
+import { Laptop, Clock, ArrowRight, ShieldCheck, FileSearch, Sparkles } from "lucide-react";
 import { getAllTools, getToolById, isConversionTool, EnrichedToolItem } from "@/lib/catalog";
 import { apiClient } from "@/lib/api/client";
 import { JobResponse } from "@/lib/schemas/job";
+import { FormField } from "@/lib/schemas/document";
 import { validateToolFile, validateRotationParameters, parsePageRanges } from "@/lib/validation";
 import { ToolHeader } from "./tool-header";
 import { FileSelector } from "./file-selector";
 import { RotateSettings } from "./rotate-settings";
 import { PageSelectionSettings } from "./page-selection-settings";
 import { SecuritySettings } from "./security-settings";
+import { EditPdfWorkspace, EditOperation } from "./edit-pdf-workspace";
+import { PdfFormsWorkspace } from "./pdf-forms-workspace";
+import { DocumentIntelligencePanel } from "./document-intelligence-panel";
 import { PreflightReview } from "./preflight-review";
 import { JobLifecycleTracker } from "./job-lifecycle-tracker";
 import { JobResultCard } from "./job-result-card";
@@ -47,6 +51,22 @@ export function WorkspaceView({
   const [ocrLanguage, setOcrLanguage] = React.useState<string>("eng");
   const [isRedactionConfirmed, setIsRedactionConfirmed] = React.useState<boolean>(false);
 
+  // Phase 11: Edit PDF settings
+  const [editOperations, setEditOperations] = React.useState<EditOperation[]>([]);
+
+  // Phase 11: PDF Forms settings
+  const [formFields, setFormFields] = React.useState<FormField[]>([]);
+  const [formValues, setFormValues] = React.useState<Record<string, string | boolean>>({});
+  const [formFlatten, setFormFlatten] = React.useState<boolean>(false);
+  const [isInspectingForms, setIsInspectingForms] = React.useState<boolean>(false);
+  const [formHasXfa, setFormHasXfa] = React.useState<boolean>(false);
+  const [formWarnings, setFormWarnings] = React.useState<string[]>([]);
+
+  // Phase 11: Document Intelligence Inspection modal state
+  const [showIntelligence, setShowIntelligence] = React.useState<boolean>(false);
+  const [uploadedFileToken, setUploadedFileToken] = React.useState<string | null>(null);
+  const [isUploadingForDoc, setIsUploadingForDoc] = React.useState<boolean>(false);
+
   // Lifecycle state
   const [isSubmitting, setIsSubmitting] = React.useState<boolean>(false);
   const [activeJob, setActiveJob] = React.useState<JobResponse | null>(null);
@@ -81,6 +101,73 @@ export function WorkspaceView({
     setConfirmPassword("");
     setTargetText("");
     setIsRedactionConfirmed(false);
+    setEditOperations([]);
+    setFormFields([]);
+    setFormValues({});
+    setFormFlatten(false);
+    setFormHasXfa(false);
+    setFormWarnings([]);
+    setShowIntelligence(false);
+    setUploadedFileToken(null);
+  };
+
+  // Automatic AcroForm detection when file selected in pdf-forms
+  React.useEffect(() => {
+    let isCancelled = false;
+    if (selectedTool.id === "pdf-forms" && selectedFile) {
+      const inspectForms = async () => {
+        setIsInspectingForms(true);
+        setFormWarnings([]);
+        try {
+          const uploadRes = await apiClient.uploadFile(selectedFile, selectedFile.name);
+          if (isCancelled) return;
+          setUploadedFileToken(uploadRes.fileId);
+          const formRes = await apiClient.inspectForms(uploadRes.fileId);
+          if (isCancelled) return;
+          setFormFields(formRes.fields);
+          setFormHasXfa(formRes.hasXfa);
+          setFormWarnings(formRes.warnings);
+          const initialVals: Record<string, string | boolean> = {};
+          for (const f of formRes.fields) {
+            if (f.defaultValue !== null && f.defaultValue !== undefined) {
+              initialVals[f.name] = f.defaultValue;
+            }
+          }
+          setFormValues(initialVals);
+        } catch {
+          // Graceful fallback if inspection fails or unparseable
+        } finally {
+          if (!isCancelled) setIsInspectingForms(false);
+        }
+      };
+      inspectForms();
+    }
+    return () => {
+      isCancelled = true;
+    };
+  }, [selectedTool.id, selectedFile]);
+
+  const handleInspectDocument = async () => {
+    if (!selectedFile) return;
+    if (showIntelligence) {
+      setShowIntelligence(false);
+      return;
+    }
+    setIsUploadingForDoc(true);
+    setGeneralError(null);
+    try {
+      let token = uploadedFileToken;
+      if (!token) {
+        const uploadRes = await apiClient.uploadFile(selectedFile, selectedFile.name);
+        token = uploadRes.fileId;
+        setUploadedFileToken(token);
+      }
+      setShowIntelligence(true);
+    } catch (err) {
+      setGeneralError(err instanceof Error ? err.message : "Failed to upload document for analysis");
+    } finally {
+      setIsUploadingForDoc(false);
+    }
   };
 
   const isOnlineSupported = React.useMemo(() => {
@@ -115,6 +202,12 @@ export function WorkspaceView({
     if (selectedTool.id === "repair-pdf" || selectedTool.id === "ocr-pdf") {
       return true;
     }
+    if (selectedTool.id === "edit-pdf") {
+      return editOperations.length > 0;
+    }
+    if (selectedTool.id === "pdf-forms") {
+      return true;
+    }
     // Conversion tools require no extra parameters and are valid by default
     return true;
   }, [
@@ -126,6 +219,7 @@ export function WorkspaceView({
     confirmPassword,
     targetText,
     isRedactionConfirmed,
+    editOperations,
   ]);
 
   const settingsDescription = React.useMemo(() => {
@@ -157,6 +251,13 @@ export function WorkspaceView({
     if (selectedTool.id === "ocr-pdf") {
       return `Searchable text layer (${ocrLanguage})`;
     }
+    if (selectedTool.id === "edit-pdf") {
+      return `${editOperations.length} overlay operation(s) (text, shapes, annotations)`;
+    }
+    if (selectedTool.id === "pdf-forms") {
+      const fieldCount = Object.keys(formValues).length;
+      return `${fieldCount} field value(s)${formFlatten ? ", flattened into static content" : " (interactive AcroForm)"}`;
+    }
     const conversionDescriptions: Record<string, string> = {
       "word-to-pdf": "Preserve headings, paragraphs, and tables into PDF",
       "powerpoint-to-pdf": "Export slides to 16:9 widescreen PDF",
@@ -177,6 +278,9 @@ export function WorkspaceView({
     customPages,
     targetText,
     ocrLanguage,
+    editOperations,
+    formValues,
+    formFlatten,
   ]);
 
   const isReadyToProcess = Boolean(
@@ -274,6 +378,19 @@ export function WorkspaceView({
       };
     } else if (selectedTool.id === "repair-pdf") {
       parameters = {};
+    } else if (selectedTool.id === "edit-pdf") {
+      if (editOperations.length === 0) {
+        setGeneralError("Please add at least one edit operation (text overlay, shape, or annotation).");
+        return;
+      }
+      parameters = {
+        operations: editOperations,
+      };
+    } else if (selectedTool.id === "pdf-forms") {
+      parameters = {
+        formValues,
+        flatten: formFlatten,
+      };
     }
 
     setIsSubmitting(true);
@@ -452,6 +569,43 @@ export function WorkspaceView({
                   toolId={selectedTool.id}
                 />
 
+                {selectedFile && (
+                  <div className="flex items-center justify-between p-3 rounded-lg bg-zinc-50 dark:bg-zinc-800/40 border border-zinc-200 dark:border-zinc-800 text-xs">
+                    <div className="flex items-center gap-2">
+                      <FileSearch className="w-4 h-4 text-brand-600" />
+                      <span className="font-semibold text-zinc-800 dark:text-zinc-200">
+                        Document Intelligence
+                      </span>
+                      <span className="text-zinc-400 hidden sm:inline">
+                        — Structure, metadata, fonts, images & validation checks
+                      </span>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={handleInspectDocument}
+                      disabled={isUploadingForDoc || isSubmitting}
+                      className="text-xs h-7 gap-1"
+                    >
+                      <Sparkles className="w-3 h-3 text-brand-500" />
+                      {isUploadingForDoc
+                        ? "Uploading..."
+                        : showIntelligence
+                        ? "Hide Intelligence"
+                        : "Inspect Conformance"}
+                    </Button>
+                  </div>
+                )}
+
+                {showIntelligence && uploadedFileToken && selectedFile && (
+                  <DocumentIntelligencePanel
+                    fileId={uploadedFileToken}
+                    filename={selectedFile.name}
+                    onClose={() => setShowIntelligence(false)}
+                  />
+                )}
+
                 {selectedTool.id === "rotate-pdf" ? (
                   <RotateSettings
                     angle={angle}
@@ -490,6 +644,24 @@ export function WorkspaceView({
                     onLanguageChange={setOcrLanguage}
                     isConfirmed={isRedactionConfirmed}
                     onConfirmedChange={setIsRedactionConfirmed}
+                    disabled={isSubmitting || Boolean(activeJob)}
+                  />
+                ) : selectedTool.id === "edit-pdf" ? (
+                  <EditPdfWorkspace
+                    operations={editOperations}
+                    onChange={setEditOperations}
+                    disabled={isSubmitting || Boolean(activeJob)}
+                  />
+                ) : selectedTool.id === "pdf-forms" ? (
+                  <PdfFormsWorkspace
+                    fields={formFields}
+                    formValues={formValues}
+                    onFormValuesChange={setFormValues}
+                    flatten={formFlatten}
+                    onFlattenChange={setFormFlatten}
+                    isInspecting={isInspectingForms}
+                    hasXfa={formHasXfa}
+                    warnings={formWarnings}
                     disabled={isSubmitting || Boolean(activeJob)}
                   />
                 ) : null}

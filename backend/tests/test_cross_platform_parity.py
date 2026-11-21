@@ -50,6 +50,8 @@ def test_backend_standard_engine_supported_tools() -> None:
         "redact-pdf",
         "ocr-pdf",
         "scan-to-pdf",
+        "edit-pdf",
+        "pdf-forms",
     }
     assert engine.SUPPORTED_TOOLS == expected_tools
     for tool_id in expected_tools:

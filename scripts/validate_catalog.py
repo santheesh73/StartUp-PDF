@@ -187,6 +187,8 @@ def validate_catalog() -> int:
             "protect-pdf",
             "redact-pdf",
             "ocr-pdf",
+            "edit-pdf",
+            "pdf-forms",
         }
 
         if tid in verified_tools:

@@ -10,19 +10,39 @@
       "description": "Combine multiple PDF documents into a single cohesive document with custom page sequencing.",
       "icon": "merge",
       "route": "/tools/merge-pdf",
-      "inputTypes": ["application/pdf", ".pdf"],
-      "outputTypes": ["application/pdf", ".pdf"],
-      "executionModes": ["local", "browser", "server"],
+      "inputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "outputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "executionModes": [
+        "local",
+        "browser",
+        "server"
+      ],
       "requiresNetwork": false,
       "supportsBatch": true,
       "preservesOriginal": true,
       "requiresPassword": false,
       "requiresUserConfirmation": false,
-      "capabilities": ["multi-file-input", "page-ordering", "bookmark-preservation"],
+      "capabilities": [
+        "multi-file-input",
+        "page-ordering",
+        "bookmark-preservation"
+      ],
       "availability": "available",
-      "limitations": ["Encrypted input files must be unlocked prior to merging."],
+      "limitations": [
+        "Encrypted input files must be unlocked prior to merging."
+      ],
       "status": "available",
-      "candidateEngines": ["PDFium native bindings", "Dart pdf", "pikepdf (backend)"],
+      "candidateEngines": [
+        "PDFium native bindings",
+        "Dart pdf",
+        "pikepdf (backend)"
+      ],
       "licensingAndSecurityNotes": "Requires memory-efficient streaming to prevent OOM when combining large files. BSD/Apache preferred.",
       "acceptanceCriteria": [
         "Preserve outlines and bookmarks from source documents where non-conflicting",
@@ -38,19 +58,41 @@
       "description": "Divide a PDF into individual files by page ranges or into single-page documents.",
       "icon": "scissors",
       "route": "/tools/split-pdf",
-      "inputTypes": ["application/pdf", ".pdf"],
-      "outputTypes": ["application/zip", ".zip", "application/pdf", ".pdf"],
-      "executionModes": ["local", "browser", "server"],
+      "inputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "outputTypes": [
+        "application/zip",
+        ".zip",
+        "application/pdf",
+        ".pdf"
+      ],
+      "executionModes": [
+        "local",
+        "browser",
+        "server"
+      ],
       "requiresNetwork": false,
       "supportsBatch": false,
       "preservesOriginal": true,
       "requiresPassword": false,
       "requiresUserConfirmation": false,
-      "capabilities": ["range-splitting", "single-page-burst", "even-odd-split"],
+      "capabilities": [
+        "range-splitting",
+        "single-page-burst",
+        "even-odd-split"
+      ],
       "availability": "available",
-      "limitations": ["Output packaging into ZIP archives must prevent directory traversal."],
+      "limitations": [
+        "Output packaging into ZIP archives must prevent directory traversal."
+      ],
       "status": "available",
-      "candidateEngines": ["PDFium", "pikepdf", "Dart pdf"],
+      "candidateEngines": [
+        "PDFium",
+        "pikepdf",
+        "Dart pdf"
+      ],
       "licensingAndSecurityNotes": "Output packaging into ZIP archives must prevent directory traversal (ZipSlip).",
       "acceptanceCriteria": [
         "Support custom ranges (e.g., 1-3, 5, 8-12)",
@@ -66,19 +108,38 @@
       "description": "Delete unwanted or blank pages from a PDF document.",
       "icon": "trash-2",
       "route": "/tools/remove-pages",
-      "inputTypes": ["application/pdf", ".pdf"],
-      "outputTypes": ["application/pdf", ".pdf"],
-      "executionModes": ["local", "browser", "server"],
+      "inputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "outputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "executionModes": [
+        "local",
+        "browser",
+        "server"
+      ],
       "requiresNetwork": false,
       "supportsBatch": false,
       "preservesOriginal": true,
       "requiresPassword": false,
       "requiresUserConfirmation": false,
-      "capabilities": ["page-deletion", "blank-page-detection"],
+      "capabilities": [
+        "page-deletion",
+        "blank-page-detection"
+      ],
       "availability": "available",
-      "limitations": ["Cannot delete all pages in a document; at least one page must remain."],
+      "limitations": [
+        "Cannot delete all pages in a document; at least one page must remain."
+      ],
       "status": "available",
-      "candidateEngines": ["PDFium", "pikepdf", "Dart pdf"],
+      "candidateEngines": [
+        "PDFium",
+        "pikepdf",
+        "Dart pdf"
+      ],
       "licensingAndSecurityNotes": "Re-index internal page dictionaries and references to prevent orphan objects.",
       "acceptanceCriteria": [
         "Prevent deletion of all pages (must keep at least 1 valid page)",
@@ -93,19 +154,39 @@
       "description": "Extract selected pages into a standalone new PDF document.",
       "icon": "copy",
       "route": "/tools/extract-pages",
-      "inputTypes": ["application/pdf", ".pdf"],
-      "outputTypes": ["application/pdf", ".pdf"],
-      "executionModes": ["local", "browser", "server"],
+      "inputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "outputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "executionModes": [
+        "local",
+        "browser",
+        "server"
+      ],
       "requiresNetwork": false,
       "supportsBatch": false,
       "preservesOriginal": true,
       "requiresPassword": false,
       "requiresUserConfirmation": false,
-      "capabilities": ["page-extraction", "custom-ranges", "non-contiguous-selection"],
+      "capabilities": [
+        "page-extraction",
+        "custom-ranges",
+        "non-contiguous-selection"
+      ],
       "availability": "available",
-      "limitations": ["Selected page indices must exist within the document bounds."],
+      "limitations": [
+        "Selected page indices must exist within the document bounds."
+      ],
       "status": "available",
-      "candidateEngines": ["PDFium", "pikepdf", "Dart pdf"],
+      "candidateEngines": [
+        "PDFium",
+        "pikepdf",
+        "Dart pdf"
+      ],
       "licensingAndSecurityNotes": "Safe handling of shared resources (fonts/xobjects) across extracted pages.",
       "acceptanceCriteria": [
         "Extract arbitrary page lists (contiguous and non-contiguous)",
@@ -120,19 +201,37 @@
       "description": "Visually drag and drop, duplicate, or reorder pages within a PDF file.",
       "icon": "grid",
       "route": "/tools/organize-pages",
-      "inputTypes": ["application/pdf", ".pdf"],
-      "outputTypes": ["application/pdf", ".pdf"],
-      "executionModes": ["local", "browser", "server"],
+      "inputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "outputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "executionModes": [
+        "local",
+        "browser",
+        "server"
+      ],
       "requiresNetwork": false,
       "supportsBatch": false,
       "preservesOriginal": true,
       "requiresPassword": false,
       "requiresUserConfirmation": false,
-      "capabilities": ["visual-reorder", "duplicate-page", "interactive-grid"],
+      "capabilities": [
+        "visual-reorder",
+        "duplicate-page",
+        "interactive-grid"
+      ],
       "availability": "available",
-      "limitations": ["High memory consumption during thumbnail rendering requires strict cache bounds."],
+      "limitations": [
+        "High memory consumption during thumbnail rendering requires strict cache bounds."
+      ],
       "status": "available",
-      "candidateEngines": ["PDFium UI render + pikepdf/pdf manipulation"],
+      "candidateEngines": [
+        "PDFium UI render + pikepdf/pdf manipulation"
+      ],
       "licensingAndSecurityNotes": "High memory consumption during thumbnail rendering; requires thumbnail caching with strict limits.",
       "acceptanceCriteria": [
         "Allow interactive thumbnail reordering before saving",
@@ -147,19 +246,38 @@
       "description": "Reduce PDF file size by downsampling images, removing duplicate fonts, and stream deflation.",
       "icon": "minimize-2",
       "route": "/tools/compress-pdf",
-      "inputTypes": ["application/pdf", ".pdf"],
-      "outputTypes": ["application/pdf", ".pdf"],
-      "executionModes": ["local", "server"],
+      "inputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "outputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "executionModes": [
+        "local",
+        "server"
+      ],
       "requiresNetwork": false,
       "supportsBatch": true,
       "preservesOriginal": true,
       "requiresPassword": false,
       "requiresUserConfirmation": false,
-      "capabilities": ["image-downsampling", "stream-deflate", "font-deduplication", "compression-levels"],
+      "capabilities": [
+        "image-downsampling",
+        "stream-deflate",
+        "font-deduplication",
+        "compression-levels"
+      ],
       "availability": "available",
-      "limitations": ["Extreme compression may lower photographic image quality."],
+      "limitations": [
+        "Extreme compression may lower photographic image quality."
+      ],
       "status": "available",
-      "candidateEngines": ["pikepdf / qpdf", "PDFium"],
+      "candidateEngines": [
+        "pikepdf / qpdf",
+        "PDFium"
+      ],
       "licensingAndSecurityNotes": "QPDF (Apache 2.0) preferred over Ghostscript (AGPL) to avoid viral copyleft licensing.",
       "acceptanceCriteria": [
         "Provide selectable compression levels (Low, Medium, High)",
@@ -174,19 +292,38 @@
       "description": "Rebuild corrupted cross-reference tables (XRef) and recover readable content from broken PDFs.",
       "icon": "tool",
       "route": "/tools/repair-pdf",
-      "inputTypes": ["application/pdf", ".pdf"],
-      "outputTypes": ["application/pdf", ".pdf"],
-      "executionModes": ["local", "server"],
+      "inputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "outputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "executionModes": [
+        "local",
+        "server"
+      ],
       "requiresNetwork": false,
       "supportsBatch": false,
       "preservesOriginal": true,
       "requiresPassword": false,
       "requiresUserConfirmation": false,
-      "capabilities": ["xref-reconstruction", "stream-recovery", "corrupt-salvage"],
+      "capabilities": [
+        "xref-reconstruction",
+        "stream-recovery",
+        "corrupt-salvage"
+      ],
       "availability": "available",
-      "limitations": ["Irreversibly truncated or zeroed file bytes cannot be magically recovered."],
+      "limitations": [
+        "Irreversibly truncated or zeroed file bytes cannot be magically recovered."
+      ],
       "status": "available",
-      "candidateEngines": ["StandardPdfEngine (salvage & xref reconstruction)", "qpdf / pikepdf", "pdfcpu"],
+      "candidateEngines": [
+        "StandardPdfEngine (salvage & xref reconstruction)",
+        "qpdf / pikepdf",
+        "pdfcpu"
+      ],
       "licensingAndSecurityNotes": "Untrusted/malformed inputs must not cause buffer overflows or infinite loops.",
       "acceptanceCriteria": [
         "Reconstruct broken XRef stream headers",
@@ -201,19 +338,47 @@
       "description": "Convert JPEG, PNG, WEBP, and BMP images into high-quality PDF documents.",
       "icon": "image",
       "route": "/tools/jpg-to-pdf",
-      "inputTypes": ["image/jpeg", "image/png", "image/webp", "image/bmp", ".jpg", ".jpeg", ".png", ".webp", ".bmp"],
-      "outputTypes": ["application/pdf", ".pdf"],
-      "executionModes": ["local", "browser", "server"],
+      "inputTypes": [
+        "image/jpeg",
+        "image/png",
+        "image/webp",
+        "image/bmp",
+        ".jpg",
+        ".jpeg",
+        ".png",
+        ".webp",
+        ".bmp"
+      ],
+      "outputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "executionModes": [
+        "local",
+        "browser",
+        "server"
+      ],
       "requiresNetwork": false,
       "supportsBatch": true,
       "preservesOriginal": true,
       "requiresPassword": false,
       "requiresUserConfirmation": false,
-      "capabilities": ["multi-image-merge", "orientation-auto", "margin-control", "fit-to-page"],
+      "capabilities": [
+        "multi-image-merge",
+        "orientation-auto",
+        "margin-control",
+        "fit-to-page"
+      ],
       "availability": "available",
-      "limitations": ["Massive megapixel images may require downscaling to avoid memory spikes."],
+      "limitations": [
+        "Massive megapixel images may require downscaling to avoid memory spikes."
+      ],
       "status": "available",
-      "candidateEngines": ["Dart pdf / image", "Pillow + pikepdf", "pdf-lib"],
+      "candidateEngines": [
+        "Dart pdf / image",
+        "Pillow + pikepdf",
+        "pdf-lib"
+      ],
       "licensingAndSecurityNotes": "Preserve EXIF rotation orientation; mitigate memory spikes with massive megapixel inputs.",
       "acceptanceCriteria": [
         "Support multi-image batch conversion into a single PDF",
@@ -228,19 +393,37 @@
       "description": "Convert Microsoft Word (.doc, .docx) documents into standardized PDF files.",
       "icon": "file-text",
       "route": "/tools/word-to-pdf",
-      "inputTypes": ["application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/msword", ".docx", ".doc"],
-      "outputTypes": ["application/pdf", ".pdf"],
-      "executionModes": ["server"],
+      "inputTypes": [
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "application/msword",
+        ".docx",
+        ".doc"
+      ],
+      "outputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "executionModes": [
+        "server"
+      ],
       "requiresNetwork": true,
       "supportsBatch": true,
       "preservesOriginal": true,
       "requiresPassword": false,
       "requiresUserConfirmation": false,
-      "capabilities": ["docx-parsing", "typography-layout", "table-formatting"],
+      "capabilities": [
+        "docx-parsing",
+        "typography-layout",
+        "table-formatting"
+      ],
       "availability": "planned",
-      "limitations": ["Complex Word macros and proprietary fonts may fall back to standard equivalents."],
+      "limitations": [
+        "Complex Word macros and proprietary fonts may fall back to standard equivalents."
+      ],
       "status": "planned",
-      "candidateEngines": ["LibreOffice headless in Docker"],
+      "candidateEngines": [
+        "LibreOffice headless in Docker"
+      ],
       "licensingAndSecurityNotes": "LibreOffice binary execution requires isolated sandboxing in Docker; prevent macro execution.",
       "acceptanceCriteria": [
         "Faithful font matching and table layout rendering",
@@ -255,19 +438,37 @@
       "description": "Convert Microsoft PowerPoint (.ppt, .pptx) presentations to PDF slides.",
       "icon": "presentation",
       "route": "/tools/powerpoint-to-pdf",
-      "inputTypes": ["application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/vnd.ms-powerpoint", ".pptx", ".ppt"],
-      "outputTypes": ["application/pdf", ".pdf"],
-      "executionModes": ["server"],
+      "inputTypes": [
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        "application/vnd.ms-powerpoint",
+        ".pptx",
+        ".ppt"
+      ],
+      "outputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "executionModes": [
+        "server"
+      ],
       "requiresNetwork": true,
       "supportsBatch": true,
       "preservesOriginal": true,
       "requiresPassword": false,
       "requiresUserConfirmation": false,
-      "capabilities": ["slide-to-page", "aspect-ratio-preservation", "vector-shape-rendering"],
+      "capabilities": [
+        "slide-to-page",
+        "aspect-ratio-preservation",
+        "vector-shape-rendering"
+      ],
       "availability": "planned",
-      "limitations": ["Animated slide transitions and embedded audio/video are not rendered to static PDF."],
+      "limitations": [
+        "Animated slide transitions and embedded audio/video are not rendered to static PDF."
+      ],
       "status": "planned",
-      "candidateEngines": ["LibreOffice headless in Docker"],
+      "candidateEngines": [
+        "LibreOffice headless in Docker"
+      ],
       "licensingAndSecurityNotes": "Server resource limits required (memory caps per conversion worker).",
       "acceptanceCriteria": [
         "Map slides 1:1 to PDF pages in landscape aspect ratio",
@@ -282,19 +483,37 @@
       "description": "Convert Microsoft Excel (.xls, .xlsx) spreadsheets into printable PDF reports.",
       "icon": "table",
       "route": "/tools/excel-to-pdf",
-      "inputTypes": ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.ms-excel", ".xlsx", ".xls"],
-      "outputTypes": ["application/pdf", ".pdf"],
-      "executionModes": ["server"],
+      "inputTypes": [
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "application/vnd.ms-excel",
+        ".xlsx",
+        ".xls"
+      ],
+      "outputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "executionModes": [
+        "server"
+      ],
       "requiresNetwork": true,
       "supportsBatch": true,
       "preservesOriginal": true,
       "requiresPassword": false,
       "requiresUserConfirmation": false,
-      "capabilities": ["sheet-selection", "fit-columns-to-page", "gridline-toggle"],
+      "capabilities": [
+        "sheet-selection",
+        "fit-columns-to-page",
+        "gridline-toggle"
+      ],
       "availability": "planned",
-      "limitations": ["External dynamic data exchange (DDE) and external live data queries are disabled."],
+      "limitations": [
+        "External dynamic data exchange (DDE) and external live data queries are disabled."
+      ],
       "status": "planned",
-      "candidateEngines": ["LibreOffice headless in Docker"],
+      "candidateEngines": [
+        "LibreOffice headless in Docker"
+      ],
       "licensingAndSecurityNotes": "Spreadsheet formula evaluation sandboxed; avoid external dynamic data exchange (DDE).",
       "acceptanceCriteria": [
         "Automatic print area pagination and column fitting",
@@ -309,19 +528,38 @@
       "description": "Render HTML documents or web pages to formatted PDF with CSS print stylesheets.",
       "icon": "globe",
       "route": "/tools/html-to-pdf",
-      "inputTypes": ["text/html", "application/zip", ".html", ".htm", ".zip"],
-      "outputTypes": ["application/pdf", ".pdf"],
-      "executionModes": ["server"],
+      "inputTypes": [
+        "text/html",
+        "application/zip",
+        ".html",
+        ".htm",
+        ".zip"
+      ],
+      "outputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "executionModes": [
+        "server"
+      ],
       "requiresNetwork": true,
       "supportsBatch": false,
       "preservesOriginal": true,
       "requiresPassword": false,
       "requiresUserConfirmation": false,
-      "capabilities": ["css-paged-media", "print-media-query", "header-footer-injection"],
+      "capabilities": [
+        "css-paged-media",
+        "print-media-query",
+        "header-footer-injection"
+      ],
       "availability": "planned",
-      "limitations": ["Local network resolution (SSRF) and file:// system URLs are completely prohibited."],
+      "limitations": [
+        "Local network resolution (SSRF) and file:// system URLs are completely prohibited."
+      ],
       "status": "planned",
-      "candidateEngines": ["Playwright / Chromium headless sandboxed"],
+      "candidateEngines": [
+        "Playwright / Chromium headless sandboxed"
+      ],
       "licensingAndSecurityNotes": "Critical SSRF risk. Disable network access, file:// protocol loading, and local device resolution.",
       "acceptanceCriteria": [
         "Support CSS @media print rules and page margins",
@@ -336,19 +574,40 @@
       "description": "Render PDF pages into high-resolution JPG or PNG image files.",
       "icon": "file-image",
       "route": "/tools/pdf-to-jpg",
-      "inputTypes": ["application/pdf", ".pdf"],
-      "outputTypes": ["application/zip", ".zip", "image/jpeg", ".jpg"],
-      "executionModes": ["local", "browser", "server"],
+      "inputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "outputTypes": [
+        "application/zip",
+        ".zip",
+        "image/jpeg",
+        ".jpg"
+      ],
+      "executionModes": [
+        "local",
+        "browser",
+        "server"
+      ],
       "requiresNetwork": false,
       "supportsBatch": false,
       "preservesOriginal": true,
       "requiresPassword": false,
       "requiresUserConfirmation": false,
-      "capabilities": ["dpi-selection", "format-selection", "page-range-render"],
+      "capabilities": [
+        "dpi-selection",
+        "format-selection",
+        "page-range-render"
+      ],
       "availability": "available",
-      "limitations": ["Very high DPI (>600) on large documents requires significant memory."],
+      "limitations": [
+        "Very high DPI (>600) on large documents requires significant memory."
+      ],
       "status": "available",
-      "candidateEngines": ["PDFium (pdfx)", "pdf2image + pdftoppm"],
+      "candidateEngines": [
+        "PDFium (pdfx)",
+        "pdf2image + pdftoppm"
+      ],
       "licensingAndSecurityNotes": "PDFium Apache 2.0 engine handles rendering without copyleft issues.",
       "acceptanceCriteria": [
         "Configurable DPI (72, 150, 300 DPI)",
@@ -363,19 +622,36 @@
       "description": "Extract text, layout, and tables from PDF and reconstruct into an editable .docx file.",
       "icon": "file-text",
       "route": "/tools/pdf-to-word",
-      "inputTypes": ["application/pdf", ".pdf"],
-      "outputTypes": ["application/vnd.openxmlformats-officedocument.wordprocessingml.document", ".docx"],
-      "executionModes": ["server"],
+      "inputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "outputTypes": [
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        ".docx"
+      ],
+      "executionModes": [
+        "server"
+      ],
       "requiresNetwork": true,
       "supportsBatch": false,
       "preservesOriginal": true,
       "requiresPassword": false,
       "requiresUserConfirmation": false,
-      "capabilities": ["flow-reconstruction", "table-detection", "font-mapping"],
+      "capabilities": [
+        "flow-reconstruction",
+        "table-detection",
+        "font-mapping"
+      ],
       "availability": "planned",
-      "limitations": ["Scanned PDFs require OCR preprocessing before layout reconstruction."],
+      "limitations": [
+        "Scanned PDFs require OCR preprocessing before layout reconstruction."
+      ],
       "status": "planned",
-      "candidateEngines": ["pdf2docx", "LibreOffice"],
+      "candidateEngines": [
+        "pdf2docx",
+        "LibreOffice"
+      ],
       "licensingAndSecurityNotes": "PyMuPDF uses AGPL; pdf2docx therefore inherits copyleft restrictions. Review alternative parsers.",
       "acceptanceCriteria": [
         "Reconstruct paragraph flow and tabular structures",
@@ -390,19 +666,36 @@
       "description": "Convert PDF pages into editable PowerPoint (.pptx) slides.",
       "icon": "presentation",
       "route": "/tools/pdf-to-powerpoint",
-      "inputTypes": ["application/pdf", ".pdf"],
-      "outputTypes": ["application/vnd.openxmlformats-officedocument.presentationml.presentation", ".pptx"],
-      "executionModes": ["server"],
+      "inputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "outputTypes": [
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        ".pptx"
+      ],
+      "executionModes": [
+        "server"
+      ],
       "requiresNetwork": true,
       "supportsBatch": false,
       "preservesOriginal": true,
       "requiresPassword": false,
       "requiresUserConfirmation": false,
-      "capabilities": ["slide-generation", "image-extraction", "textbox-creation"],
+      "capabilities": [
+        "slide-generation",
+        "image-extraction",
+        "textbox-creation"
+      ],
       "availability": "planned",
-      "limitations": ["Complex vector graphics may be placed as background slide rasters."],
+      "limitations": [
+        "Complex vector graphics may be placed as background slide rasters."
+      ],
       "status": "planned",
-      "candidateEngines": ["pdf2image + python-pptx", "LibreOffice"],
+      "candidateEngines": [
+        "pdf2image + python-pptx",
+        "LibreOffice"
+      ],
       "licensingAndSecurityNotes": "Slide layouts may require OCR or vector rasterization fallback for complex graphics.",
       "acceptanceCriteria": [
         "1:1 slide generation from PDF page sequence",
@@ -417,19 +710,36 @@
       "description": "Detect tables and numerical data grids inside PDF and export directly to .xlsx workbook.",
       "icon": "table",
       "route": "/tools/pdf-to-excel",
-      "inputTypes": ["application/pdf", ".pdf"],
-      "outputTypes": ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ".xlsx"],
-      "executionModes": ["server"],
+      "inputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "outputTypes": [
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        ".xlsx"
+      ],
+      "executionModes": [
+        "server"
+      ],
       "requiresNetwork": true,
       "supportsBatch": false,
       "preservesOriginal": true,
       "requiresPassword": false,
       "requiresUserConfirmation": false,
-      "capabilities": ["table-detection", "cell-boundary-parsing", "numeric-type-inference"],
+      "capabilities": [
+        "table-detection",
+        "cell-boundary-parsing",
+        "numeric-type-inference"
+      ],
       "availability": "planned",
-      "limitations": ["Borderless tables or overlapping data columns may require manual column hints."],
+      "limitations": [
+        "Borderless tables or overlapping data columns may require manual column hints."
+      ],
       "status": "planned",
-      "candidateEngines": ["pdfplumber", "camelot-py"],
+      "candidateEngines": [
+        "pdfplumber",
+        "camelot-py"
+      ],
       "licensingAndSecurityNotes": "Tabula requires Java runtime; pdfplumber (MIT) is preferred for pure Python lightweight execution.",
       "acceptanceCriteria": [
         "Recognize table bounding boxes and borders",
@@ -444,19 +754,37 @@
       "description": "Extract text, headings, lists, tables, and code snippets into clean CommonMark Markdown.",
       "icon": "code",
       "route": "/tools/pdf-to-markdown",
-      "inputTypes": ["application/pdf", ".pdf"],
-      "outputTypes": ["text/markdown", ".md"],
-      "executionModes": ["local", "server"],
+      "inputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "outputTypes": [
+        "text/markdown",
+        ".md"
+      ],
+      "executionModes": [
+        "local",
+        "server"
+      ],
       "requiresNetwork": false,
       "supportsBatch": true,
       "preservesOriginal": true,
       "requiresPassword": false,
       "requiresUserConfirmation": false,
-      "capabilities": ["heading-detection", "table-to-pipe-syntax", "list-formatting"],
+      "capabilities": [
+        "heading-detection",
+        "table-to-pipe-syntax",
+        "list-formatting"
+      ],
       "availability": "in_development",
-      "limitations": ["Multi-column academic layouts require reading order reconstruction heuristics."],
+      "limitations": [
+        "Multi-column academic layouts require reading order reconstruction heuristics."
+      ],
       "status": "in_development",
-      "candidateEngines": ["pymupdf4llm / marker (backend)", "Dart pdf text extractor"],
+      "candidateEngines": [
+        "pymupdf4llm / marker (backend)",
+        "Dart pdf text extractor"
+      ],
       "licensingAndSecurityNotes": "Marker and PyMuPDF licensing must be reviewed. Output must be clean UTF-8 text.",
       "acceptanceCriteria": [
         "Extract semantic header levels (# H1, ## H2)",
@@ -471,19 +799,39 @@
       "description": "Rotate all or specific pages of a PDF document by 90, 180, or 270 degrees.",
       "icon": "rotate-cw",
       "route": "/tools/rotate-pdf",
-      "inputTypes": ["application/pdf", ".pdf"],
-      "outputTypes": ["application/pdf", ".pdf"],
-      "executionModes": ["local", "browser", "server"],
+      "inputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "outputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "executionModes": [
+        "local",
+        "browser",
+        "server"
+      ],
       "requiresNetwork": false,
       "supportsBatch": true,
       "preservesOriginal": true,
       "requiresPassword": false,
       "requiresUserConfirmation": false,
-      "capabilities": ["90-degree-rotations", "page-specific-rotation", "metadata-update"],
+      "capabilities": [
+        "90-degree-rotations",
+        "page-specific-rotation",
+        "metadata-update"
+      ],
       "availability": "available",
-      "limitations": ["Rotations must be orthogonal multiples of 90 degrees."],
+      "limitations": [
+        "Rotations must be orthogonal multiples of 90 degrees."
+      ],
       "status": "available",
-      "candidateEngines": ["PDFium", "pikepdf", "Dart syncfusion_flutter_pdf"],
+      "candidateEngines": [
+        "PDFium",
+        "pikepdf",
+        "Dart syncfusion_flutter_pdf"
+      ],
       "licensingAndSecurityNotes": "Modifies internal /Rotate attribute without full document re-encoding.",
       "acceptanceCriteria": [
         "Permit 90, 180, and 270 degree rotation angles",
@@ -498,19 +846,40 @@
       "description": "Stamp customized page numbering (e.g. 'Page X of Y') on headers or footers.",
       "icon": "hash",
       "route": "/tools/page-numbers",
-      "inputTypes": ["application/pdf", ".pdf"],
-      "outputTypes": ["application/pdf", ".pdf"],
-      "executionModes": ["local", "browser", "server"],
+      "inputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "outputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "executionModes": [
+        "local",
+        "browser",
+        "server"
+      ],
       "requiresNetwork": false,
       "supportsBatch": true,
       "preservesOriginal": true,
       "requiresPassword": false,
       "requiresUserConfirmation": false,
-      "capabilities": ["custom-format-string", "position-alignment", "margin-control", "font-customization"],
+      "capabilities": [
+        "custom-format-string",
+        "position-alignment",
+        "margin-control",
+        "font-customization"
+      ],
       "availability": "available",
-      "limitations": ["Large margins might clip numbers on non-standard page sizes."],
+      "limitations": [
+        "Large margins might clip numbers on non-standard page sizes."
+      ],
       "status": "available",
-      "candidateEngines": ["Dart pdf", "pikepdf / reportlab", "pdf-lib"],
+      "candidateEngines": [
+        "Dart pdf",
+        "pikepdf / reportlab",
+        "pdf-lib"
+      ],
       "licensingAndSecurityNotes": "Ensure stamped content overlays the existing content stream without overwriting underlying vectors.",
       "acceptanceCriteria": [
         "Configurable position (Header/Footer, Left, Center, Right)",
@@ -525,19 +894,41 @@
       "description": "Stamp text or transparent image watermarks across all or selected pages.",
       "icon": "stamp",
       "route": "/tools/watermark",
-      "inputTypes": ["application/pdf", ".pdf"],
-      "outputTypes": ["application/pdf", ".pdf"],
-      "executionModes": ["local", "browser", "server"],
+      "inputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "outputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "executionModes": [
+        "local",
+        "browser",
+        "server"
+      ],
       "requiresNetwork": false,
       "supportsBatch": true,
       "preservesOriginal": true,
       "requiresPassword": false,
       "requiresUserConfirmation": false,
-      "capabilities": ["text-watermark", "image-watermark", "opacity-slider", "rotation-angle", "under-over-layer"],
+      "capabilities": [
+        "text-watermark",
+        "image-watermark",
+        "opacity-slider",
+        "rotation-angle",
+        "under-over-layer"
+      ],
       "availability": "available",
-      "limitations": ["Opaque image watermarks placed above text will obscure underlying content."],
+      "limitations": [
+        "Opaque image watermarks placed above text will obscure underlying content."
+      ],
       "status": "available",
-      "candidateEngines": ["pikepdf", "pdf-lib", "Dart pdf"],
+      "candidateEngines": [
+        "pikepdf",
+        "pdf-lib",
+        "Dart pdf"
+      ],
       "licensingAndSecurityNotes": "Must support transparency (alpha channels) and diagonal rotation angles.",
       "acceptanceCriteria": [
         "Support text watermarks with customizable opacity and rotation",
@@ -552,19 +943,38 @@
       "description": "Trim page margins, remove unwanted whitespace, or crop selected regions.",
       "icon": "crop",
       "route": "/tools/crop-pdf",
-      "inputTypes": ["application/pdf", ".pdf"],
-      "outputTypes": ["application/pdf", ".pdf"],
-      "executionModes": ["local", "browser", "server"],
+      "inputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "outputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "executionModes": [
+        "local",
+        "browser",
+        "server"
+      ],
       "requiresNetwork": false,
       "supportsBatch": false,
       "preservesOriginal": true,
       "requiresPassword": false,
       "requiresUserConfirmation": false,
-      "capabilities": ["visual-crop-box", "margin-trim", "apply-to-all-pages"],
+      "capabilities": [
+        "visual-crop-box",
+        "margin-trim",
+        "apply-to-all-pages"
+      ],
       "availability": "available",
-      "limitations": ["Visual crop adjusts CropBox; underlying content remains in file unless sanitized."],
+      "limitations": [
+        "Visual crop adjusts CropBox; underlying content remains in file unless sanitized."
+      ],
       "status": "available",
-      "candidateEngines": ["PDFium", "pikepdf / qpdf"],
+      "candidateEngines": [
+        "PDFium",
+        "pikepdf / qpdf"
+      ],
       "licensingAndSecurityNotes": "Adjusts /CropBox and /MediaBox keys; note that data outside CropBox remains in file unless sanitized.",
       "acceptanceCriteria": [
         "Visual box crop interface",
@@ -579,19 +989,41 @@
       "description": "Add freehand annotations, shapes, text callouts, highlights, and comments to PDF pages.",
       "icon": "edit-3",
       "route": "/tools/edit-pdf",
-      "inputTypes": ["application/pdf", ".pdf"],
-      "outputTypes": ["application/pdf", ".pdf"],
-      "executionModes": ["local", "browser", "server"],
+      "inputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "outputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "executionModes": [
+        "local",
+        "browser",
+        "server"
+      ],
       "requiresNetwork": false,
       "supportsBatch": false,
       "preservesOriginal": true,
       "requiresPassword": false,
       "requiresUserConfirmation": false,
-      "capabilities": ["freehand-pen", "highlight-tool", "shapes-rect-circle", "text-callouts", "undo-redo"],
-      "availability": "planned",
-      "limitations": ["Direct reflow editing of existing compiled PDF vector text requires structural reconstruction."],
-      "status": "planned",
-      "candidateEngines": ["PDFium annotation APIs", "pdf-lib", "Flutter canvas overlay"],
+      "capabilities": [
+        "freehand-pen",
+        "highlight-tool",
+        "shapes-rect-circle",
+        "text-callouts",
+        "undo-redo"
+      ],
+      "availability": "available",
+      "limitations": [
+        "Direct reflow editing of existing compiled PDF vector text requires structural reconstruction."
+      ],
+      "status": "available",
+      "candidateEngines": [
+        "PDFium annotation APIs",
+        "pdf-lib",
+        "Flutter canvas overlay"
+      ],
       "licensingAndSecurityNotes": "Annotations must be written into compliant PDF annotation streams (/Annots).",
       "acceptanceCriteria": [
         "Support text, freehand drawing, highlighter, and rectangle shapes",
@@ -606,19 +1038,39 @@
       "description": "Fill out interactive AcroForms / XFA fields or design new interactive form fields.",
       "icon": "check-square",
       "route": "/tools/pdf-forms",
-      "inputTypes": ["application/pdf", ".pdf"],
-      "outputTypes": ["application/pdf", ".pdf"],
-      "executionModes": ["local", "browser", "server"],
+      "inputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "outputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "executionModes": [
+        "local",
+        "browser",
+        "server"
+      ],
       "requiresNetwork": false,
       "supportsBatch": false,
       "preservesOriginal": true,
       "requiresPassword": false,
       "requiresUserConfirmation": false,
-      "capabilities": ["fill-acroforms", "flatten-form-fields", "export-fdf-json"],
-      "availability": "planned",
-      "limitations": ["Proprietary Adobe dynamic XML Forms Architecture (XFA) has limited open-source support."],
-      "status": "planned",
-      "candidateEngines": ["PDFium form fill", "pikepdf", "pdf-lib"],
+      "capabilities": [
+        "fill-acroforms",
+        "flatten-form-fields",
+        "export-fdf-json"
+      ],
+      "availability": "available",
+      "limitations": [
+        "Proprietary Adobe dynamic XML Forms Architecture (XFA) has limited open-source support."
+      ],
+      "status": "available",
+      "candidateEngines": [
+        "PDFium form fill",
+        "pikepdf",
+        "pdf-lib"
+      ],
       "licensingAndSecurityNotes": "AcroForm support standard; XFA requires caution due to proprietary Adobe specs.",
       "acceptanceCriteria": [
         "Detect and populate text fields, checkboxes, and radio buttons",
@@ -633,19 +1085,39 @@
       "description": "Remove owner and user security passwords from protected PDFs given valid credentials.",
       "icon": "unlock",
       "route": "/tools/unlock-pdf",
-      "inputTypes": ["application/pdf", ".pdf"],
-      "outputTypes": ["application/pdf", ".pdf"],
-      "executionModes": ["local", "browser", "server"],
+      "inputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "outputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "executionModes": [
+        "local",
+        "browser",
+        "server"
+      ],
       "requiresNetwork": false,
       "supportsBatch": false,
       "preservesOriginal": true,
       "requiresPassword": true,
       "requiresUserConfirmation": false,
-      "capabilities": ["password-prompt", "permission-stripping", "decryption"],
+      "capabilities": [
+        "password-prompt",
+        "permission-stripping",
+        "decryption"
+      ],
       "availability": "available",
-      "limitations": ["Cannot decrypt without knowing or providing the valid decryption password."],
+      "limitations": [
+        "Cannot decrypt without knowing or providing the valid decryption password."
+      ],
       "status": "available",
-      "candidateEngines": ["StandardPdfEngine (ISO 32000-1 §7.6)", "pikepdf / qpdf", "PDFium"],
+      "candidateEngines": [
+        "StandardPdfEngine (ISO 32000-1 \u00a77.6)",
+        "pikepdf / qpdf",
+        "PDFium"
+      ],
       "licensingAndSecurityNotes": "Passphrases must NEVER be logged or cached to disk in plaintext.",
       "acceptanceCriteria": [
         "Prompt user securely for decryption passphrase",
@@ -660,19 +1132,40 @@
       "description": "Encrypt PDF documents with AES-256 standard and set granular permission flags.",
       "icon": "lock",
       "route": "/tools/protect-pdf",
-      "inputTypes": ["application/pdf", ".pdf"],
-      "outputTypes": ["application/pdf", ".pdf"],
-      "executionModes": ["local", "browser", "server"],
+      "inputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "outputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "executionModes": [
+        "local",
+        "browser",
+        "server"
+      ],
       "requiresNetwork": false,
       "supportsBatch": true,
       "preservesOriginal": true,
       "requiresPassword": true,
       "requiresUserConfirmation": false,
-      "capabilities": ["aes-256-encryption", "user-password", "owner-password", "granular-permissions"],
+      "capabilities": [
+        "aes-256-encryption",
+        "user-password",
+        "owner-password",
+        "granular-permissions"
+      ],
       "availability": "available",
-      "limitations": ["Forgotten passwords cannot be recovered; users must safely store their keys."],
+      "limitations": [
+        "Forgotten passwords cannot be recovered; users must safely store their keys."
+      ],
       "status": "available",
-      "candidateEngines": ["StandardPdfEngine (ISO 32000-1 §7.6)", "pikepdf / qpdf", "Dart syncfusion_flutter_pdf"],
+      "candidateEngines": [
+        "StandardPdfEngine (ISO 32000-1 \u00a77.6)",
+        "pikepdf / qpdf",
+        "Dart syncfusion_flutter_pdf"
+      ],
       "licensingAndSecurityNotes": "Must use AES-256 standard; avoid legacy RC4 40/128-bit ciphers.",
       "acceptanceCriteria": [
         "Support separate User (read) and Owner (permissions) passwords",
@@ -687,19 +1180,40 @@
       "description": "Add digital signatures (PAdES / PKCS#7) with X.509 certificates or visual handwritten signatures.",
       "icon": "pen-tool",
       "route": "/tools/sign-pdf",
-      "inputTypes": ["application/pdf", ".pdf"],
-      "outputTypes": ["application/pdf", ".pdf"],
-      "executionModes": ["local", "browser", "server"],
+      "inputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "outputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "executionModes": [
+        "local",
+        "browser",
+        "server"
+      ],
       "requiresNetwork": false,
       "supportsBatch": false,
       "preservesOriginal": true,
       "requiresPassword": false,
       "requiresUserConfirmation": false,
-      "capabilities": ["visual-signature-draw", "x509-pades-signature", "timestamping", "signature-verification"],
+      "capabilities": [
+        "visual-signature-draw",
+        "x509-pades-signature",
+        "timestamping",
+        "signature-verification"
+      ],
       "availability": "in_development",
-      "limitations": ["Cryptographic digital signatures require a valid PKCS#12 (.p12/.pfx) certificate."],
+      "limitations": [
+        "Cryptographic digital signatures require a valid PKCS#12 (.p12/.pfx) certificate."
+      ],
       "status": "in_development",
-      "candidateEngines": ["pyHanko (backend)", "Dart cryptography + pdf", "PDFium visual stamps"],
+      "candidateEngines": [
+        "pyHanko (backend)",
+        "Dart cryptography + pdf",
+        "PDFium visual stamps"
+      ],
       "licensingAndSecurityNotes": "Cryptographic private keys must never leave local keystore or client control.",
       "acceptanceCriteria": [
         "Visual signature drawing and placement",
@@ -714,19 +1228,40 @@
       "description": "Permanently purge sensitive text, coordinates, and image regions (not just black overlays).",
       "icon": "shield-alert",
       "route": "/tools/redact-pdf",
-      "inputTypes": ["application/pdf", ".pdf"],
-      "outputTypes": ["application/pdf", ".pdf"],
-      "executionModes": ["local", "server"],
+      "inputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "outputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "executionModes": [
+        "local",
+        "server"
+      ],
       "requiresNetwork": false,
       "supportsBatch": false,
       "preservesOriginal": true,
       "requiresPassword": false,
       "requiresUserConfirmation": true,
-      "capabilities": ["permanent-vector-purge", "metadata-sanitization", "search-and-redact", "pattern-redact"],
+      "capabilities": [
+        "permanent-vector-purge",
+        "metadata-sanitization",
+        "search-and-redact",
+        "pattern-redact"
+      ],
       "availability": "available",
-      "limitations": ["Redaction is mathematically irreversible; source data is permanently deleted."],
+      "limitations": [
+        "Redaction is mathematically irreversible; source data is permanently deleted."
+      ],
       "status": "available",
-      "candidateEngines": ["StandardPdfEngine (content stream purge)", "pikepdf", "qpdf", "PDFium redaction"],
+      "candidateEngines": [
+        "StandardPdfEngine (content stream purge)",
+        "pikepdf",
+        "qpdf",
+        "PDFium redaction"
+      ],
       "licensingAndSecurityNotes": "CRITICAL: Must genuinely delete underlying vector text and raster data; overlaying a black box is a severe vulnerability.",
       "acceptanceCriteria": [
         "Deep structural purge of underlying text stream and glyphs",
@@ -741,19 +1276,39 @@
       "description": "Side-by-side visual difference and structural text comparison of two document revisions.",
       "icon": "git-compare",
       "route": "/tools/compare-pdf",
-      "inputTypes": ["application/pdf", ".pdf"],
-      "outputTypes": ["application/pdf", ".pdf"],
-      "executionModes": ["local", "browser", "server"],
+      "inputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "outputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "executionModes": [
+        "local",
+        "browser",
+        "server"
+      ],
       "requiresNetwork": false,
       "supportsBatch": false,
       "preservesOriginal": true,
       "requiresPassword": false,
       "requiresUserConfirmation": false,
-      "capabilities": ["visual-pixel-diff", "text-delta-highlight", "side-by-side-synchronization"],
+      "capabilities": [
+        "visual-pixel-diff",
+        "text-delta-highlight",
+        "side-by-side-synchronization"
+      ],
       "availability": "planned",
-      "limitations": ["Documents with completely different pagination require manual alignment offsets."],
+      "limitations": [
+        "Documents with completely different pagination require manual alignment offsets."
+      ],
       "status": "planned",
-      "candidateEngines": ["PDFium pixel diff", "diff-match-patch", "pdfplumber"],
+      "candidateEngines": [
+        "PDFium pixel diff",
+        "diff-match-patch",
+        "pdfplumber"
+      ],
       "licensingAndSecurityNotes": "Dual file processing increases memory usage proportionally.",
       "acceptanceCriteria": [
         "Generate color-coded diff highlights (Green = Added, Red = Deleted)",
@@ -768,19 +1323,37 @@
       "description": "Transform documents into ISO-compliant PDF/A format for long-term legal archiving.",
       "icon": "archive",
       "route": "/tools/pdf-to-pdfa",
-      "inputTypes": ["application/pdf", ".pdf"],
-      "outputTypes": ["application/pdf", ".pdf"],
-      "executionModes": ["local", "server"],
+      "inputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "outputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "executionModes": [
+        "local",
+        "server"
+      ],
       "requiresNetwork": false,
       "supportsBatch": true,
       "preservesOriginal": true,
       "requiresPassword": false,
       "requiresUserConfirmation": false,
-      "capabilities": ["pdfa-1b-2b-compliance", "icc-color-embedding", "font-embedding-enforcement"],
+      "capabilities": [
+        "pdfa-1b-2b-compliance",
+        "icc-color-embedding",
+        "font-embedding-enforcement"
+      ],
       "availability": "planned",
-      "limitations": ["Embedded audio, video, JavaScript, and external font links must be stripped."],
+      "limitations": [
+        "Embedded audio, video, JavaScript, and external font links must be stripped."
+      ],
       "status": "planned",
-      "candidateEngines": ["Ghostscript / QPDF", "VeraPDF validator"],
+      "candidateEngines": [
+        "Ghostscript / QPDF",
+        "VeraPDF validator"
+      ],
       "licensingAndSecurityNotes": "Compliance must be formally verified against ISO 19005 specifications.",
       "acceptanceCriteria": [
         "Embed all missing font glyphs and color profiles (ICC)",
@@ -795,19 +1368,42 @@
       "description": "Capture images directly from mobile camera or scanner and compile into a searchable PDF.",
       "icon": "camera",
       "route": "/tools/scan-to-pdf",
-      "inputTypes": ["image/jpeg", "image/png", "image/heic", ".jpg", ".png", ".heic"],
-      "outputTypes": ["application/pdf", ".pdf"],
-      "executionModes": ["local"],
+      "inputTypes": [
+        "image/jpeg",
+        "image/png",
+        "image/heic",
+        ".jpg",
+        ".png",
+        ".heic"
+      ],
+      "outputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "executionModes": [
+        "local"
+      ],
       "requiresNetwork": false,
       "supportsBatch": true,
       "preservesOriginal": true,
       "requiresPassword": false,
       "requiresUserConfirmation": false,
-      "capabilities": ["camera-capture", "perspective-correction", "binarization-filter", "auto-edge-detection"],
+      "capabilities": [
+        "camera-capture",
+        "perspective-correction",
+        "binarization-filter",
+        "auto-edge-detection"
+      ],
       "availability": "available",
-      "limitations": ["Camera capture requires mobile hardware camera and scoped permissions."],
+      "limitations": [
+        "Camera capture requires mobile hardware camera and scoped permissions."
+      ],
       "status": "available",
-      "candidateEngines": ["ML Kit Document Scanner (mobile)", "Tesseract OCR", "PDFium"],
+      "candidateEngines": [
+        "ML Kit Document Scanner (mobile)",
+        "Tesseract OCR",
+        "PDFium"
+      ],
       "licensingAndSecurityNotes": "Mobile camera permissions must be scoped; temporary frames wiped immediately from disk.",
       "acceptanceCriteria": [
         "Automatic edge detection and perspective correction",
@@ -822,19 +1418,38 @@
       "description": "Extract text and embed an invisible searchable text layer over scanned PDF pages.",
       "icon": "search",
       "route": "/tools/ocr-pdf",
-      "inputTypes": ["application/pdf", ".pdf"],
-      "outputTypes": ["application/pdf", ".pdf"],
-      "executionModes": ["local", "server"],
+      "inputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "outputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "executionModes": [
+        "local",
+        "server"
+      ],
       "requiresNetwork": false,
       "supportsBatch": false,
       "preservesOriginal": true,
       "requiresPassword": false,
       "requiresUserConfirmation": false,
-      "capabilities": ["invisible-text-overlay", "multi-language-support", "hocr-generation"],
+      "capabilities": [
+        "invisible-text-overlay",
+        "multi-language-support",
+        "hocr-generation"
+      ],
       "availability": "available",
-      "limitations": ["High-resolution OCR processing is CPU and memory intensive."],
+      "limitations": [
+        "High-resolution OCR processing is CPU and memory intensive."
+      ],
       "status": "available",
-      "candidateEngines": ["StandardPdfEngine (invisible text layer overlay)", "Tesseract OCR", "ocrmypdf (backend)"],
+      "candidateEngines": [
+        "StandardPdfEngine (invisible text layer overlay)",
+        "Tesseract OCR",
+        "ocrmypdf (backend)"
+      ],
       "licensingAndSecurityNotes": "Tesseract is Apache 2.0. Large language traineddata files must be downloaded on demand.",
       "acceptanceCriteria": [
         "Produce searchable, selectable PDF text layer",
@@ -849,19 +1464,39 @@
       "description": "Generate key summaries, action points, and executive takeaways from document text.",
       "icon": "sparkles",
       "route": "/tools/ai-summarizer",
-      "inputTypes": ["application/pdf", ".pdf"],
-      "outputTypes": ["application/json", ".json", "text/plain", ".txt"],
-      "executionModes": ["local", "server"],
+      "inputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "outputTypes": [
+        "application/json",
+        ".json",
+        "text/plain",
+        ".txt"
+      ],
+      "executionModes": [
+        "local",
+        "server"
+      ],
       "requiresNetwork": false,
       "supportsBatch": false,
       "preservesOriginal": true,
       "requiresPassword": false,
       "requiresUserConfirmation": true,
-      "capabilities": ["executive-summary", "bulleted-takeaways", "q-and-a-extraction"],
+      "capabilities": [
+        "executive-summary",
+        "bulleted-takeaways",
+        "q-and-a-extraction"
+      ],
       "availability": "planned",
-      "limitations": ["On-device models (LiteRT/Nano) have context length limits; cloud fallback requires consent."],
+      "limitations": [
+        "On-device models (LiteRT/Nano) have context length limits; cloud fallback requires consent."
+      ],
       "status": "planned",
-      "candidateEngines": ["On-device Gemini Nano / LiteRT (mobile)", "Gemini API (server-side with explicit user consent)"],
+      "candidateEngines": [
+        "On-device Gemini Nano / LiteRT (mobile)",
+        "Gemini API (server-side with explicit user consent)"
+      ],
       "licensingAndSecurityNotes": "Requires explicit opt-in dialog before transmitting any document text off-device.",
       "acceptanceCriteria": [
         "Strict consent boundary check prior to invocation",
@@ -876,19 +1511,37 @@
       "description": "Translate document text between languages while preserving original layout and styles.",
       "icon": "languages",
       "route": "/tools/translate-pdf",
-      "inputTypes": ["application/pdf", ".pdf"],
-      "outputTypes": ["application/pdf", ".pdf"],
-      "executionModes": ["local", "server"],
+      "inputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "outputTypes": [
+        "application/pdf",
+        ".pdf"
+      ],
+      "executionModes": [
+        "local",
+        "server"
+      ],
       "requiresNetwork": false,
       "supportsBatch": false,
       "preservesOriginal": true,
       "requiresPassword": false,
       "requiresUserConfirmation": true,
-      "capabilities": ["multi-language-translation", "layout-preservation", "font-glyph-fallback"],
+      "capabilities": [
+        "multi-language-translation",
+        "layout-preservation",
+        "font-glyph-fallback"
+      ],
       "availability": "planned",
-      "limitations": ["Translated text expansion/contraction may require font size auto-scaling."],
+      "limitations": [
+        "Translated text expansion/contraction may require font size auto-scaling."
+      ],
       "status": "planned",
-      "candidateEngines": ["ML Kit On-Device Translation (mobile)", "Cloud Translation API (server-side)"],
+      "candidateEngines": [
+        "ML Kit On-Device Translation (mobile)",
+        "Cloud Translation API (server-side)"
+      ],
       "licensingAndSecurityNotes": "Privacy warning must precede remote translation; on-device model preferred for offline use.",
       "acceptanceCriteria": [
         "Replace source text with target translation in corresponding coordinate boxes",

@@ -461,8 +461,8 @@ class ToolCatalogData {
       supportsBatch: false,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
-      status: ToolStatus.planned,
-      candidateEngines: ['Flutter Canvas + PDFium'],
+      status: ToolStatus.available,
+      candidateEngines: ['Dart ISO 32000-1 Engine'],
     ),
     PdfTool(
       id: 'pdf-forms',
@@ -483,8 +483,8 @@ class ToolCatalogData {
       supportsBatch: false,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
-      status: ToolStatus.planned,
-      candidateEngines: ['PDFium AcroForm FFI'],
+      status: ToolStatus.available,
+      candidateEngines: ['Dart AcroForm Engine'],
     ),
 
     // 6. Security and document integrity (6)

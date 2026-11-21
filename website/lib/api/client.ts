@@ -16,6 +16,20 @@ import {
   JobResultResponseSchema,
 } from "../schemas/job";
 import {
+  DocumentInspectionResponse,
+  DocumentInspectionResponseSchema,
+  DocumentValidationResponse,
+  DocumentValidationResponseSchema,
+  EditingCapabilitiesResponse,
+  EditingCapabilitiesResponseSchema,
+  FormInspectionResponse,
+  FormInspectionResponseSchema,
+  MetadataUpdateRequest,
+  MetadataUpdateRequestSchema,
+  MetadataUpdateResponse,
+  MetadataUpdateResponseSchema,
+} from "../schemas/document";
+import {
   ApiClientConfig,
   ApiError,
   DownloadOptions,
@@ -253,6 +267,90 @@ export class StartupPdfApiClient {
       signal: options.signal,
     });
     return FileUploadResponseSchema.parse(raw);
+  }
+
+  /**
+   * Inspect deep document structure, metadata, fonts, images, and page metrics.
+   */
+  async inspectDocument(
+    fileId: string,
+    signal?: AbortSignal
+  ): Promise<DocumentInspectionResponse> {
+    const raw = await this.request<unknown>("/documents/inspect", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fileId }),
+      signal,
+    });
+    return DocumentInspectionResponseSchema.parse(raw);
+  }
+
+  /**
+   * Validate document structural integrity and ISO conformance checks.
+   */
+  async validateDocument(
+    fileId: string,
+    signal?: AbortSignal
+  ): Promise<DocumentValidationResponse> {
+    const raw = await this.request<unknown>("/documents/validate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fileId }),
+      signal,
+    });
+    return DocumentValidationResponseSchema.parse(raw);
+  }
+
+  /**
+   * Detect and inspect AcroForm interactive form fields.
+   */
+  async inspectForms(
+    fileId: string,
+    signal?: AbortSignal
+  ): Promise<FormInspectionResponse> {
+    const raw = await this.request<unknown>("/documents/forms/inspect", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fileId }),
+      signal,
+    });
+    return FormInspectionResponseSchema.parse(raw);
+  }
+
+  /**
+   * Non-destructively update standard document metadata dictionary.
+   */
+  async updateMetadata(
+    request: MetadataUpdateRequest,
+    signal?: AbortSignal
+  ): Promise<MetadataUpdateResponse> {
+    const validated = MetadataUpdateRequestSchema.parse(request);
+    const raw = await this.request<unknown>("/documents/metadata", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(validated),
+      signal,
+    });
+    return MetadataUpdateResponseSchema.parse(raw);
+  }
+
+  /**
+   * Assess page-level editing capabilities and reflow limitations.
+   */
+  async getEditingCapabilities(
+    fileId: string,
+    pageNumber: number = 1,
+    signal?: AbortSignal
+  ): Promise<EditingCapabilitiesResponse> {
+    const params = new URLSearchParams({
+      fileId,
+      pageNumber: String(pageNumber),
+    });
+    const raw = await this.request<unknown>(
+      `/documents/edit/capabilities?${params.toString()}`,
+      { method: "GET", signal }
+    );
+    return EditingCapabilitiesResponseSchema.parse(raw);
   }
 
   /**

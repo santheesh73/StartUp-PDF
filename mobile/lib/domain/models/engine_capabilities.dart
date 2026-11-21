@@ -53,6 +53,21 @@ enum EngineCapability {
 
   /// Ability to process and compile scanned images into PDF documents.
   scanToPdf,
+
+  /// Ability to edit PDF content via overlay text, images, shapes and annotations.
+  editPdf,
+
+  /// Ability to inspect, populate and flatten AcroForm PDF form fields.
+  pdfForms,
+
+  /// Ability to deeply inspect PDF structure, fonts, images and heuristics.
+  documentIntelligence,
+
+  /// Ability to safely update document /Info metadata attributes.
+  metadataEditing,
+
+  /// Ability to execute structural validation and conformance checks.
+  documentValidation,
 }
 
 /// Comprehensive report of engine capabilities and supported tool IDs.

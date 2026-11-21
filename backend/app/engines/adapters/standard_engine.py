@@ -17,6 +17,8 @@ from typing import Any
 
 from app.core.config import settings
 from app.core.logging import logger
+from app.engines.editing.editor import PdfEditingEngine
+from app.engines.forms.acroform import PdfFormEngine
 from app.engines.interfaces.engine import BackendPdfEngine
 from app.engines.security.crypto import PdfSecurityEngine
 from app.engines.security.ocr import OcrEngineAdapter
@@ -48,6 +50,8 @@ class StandardPdfEngine(BackendPdfEngine):
         "redact-pdf",
         "ocr-pdf",
         "scan-to-pdf",
+        "edit-pdf",
+        "pdf-forms",
     }
 
     @property
@@ -481,6 +485,42 @@ class StandardPdfEngine(BackendPdfEngine):
                 "toolId": "scan-to-pdf",
                 "pageCount": conv_res.page_count,
                 "outputSizeBytes": Path(output_path).stat().st_size,
+                "engine": self.name,
+            }
+
+        if tool_id == "edit-pdf":
+            input_bytes = source_path.read_bytes()
+            operations = parameters.get("operations", [])
+            edit_res = PdfEditingEngine.apply_edits(input_bytes, operations)
+            dest = Path(output_path)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(edit_res.outputBytes)
+            return {
+                "toolId": "edit-pdf",
+                "appliedOperations": edit_res.appliedOperationsCount,
+                "overlaysCount": edit_res.overlayOperationsCount,
+                "annotationsCount": edit_res.annotationsAddedCount,
+                "pageCount": edit_res.pageCount,
+                "warnings": edit_res.warnings,
+                "outputSizeBytes": len(edit_res.outputBytes),
+                "engine": self.name,
+            }
+
+        if tool_id == "pdf-forms":
+            input_bytes = source_path.read_bytes()
+            field_values = parameters.get("fieldValues") or parameters.get("fields") or {}
+            flatten = bool(parameters.get("flatten", False))
+            form_res = PdfFormEngine.fill_forms(input_bytes, field_values, flatten=flatten)
+            dest = Path(output_path)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(form_res.outputBytes)
+            return {
+                "toolId": "pdf-forms",
+                "fieldsUpdated": form_res.updatedFieldsCount,
+                "isFlattened": form_res.flattened,
+                "fieldsRemaining": form_res.fieldsRemaining,
+                "warnings": form_res.warnings,
+                "outputSizeBytes": len(form_res.outputBytes),
                 "engine": self.name,
             }
 

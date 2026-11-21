@@ -296,6 +296,181 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /documents/inspect:
+    post:
+      summary: Deep ISO 32000-1 document structure inspection
+      description: >
+        Analyzes PDF version, page dimensions, rotation, embedded fonts, image counts,
+        annotations, AcroForm fields, encryption status, and heuristics for scanned content.
+      operationId: inspectDocument
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentFileRequest'
+      responses:
+        '200':
+          description: Structured inspection report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentInspectionResponse'
+        '400':
+          description: Malformed or unparseable document
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: File token not found or expired
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /documents/validate:
+    post:
+      summary: Structural sanity and conformance validation
+      description: >
+        Executes six verification checks: non-empty file, PDF header, object structure,
+        page tree enumeration, positive MediaBox dimensions, and %%EOF marker presence.
+      operationId: validateDocument
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentFileRequest'
+      responses:
+        '200':
+          description: Structural validation checklist and verdict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentValidationResponse'
+        '400':
+          description: Malformed document syntax
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: File token not found or expired
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /documents/forms/inspect:
+    post:
+      summary: Discover and inspect AcroForm interactive form fields
+      description: >
+        Discovers AcroForm interactive fields (text, checkbox, radio, dropdown, list, signature),
+        extracting field hierarchies, values, options, and flags.
+      operationId: inspectForms
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentFileRequest'
+      responses:
+        '200':
+          description: List of detected form fields and XFA warnings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FormInspectionResponse'
+        '400':
+          description: Form parsing failure or malformed dictionaries
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: File token not found or expired
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /documents/metadata:
+    post:
+      summary: Non-destructively update standard document metadata
+      description: >
+        Updates Title, Author, Subject, and Keywords in the /Info dictionary without altering
+        unrelated keys, and refreshes ModDate.
+      operationId: updateMetadata
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MetadataUpdateRequest'
+      responses:
+        '200':
+          description: Metadata updated successfully with downloadable output
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MetadataUpdateResponse'
+        '400':
+          description: Document structure error during update
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: File token not found or expired
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /documents/edit/capabilities:
+    get:
+      summary: Inspect page editing capabilities and reflow limitations
+      description: >
+        Returns capability-aware analysis for a page, clarifying whether text reflow is supported
+        (never on compiled PDFs), whether exact text replace is feasible, and overlay readiness.
+      operationId: getEditingCapabilities
+      parameters:
+        - name: fileId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: pageNumber
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+      responses:
+        '200':
+          description: Page editing capabilities description
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EditingCapabilitiesResponse'
+        '400':
+          description: Editing inspection failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: File token not found or expired
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+
+
 components:
   schemas:
     HealthResponse:
@@ -644,3 +819,404 @@ components:
           format: date-time
           description: Timestamp of successful intake
           example: "2026-10-18T12:00:00Z"
+
+    DocumentFileRequest:
+      type: object
+      required:
+        - fileId
+      properties:
+        fileId:
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
+
+    PageAnalysis:
+      type: object
+      required:
+        - pageNumber
+        - width
+        - height
+        - effectiveWidth
+        - effectiveHeight
+        - rotation
+        - hasExtractableText
+        - estimatedTextCharacters
+        - estimatedTextLines
+        - imageCount
+        - hasImages
+        - annotationCount
+        - formFieldCount
+        - appearsScanned
+        - needsOcr
+        - analysisMethod
+      properties:
+        pageNumber:
+          type: integer
+          example: 1
+        width:
+          type: number
+          example: 612.0
+        height:
+          type: number
+          example: 792.0
+        effectiveWidth:
+          type: number
+          example: 612.0
+        effectiveHeight:
+          type: number
+          example: 792.0
+        rotation:
+          type: integer
+          example: 0
+        hasExtractableText:
+          type: boolean
+          example: true
+        estimatedTextCharacters:
+          type: integer
+          example: 350
+        estimatedTextLines:
+          type: integer
+          example: 22
+        imageCount:
+          type: integer
+          example: 1
+        hasImages:
+          type: boolean
+          example: true
+        annotationCount:
+          type: integer
+          example: 0
+        formFieldCount:
+          type: integer
+          example: 0
+        appearsScanned:
+          type: boolean
+          example: false
+        needsOcr:
+          type: boolean
+          example: false
+        analysisMethod:
+          type: object
+          additionalProperties:
+            type: string
+
+    DocumentInspectionResponse:
+      type: object
+      required:
+        - fileId
+        - pdfVersion
+        - fileSizeBytes
+        - pageCount
+        - isEncrypted
+        - metadata
+        - embeddedFonts
+        - embeddedImageCount
+        - annotationCount
+        - annotationsSummary
+        - hasAcroForm
+        - hasXfa
+        - formFieldCount
+        - hasExtractableText
+        - scannedPagesCount
+        - needsOcr
+        - pages
+        - warnings
+      properties:
+        fileId:
+          type: string
+          format: uuid
+        pdfVersion:
+          type: string
+          example: "1.7"
+        fileSizeBytes:
+          type: integer
+          example: 104857
+        pageCount:
+          type: integer
+          example: 5
+        isEncrypted:
+          type: boolean
+          example: false
+        metadata:
+          type: object
+          additionalProperties:
+            type: string
+            nullable: true
+        embeddedFonts:
+          type: array
+          items:
+            type: string
+        embeddedImageCount:
+          type: integer
+          example: 2
+        annotationCount:
+          type: integer
+          example: 1
+        annotationsSummary:
+          type: array
+          items:
+            type: object
+        hasAcroForm:
+          type: boolean
+          example: true
+        hasXfa:
+          type: boolean
+          example: false
+        formFieldCount:
+          type: integer
+          example: 3
+        hasExtractableText:
+          type: boolean
+          example: true
+        scannedPagesCount:
+          type: integer
+          example: 0
+        needsOcr:
+          type: boolean
+          example: false
+        pages:
+          type: array
+          items:
+            $ref: '#/components/schemas/PageAnalysis'
+        warnings:
+          type: array
+          items:
+            type: string
+
+    FormField:
+      type: object
+      required:
+        - name
+        - fieldType
+        - readOnly
+        - required
+        - multiline
+        - options
+        - objectId
+      properties:
+        name:
+          type: string
+          example: "fullName"
+        fieldType:
+          type: string
+          enum: [Tx, Btn, Ch, Sig]
+          example: "Tx"
+        value:
+          nullable: true
+          oneOf:
+            - type: string
+            - type: boolean
+        defaultValue:
+          nullable: true
+          oneOf:
+            - type: string
+            - type: boolean
+        readOnly:
+          type: boolean
+          example: false
+        required:
+          type: boolean
+          example: true
+        multiline:
+          type: boolean
+          example: false
+        options:
+          type: array
+          items:
+            type: string
+        page:
+          type: integer
+          nullable: true
+          example: 1
+        rect:
+          type: array
+          items:
+            type: number
+          nullable: true
+        objectId:
+          type: integer
+          example: 12
+
+    FormInspectionResponse:
+      type: object
+      required:
+        - fileId
+        - hasAcroForm
+        - hasXfa
+        - pageCount
+        - fieldCount
+        - fields
+        - warnings
+      properties:
+        fileId:
+          type: string
+          format: uuid
+        hasAcroForm:
+          type: boolean
+        hasXfa:
+          type: boolean
+        pageCount:
+          type: integer
+        fieldCount:
+          type: integer
+        fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/FormField'
+        warnings:
+          type: array
+          items:
+            type: string
+
+    ValidationCheck:
+      type: object
+      required:
+        - name
+        - passed
+        - message
+      properties:
+        name:
+          type: string
+          example: "pdf_header"
+        passed:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "Valid ISO 32000-1 header found"
+
+    DocumentValidationResponse:
+      type: object
+      required:
+        - fileId
+        - isValid
+        - validationScope
+        - pageCount
+        - fileSizeBytes
+        - isEncrypted
+        - hasAcroForm
+        - formFieldCount
+        - annotationCount
+        - checks
+        - errors
+        - warnings
+      properties:
+        fileId:
+          type: string
+          format: uuid
+        isValid:
+          type: boolean
+          example: true
+        validationScope:
+          type: string
+          example: "ISO_32000_1_Structural_Sanity"
+        pageCount:
+          type: integer
+        fileSizeBytes:
+          type: integer
+        isEncrypted:
+          type: boolean
+        hasAcroForm:
+          type: boolean
+        formFieldCount:
+          type: integer
+        annotationCount:
+          type: integer
+        checks:
+          type: array
+          items:
+            $ref: '#/components/schemas/ValidationCheck'
+        errors:
+          type: array
+          items:
+            type: string
+        warnings:
+          type: array
+          items:
+            type: string
+
+    MetadataUpdateRequest:
+      type: object
+      required:
+        - fileId
+      properties:
+        fileId:
+          type: string
+          format: uuid
+        title:
+          type: string
+          maxLength: 512
+          nullable: true
+        author:
+          type: string
+          maxLength: 512
+          nullable: true
+        subject:
+          type: string
+          maxLength: 1024
+          nullable: true
+        keywords:
+          type: string
+          maxLength: 1024
+          nullable: true
+
+    MetadataUpdateResponse:
+      type: object
+      required:
+        - outputFileId
+        - filename
+        - downloadUrl
+        - pageCount
+        - previousMetadata
+        - updatedMetadata
+      properties:
+        outputFileId:
+          type: string
+          format: uuid
+        filename:
+          type: string
+        downloadUrl:
+          type: string
+        pageCount:
+          type: integer
+        previousMetadata:
+          type: object
+          additionalProperties:
+            type: string
+            nullable: true
+        updatedMetadata:
+          type: object
+          additionalProperties:
+            type: string
+            nullable: true
+
+    EditingCapabilitiesResponse:
+      type: object
+      required:
+        - pageNumber
+        - hasExtractableText
+        - appearsScanned
+        - nativeTextReflowSupported
+        - nativeExactTextReplaceSupported
+        - overlayEditingSupported
+        - limitationNote
+      properties:
+        pageNumber:
+          type: integer
+          example: 1
+        hasExtractableText:
+          type: boolean
+        appearsScanned:
+          type: boolean
+        nativeTextReflowSupported:
+          type: boolean
+          example: false
+        nativeExactTextReplaceSupported:
+          type: boolean
+          example: true
+        overlayEditingSupported:
+          type: boolean
+          example: true
+        limitationNote:
+          type: string
+

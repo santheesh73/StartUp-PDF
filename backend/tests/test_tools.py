@@ -50,6 +50,8 @@ def test_list_tools_returns_all_33_tools(client: TestClient) -> None:
             "protect-pdf",
             "redact-pdf",
             "ocr-pdf",
+            "edit-pdf",
+            "pdf-forms",
         }
         if tool["id"] in implemented_tools:
             assert tool["status"] == "available"

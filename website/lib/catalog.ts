@@ -30,6 +30,8 @@ export const ONLINE_VERIFIED_TOOLS = new Set<string>([
   "protect-pdf",
   "redact-pdf",
   "ocr-pdf",
+  "edit-pdf",
+  "pdf-forms",
 ]);
 
 /**
@@ -49,6 +51,8 @@ export const MOBILE_OFFLINE_TOOLS = new Set<string>([
   "watermark",
   "crop-pdf",
   "scan-to-pdf",
+  "edit-pdf",
+  "pdf-forms",
 ]);
 
 /**

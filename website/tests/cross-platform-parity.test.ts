@@ -36,7 +36,7 @@ describe("Cross-Platform Parity & Invariant Tests", () => {
     });
 
     it("verifies dual-platform verified tool set", () => {
-      // 4 tools verified on both mobile offline engine and online backend standard engine
+      // 6 tools verified on both mobile offline engine and online backend standard engine
       const dualVerified = Array.from(ONLINE_VERIFIED_TOOLS).filter((id) =>
         MOBILE_OFFLINE_TOOLS.has(id)
       );
@@ -44,7 +44,9 @@ describe("Cross-Platform Parity & Invariant Tests", () => {
       expect(dualVerified).toContain("organize-pages");
       expect(dualVerified).toContain("remove-pages");
       expect(dualVerified).toContain("extract-pages");
-      expect(dualVerified).toHaveLength(4);
+      expect(dualVerified).toContain("edit-pdf");
+      expect(dualVerified).toContain("pdf-forms");
+      expect(dualVerified).toHaveLength(6);
     });
   });
 

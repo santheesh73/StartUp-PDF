@@ -2,11 +2,13 @@ import 'package:go_router/go_router.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/tools/screens/compress_pdf_screen.dart';
 import '../../features/tools/screens/crop_pdf_screen.dart';
+import '../../features/tools/screens/edit_pdf_screen.dart';
 import '../../features/tools/screens/extract_pages_screen.dart';
 import '../../features/tools/screens/jpg_to_pdf_screen.dart';
 import '../../features/tools/screens/merge_pdf_screen.dart';
 import '../../features/tools/screens/organize_pages_screen.dart';
 import '../../features/tools/screens/page_numbers_screen.dart';
+import '../../features/tools/screens/pdf_forms_screen.dart';
 import '../../features/tools/screens/pdf_to_jpg_screen.dart';
 import '../../features/tools/screens/remove_pages_screen.dart';
 import '../../features/tools/screens/rotate_pdf_screen.dart';
@@ -89,6 +91,14 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/tools/scan-to-pdf',
       builder: (context, state) => const ScanToPdfScreen(),
+    ),
+    GoRoute(
+      path: '/tools/edit-pdf',
+      builder: (context, state) => const EditPdfScreen(),
+    ),
+    GoRoute(
+      path: '/tools/pdf-forms',
+      builder: (context, state) => const PdfFormsScreen(),
     ),
   ],
 );

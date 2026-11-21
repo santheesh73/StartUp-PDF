@@ -272,7 +272,7 @@ This inventory is the product specification for all 33 tools supported by Startu
 - **Inputs:** `application/pdf`, `.pdf`
 - **Outputs:** `application/pdf`, `.pdf`
 - **Network Required:** No
-- **Status:** `planned`
+- **Status:** `available`
 - **Capabilities:** Freehand pen, text callouts, shapes (rectangle, ellipse), highlighter, undo/redo
 - **Limitations:** Native body text reflow editing requires specialized font reconstruction.
 
@@ -282,7 +282,7 @@ This inventory is the product specification for all 33 tools supported by Startu
 - **Inputs:** `application/pdf`, `.pdf`
 - **Outputs:** `application/pdf`, `.pdf`
 - **Network Required:** No
-- **Status:** `planned`
+- **Status:** `available`
 - **Capabilities:** Fill AcroForms, export field values, flatten form fields
 - **Limitations:** Proprietary dynamic Adobe XFA forms have limited open-source support.
 

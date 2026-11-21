@@ -32,6 +32,9 @@ void main() {
       expect(engine.supportsTool('pdf-to-jpg'), isTrue);
       expect(engine.supportsTool('compress-pdf'), isTrue);
       expect(engine.supportsTool('scan-to-pdf'), isTrue);
+      // Phase 11 tools
+      expect(engine.supportsTool('edit-pdf'), isTrue);
+      expect(engine.supportsTool('pdf-forms'), isTrue);
     });
 
     test('Engine honestly rejects unsupported tools with documented reasons',
@@ -59,6 +62,15 @@ void main() {
           isTrue);
       expect(
           engine.supportsCapability(EngineCapability.outputValidation), isTrue);
+      // Phase 11 capabilities
+      expect(engine.supportsCapability(EngineCapability.editPdf), isTrue);
+      expect(engine.supportsCapability(EngineCapability.pdfForms), isTrue);
+      expect(engine.supportsCapability(EngineCapability.documentIntelligence),
+          isTrue);
+      expect(
+          engine.supportsCapability(EngineCapability.metadataEditing), isTrue);
+      expect(engine.supportsCapability(EngineCapability.documentValidation),
+          isTrue);
 
       // Honest declaration: pure Dart engine does not include a native rasterizer
       expect(engine.supportsCapability(EngineCapability.rendering), isFalse);

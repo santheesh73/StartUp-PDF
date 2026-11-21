@@ -6,9 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/theme/app_theme.dart';
 import '../../core/errors/app_error.dart';
 import '../../core/result/result.dart';
+import '../../domain/models/document_intelligence.dart';
 import '../../domain/models/page_range.dart';
 import '../../domain/models/pdf_document.dart';
 import '../../domain/models/pdf_operation.dart';
+import '../../services/pdf/intelligence/document_intelligence_service.dart';
+import '../../services/pdf/parser/pdf_parser.dart';
 import '../../shared/components/app_button.dart';
 import '../../shared/components/app_card.dart';
 import '../../shared/components/error_view.dart';
@@ -287,6 +290,12 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
       appBar: AppBar(
         title: const Text('PDF Document & Engine'),
         actions: [
+          if (doc != null)
+            IconButton(
+              icon: const Icon(Icons.analytics_outlined),
+              tooltip: 'Document Intelligence & Validation',
+              onPressed: () => _showDocumentIntelligenceSheet(doc),
+            ),
           IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: 'Reload Sample Fixture',
@@ -346,6 +355,102 @@ class _DocumentViewerScreenState extends ConsumerState<DocumentViewerScreen> {
                 onRetry: _loadSampleFixture,
               ),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showDocumentIntelligenceSheet(PdfDocumentInfo doc) async {
+    final file = File(doc.reference.filePath);
+    if (!await file.exists()) return;
+    final bytes = await file.readAsBytes();
+    final parseRes = PdfParser(bytes).parse();
+    final parsedDoc = parseRes.valueOrNull;
+    if (parsedDoc == null) return;
+
+    const service = DocumentIntelligenceService();
+    final insp = service.inspect(parsedDoc, bytes.length);
+    final val = service.validateBytes(bytes);
+
+    if (!mounted) return;
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (ctx) => DraggableScrollableSheet(
+        initialChildSize: 0.7,
+        maxChildSize: 0.95,
+        minChildSize: 0.4,
+        expand: false,
+        builder: (context, scrollCtrl) => ListView(
+          controller: scrollCtrl,
+          padding: const EdgeInsets.all(AppSpacing.md),
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 12),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade300,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Document Intelligence',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                StatusBadge(
+                  label: val.isValid ? 'Valid PDF' : 'Issues Detected',
+                  status:
+                      val.isValid ? BadgeStatus.success : BadgeStatus.warning,
+                ),
+              ],
+            ),
+            const Divider(height: 24),
+            const Text(
+              'Metadata & Document Structure',
+              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+            ),
+            const SizedBox(height: 8),
+            Text('Title: ${insp.metadata['title'] ?? '(Not set)'}'),
+            Text('Author: ${insp.metadata['author'] ?? '(Not set)'}'),
+            Text(
+                'Version: PDF ${insp.pdfVersion} | Size: ${insp.fileSizeBytes} bytes'),
+            Text(
+                'Pages: ${insp.pageCount} | Encrypted: ${insp.isEncrypted ? "Yes" : "No"}'),
+            Text(
+                'Embedded Fonts: ${insp.embeddedFonts.isEmpty ? "Standard-14" : insp.embeddedFonts.join(", ")}'),
+            Text(
+                'Images: ${insp.embeddedImageCount} | Scanned Pages: ${insp.scannedPagesCount}'),
+            const SizedBox(height: 16),
+            const Text(
+              'Structural Validation Checklist',
+              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+            ),
+            const SizedBox(height: 8),
+            ...val.checks.map(
+              (c) => ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(
+                  c.passed ? Icons.check_circle : Icons.cancel,
+                  color: c.passed ? Colors.green : Colors.red,
+                  size: 18,
+                ),
+                title: Text(c.name,
+                    style: const TextStyle(fontWeight: FontWeight.w500)),
+                subtitle: Text(c.message, style: const TextStyle(fontSize: 12)),
+              ),
+            ),
           ],
         ),
       ),
