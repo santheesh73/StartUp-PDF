@@ -42,7 +42,7 @@ void main() {
       final ids = tools.map((t) => t.id).toSet();
       expect(ids.length, equals(33), reason: 'Tool IDs must all be unique');
 
-      // Verify Phase 4 and Phase 5 implemented tools are verified/available, and rest remain planned
+      // Verify implemented tools through Phase 12 are verified/available, and rest remain planned
       const implementedToolIds = {
         // Phase 4 tools
         'merge-pdf',
@@ -60,6 +60,18 @@ void main() {
         'pdf-to-jpg',
         'compress-pdf',
         'scan-to-pdf',
+        // Phase 10 tools
+        'repair-pdf',
+        'unlock-pdf',
+        'protect-pdf',
+        'redact-pdf',
+        'ocr-pdf',
+        // Phase 11 tools
+        'edit-pdf',
+        'pdf-forms',
+        // Phase 12 tools
+        'sign-pdf',
+        'compare-pdf',
       };
       for (final tool in tools) {
         if (implementedToolIds.contains(tool.id)) {

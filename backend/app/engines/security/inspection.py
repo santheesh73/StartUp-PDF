@@ -87,7 +87,7 @@ class PdfSecurityInspectionEngine:
             canFillForms=bool(p_mask & (1 << 8)),
             canExtractAccessibility=bool(p_mask & (1 << 9)),
             canAssemble=bool(p_mask & (1 << 10)),
-            canPrintHighQuality=bool(p_mask & (1 << 11)),
+            canPrintHighQuality=bool(p_mask & (1 << 11) or p_mask & (1 << 12)),
         )
 
     @classmethod

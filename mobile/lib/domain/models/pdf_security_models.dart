@@ -34,7 +34,7 @@ class DecodedPermissions {
       canFillForms: (p & 256) != 0,
       canExtractAccessibility: (p & 512) != 0,
       canAssemble: (p & 1024) != 0,
-      canPrintHighQuality: (p & 2048) != 0,
+      canPrintHighQuality: (p & 2048) != 0 || (p & 4096) != 0,
     );
   }
 }
