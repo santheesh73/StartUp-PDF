@@ -54,18 +54,13 @@ void main() {
         // Phase 5 tools
         'page-numbers',
         'watermark',
-        'watermark-pdf',
         'crop-pdf',
         'jpg-to-pdf',
         'pdf-to-jpg',
         'compress-pdf',
         'scan-to-pdf',
         // Phase 10 tools
-        'repair-pdf',
-        'unlock-pdf',
-        'protect-pdf',
         'redact-pdf',
-        'ocr-pdf',
         // Phase 11 tools
         'edit-pdf',
         'pdf-forms',
