@@ -1,23 +1,59 @@
-from fastapi import FastAPI, HTTPException, Request
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app.api.deps import get_storage
 from app.api.v1.api import api_router
 from app.core.config import settings
 from app.core.logging import logger
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    """Run startup retention cleanup and graceful shutdown logging."""
+    try:
+        purged = get_storage().purge_expired()
+        logger.info("Startup retention cleanup complete (purged %d expired items).", purged)
+    except Exception as err:
+        logger.warning("Startup retention cleanup failed: %s", err)
+    yield
+    logger.info("Startup-PDF backend shutting down cleanly.")
+
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
     version=settings.VERSION,
     openapi_url=f"{settings.API_V1_STR}/openapi.json",
-    docs_url=f"{settings.API_V1_STR}/docs",
-    redoc_url=f"{settings.API_V1_STR}/redoc",
+    docs_url=None if settings.ENVIRONMENT == "production" else f"{settings.API_V1_STR}/docs",
+    redoc_url=None if settings.ENVIRONMENT == "production" else f"{settings.API_V1_STR}/redoc",
+    lifespan=lifespan,
     description=(
         "Startup-PDF REST Processing Service. "
         "Provides contract-validated PDF job creation, tracking, and execution."
     ),
 )
+
+
+@app.middleware("http")
+async def security_headers_middleware(
+    request: Request,
+    call_next: Callable[[Request], Awaitable[Response]],
+) -> Response:
+    """Attach baseline HTTP security headers to every backend response."""
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault(
+        "Permissions-Policy", "geolocation=(), microphone=(), camera=()"
+    )
+    if request.url.path.startswith(settings.API_V1_STR):
+        response.headers.setdefault("Cache-Control", "no-store")
+    return response
 
 # Cross-Origin Resource Sharing (CORS) Configuration
 app.add_middleware(

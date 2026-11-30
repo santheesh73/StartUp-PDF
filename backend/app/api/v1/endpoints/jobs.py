@@ -144,8 +144,32 @@ async def download_job_result(
     service: JobService = Depends(get_job_service),
     storage: FileStorage = Depends(get_storage),
 ) -> Response:
-    """Download the output document artifact of a completed job."""
-    job = service.get_job(job_id)
+    """Download the output document artifact of a completed job or direct output file."""
+    try:
+        job = service.get_job(job_id)
+    except HTTPException as exc:
+        if exc.status_code != status.HTTP_404_NOT_FOUND:
+            raise
+        # Support direct outputFileId downloads emitted by synchronous Phase 11-13 endpoints
+        direct_meta = storage.get_metadata(job_id)
+        if direct_meta and direct_meta.category == "output":
+            try:
+                direct_content = storage.read_bytes(job_id)
+            except FileNotFoundError:
+                raise exc from None
+            direct_headers = {
+                "Content-Disposition": f'attachment; filename="{direct_meta.filename}"',
+                "Content-Type": direct_meta.content_type or "application/pdf",
+                "Content-Length": str(len(direct_content)),
+                "X-Content-Type-Options": "nosniff",
+                "Cache-Control": "no-store",
+            }
+            return Response(
+                content=direct_content,
+                media_type=direct_meta.content_type or "application/pdf",
+                headers=direct_headers,
+            )
+        raise
 
     if job.status not in (JobStatus.SUCCEEDED, JobStatus.COMPLETED):
         raise HTTPException(

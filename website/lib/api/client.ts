@@ -563,7 +563,8 @@ export class StartupPdfApiClient {
     fileId: string,
     options: DownloadOptions = {}
   ): Promise<DownloadResult> {
-    return this.downloadJobOutput(fileId, options);
+    const url = `${this.baseUrl}/files/${encodeURIComponent(fileId)}/download`;
+    return this.downloadFromUrl(url, fileId, options);
   }
 
   /**
@@ -654,7 +655,14 @@ export class StartupPdfApiClient {
     jobId: string,
     options: DownloadOptions = {}
   ): Promise<DownloadResult> {
-    const url = this.getDownloadUrl(jobId);
+    return this.downloadFromUrl(this.getDownloadUrl(jobId), jobId, options);
+  }
+
+  private async downloadFromUrl(
+    url: string,
+    artifactId: string,
+    options: DownloadOptions = {}
+  ): Promise<DownloadResult> {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), this.timeoutMs);
 
@@ -704,7 +712,7 @@ export class StartupPdfApiClient {
           }
         }
       }
-      filename = sanitizeFilename(filename || `startup_pdf_${jobId.slice(0, 8)}.pdf`);
+      filename = sanitizeFilename(filename || `startup_pdf_${artifactId.slice(0, 8)}.pdf`);
 
       const blob = await response.blob();
       let isValidPdf = true;

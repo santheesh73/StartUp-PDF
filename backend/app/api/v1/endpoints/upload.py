@@ -1,7 +1,7 @@
 import io
-from uuid import uuid4
+from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, File, Header, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, Header, HTTPException, Response, UploadFile, status
 
 from app.api.deps import get_storage
 from app.core.config import settings
@@ -9,7 +9,7 @@ from app.core.logging import logger
 from app.schemas.error import ErrorResponse
 from app.schemas.upload import FileUploadResponse
 from app.storage.interface import FileStorage
-from app.storage.local_storage import is_valid_pdf_content
+from app.storage.local_storage import is_valid_pdf_content, sanitize_filename
 
 router = APIRouter()
 
@@ -221,4 +221,69 @@ async def upload_file(
         contentType=meta.content_type,
         expiresAt=meta.expires_at,
         uploadedAt=meta.created_at,
+    )
+
+
+@router.get(
+    "/files/{file_id}/download",
+    responses={
+        200: {
+            "content": {"application/pdf": {}},
+            "description": "Processed output binary stream",
+        },
+        403: {"model": ErrorResponse, "description": "Forbidden artifact category"},
+        404: {"model": ErrorResponse, "description": "Artifact not found or expired"},
+    },
+    summary="Download processed output file",
+    description="Stream a processed output artifact by outputFileId.",
+)
+async def download_output_file(
+    file_id: UUID,
+    storage: FileStorage = Depends(get_storage),
+) -> Response:
+    """Serve a stored output artifact securely with strict attachment headers."""
+    meta = storage.get_metadata(file_id)
+    if not meta:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={
+                "code": "RESULT_EXPIRED",
+                "message": (
+                    "The requested output artifact was not found or has expired under retention."
+                ),
+            },
+        )
+
+    if meta.category != "output":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "code": "FORBIDDEN_DOWNLOAD",
+                "message": "Direct download is restricted to processed output artifacts.",
+            },
+        )
+
+    try:
+        content = storage.read_bytes(file_id)
+    except FileNotFoundError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={
+                "code": "RESULT_NOT_FOUND",
+                "message": "Output file was not found in storage repository.",
+            },
+        ) from None
+
+    safe_name = sanitize_filename(meta.filename)
+    headers = {
+        "Content-Disposition": f'attachment; filename="{safe_name}"',
+        "Content-Type": meta.content_type or "application/pdf",
+        "Content-Length": str(len(content)),
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "no-store",
+    }
+    return Response(
+        content=content,
+        media_type=meta.content_type or "application/pdf",
+        headers=headers,
     )

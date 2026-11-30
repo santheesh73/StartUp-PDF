@@ -86,9 +86,9 @@ class DartPdfEngine implements PdfEngine {
           'rendering':
               'Vector-to-bitmap rasterization requires a platform native bridge (PDFium); structured preview is available.',
           'repair-pdf':
-              'Damaged object reconstruction is scheduled for Phase 6.',
+              'Damaged object reconstruction requires backend processing on the online workspace.',
           'ocr-pdf':
-              'OCR requires on-device ML Kit models scheduled for Phase 6.',
+              'OCR requires native on-device ML Kit models or backend Tesseract processing.',
         },
       );
 
