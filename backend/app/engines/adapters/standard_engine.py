@@ -42,10 +42,16 @@ class StandardPdfEngine(BackendPdfEngine):
     """Permissive ISO 32000-1 PDF processing engine."""
 
     SUPPORTED_TOOLS = {
+        "merge-pdf",
+        "split-pdf",
         "rotate-pdf",
         "organize-pages",
         "remove-pages",
         "extract-pages",
+        "page-numbers",
+        "watermark",
+        "crop-pdf",
+        "pdf-to-jpg",
         "repair-pdf",
         "unlock-pdf",
         "protect-pdf",
@@ -336,6 +342,45 @@ class StandardPdfEngine(BackendPdfEngine):
         source_path = Path(input_paths[0])
         if not source_path.is_file():
             raise FileNotFoundError(f"Input file not found: {source_path}")
+
+        # ----------------------------------------------------------------------
+        # Pre-Phase 15 Completed Page & Image Operations
+        # ----------------------------------------------------------------------
+        if tool_id == "merge-pdf":
+            from app.engines.page_operations import merge_pdfs
+
+            out_bytes, meta = merge_pdfs([Path(p) for p in input_paths])
+            dest = Path(output_path)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(out_bytes)
+            meta["outputSizeBytes"] = len(out_bytes)
+            meta["engine"] = self.name
+            return meta
+
+        if tool_id in ("split-pdf", "page-numbers", "watermark", "crop-pdf", "pdf-to-jpg"):
+            from app.engines.page_operations import (
+                add_page_numbers,
+                add_watermark,
+                crop_pdf,
+                pdf_to_jpg,
+                split_pdf,
+            )
+
+            raw_bytes = source_path.read_bytes()
+            dispatch_map = {
+                "split-pdf": split_pdf,
+                "page-numbers": add_page_numbers,
+                "watermark": add_watermark,
+                "crop-pdf": crop_pdf,
+                "pdf-to-jpg": pdf_to_jpg,
+            }
+            out_bytes, meta = dispatch_map[tool_id](raw_bytes, parameters)
+            dest = Path(output_path)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(out_bytes)
+            meta["outputSizeBytes"] = len(out_bytes)
+            meta["engine"] = self.name
+            return meta
 
         # ----------------------------------------------------------------------
         # Phase 13 Advanced PDF Compression Dispatch

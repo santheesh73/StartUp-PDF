@@ -40,10 +40,16 @@ def test_backend_standard_engine_supported_tools() -> None:
     """Verify StandardPdfEngine declares exact supported tool set."""
     engine = StandardPdfEngine()
     expected_tools = {
+        "merge-pdf",
+        "split-pdf",
         "rotate-pdf",
         "organize-pages",
         "remove-pages",
         "extract-pages",
+        "page-numbers",
+        "watermark",
+        "crop-pdf",
+        "pdf-to-jpg",
         "repair-pdf",
         "unlock-pdf",
         "protect-pdf",
@@ -58,7 +64,7 @@ def test_backend_standard_engine_supported_tools() -> None:
     assert engine.SUPPORTED_TOOLS == expected_tools
     for tool_id in expected_tools:
         assert engine.supports_tool(tool_id) is True
-    assert engine.supports_tool("merge-pdf") is False  # Currently under evaluation on server
+    assert engine.supports_tool("ai-summarizer") is False
 
 
 

@@ -10,10 +10,28 @@ services:
       - HOST=0.0.0.0
       - PORT=8000
       - STORAGE_DIR=/app/storage
+      - DB_PATH=/app/storage/startup_pdf.db
       - FILE_RETENTION_MINUTES=60
+      - RATE_LIMIT_ENABLED=true
       - CORS_ORIGINS=["http://localhost:3000"]
     volumes:
       - pdf_storage:/app/storage
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    command: ["python", "-m", "app.worker"]
+    environment:
+      - ENVIRONMENT=production
+      - STORAGE_DIR=/app/storage
+      - DB_PATH=/app/storage/startup_pdf.db
+      - FILE_RETENTION_MINUTES=60
+    volumes:
+      - pdf_storage:/app/storage
+    depends_on:
+      - backend
     restart: unless-stopped
 
   website:

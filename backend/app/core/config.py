@@ -1,3 +1,5 @@
+import secrets
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -15,6 +17,7 @@ class Settings(BaseSettings):
     # Storage and file constraints
     STORAGE_DIR: str = "./storage"
     TEMP_STORAGE_DIR: str = "./storage/temp"
+    DB_PATH: str = "./storage/startup_pdf.db"
     MAX_UPLOAD_SIZE_BYTES: int = 50 * 1024 * 1024  # 50 MB
     FILE_RETENTION_MINUTES: int = 60
     MAX_FILES_PER_JOB: int = 10
@@ -24,9 +27,30 @@ class Settings(BaseSettings):
     # Concurrency and execution limits
     MAX_CONCURRENT_JOBS: int = 4
     PROCESSING_TIMEOUT_SECONDS: int = 60
+    JOB_RETENTION_MINUTES: int = 120
+
+    # Authentication & Multi-Tenancy
+    AUTH_SECRET_KEY: str = secrets.token_urlsafe(32)
+    AUTH_TOKEN_TTL_MINUTES: int = 60
+    AUTH_REFRESH_TTL_MINUTES: int = 1440
+    AUTH_REQUIRED: bool = False  # Set True in strict multi-tenant production
+
+    # API Rate Limiting (shared across workers via SQLite)
+    RATE_LIMIT_ENABLED: bool = True
+    RATE_LIMIT_AUTH_PER_MIN: int = 20
+    RATE_LIMIT_JOBS_PER_MIN: int = 60
+    RATE_LIMIT_AI_PER_MIN: int = 10
+
+    # AI Provider Configuration (optional; no hardcoded keys)
+    AI_PROVIDER: str = "none"
+    AI_API_KEY: str = ""
+    AI_MODEL: str = ""
+    AI_BASE_URL: str = ""
+    AI_TIMEOUT_SECONDS: int = 30
+    AI_MAX_INPUT_CHARS: int = 50000
 
     # Engine status flags
-    PDF_ENGINE_ACTIVE: bool = False
+    PDF_ENGINE_ACTIVE: bool = True
     OCR_ENGINE_ACTIVE: bool = False
 
     # Security & CORS

@@ -3,9 +3,15 @@ from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, File, Header, HTTPException, Response, UploadFile, status
 
-from app.api.deps import get_storage
+from app.api.deps import (
+    enforce_resource_ownership,
+    get_job_repository,
+    get_optional_user,
+    get_storage,
+)
 from app.core.config import settings
 from app.core.logging import logger
+from app.db.job_repository import JobRepository
 from app.schemas.error import ErrorResponse
 from app.schemas.upload import FileUploadResponse
 from app.storage.interface import FileStorage
@@ -39,6 +45,8 @@ async def upload_file(
     file: UploadFile = File(..., description="PDF document binary stream"),
     x_correlation_id: str | None = Header(default=None, alias="X-Correlation-ID"),
     storage: FileStorage = Depends(get_storage),
+    repo: JobRepository = Depends(get_job_repository),
+    current_user: dict[str, object] | None = Depends(get_optional_user),
 ) -> FileUploadResponse:
     """Accept and validate an uploaded PDF document into private temporary storage."""
     raw_filename = file.filename or "document.pdf"
@@ -204,7 +212,7 @@ async def upload_file(
             )
         content_type = "application/pdf"
 
-    # 5. Generate server-side UUID storage token
+    # 5. Generate server-side UUID storage token and record ownership
     file_id = uuid4()
     meta = storage.save_upload(
         file_id=file_id,
@@ -213,6 +221,8 @@ async def upload_file(
         content_type=content_type,
         ttl_minutes=settings.FILE_RETENTION_MINUTES,
     )
+    owner_id = str(current_user["sub"]) if current_user and "sub" in current_user else None
+    repo.record_file_owner(file_id, owner_id, "upload")
 
     return FileUploadResponse(
         fileId=meta.file_id,
@@ -240,8 +250,11 @@ async def upload_file(
 async def download_output_file(
     file_id: UUID,
     storage: FileStorage = Depends(get_storage),
+    repo: JobRepository = Depends(get_job_repository),
+    current_user: dict[str, object] | None = Depends(get_optional_user),
 ) -> Response:
     """Serve a stored output artifact securely with strict attachment headers."""
+    enforce_resource_ownership(repo.get_file_owner(file_id), current_user)
     meta = storage.get_metadata(file_id)
     if not meta:
         raise HTTPException(

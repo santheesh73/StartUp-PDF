@@ -15,7 +15,12 @@ async def test_standard_engine_supports_rotate_pdf() -> None:
     engine = StandardPdfEngine()
     assert engine.is_available is True
     assert engine.supports_tool("rotate-pdf") is True
-    assert engine.supports_tool("merge-pdf") is False
+    assert engine.supports_tool("merge-pdf") is True
+    assert engine.supports_tool("split-pdf") is True
+    assert engine.supports_tool("page-numbers") is True
+    assert engine.supports_tool("watermark") is True
+    assert engine.supports_tool("crop-pdf") is True
+    assert engine.supports_tool("pdf-to-jpg") is True
     assert engine.supports_tool("compress-pdf") is False
     assert engine.supports_tool("ocr-pdf") is True
 
