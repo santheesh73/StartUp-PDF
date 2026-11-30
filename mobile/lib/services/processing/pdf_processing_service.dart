@@ -395,7 +395,10 @@ class PdfProcessingService {
   Future<Result<PdfOperationResult, AppError>> compressDocument({
     required String operationId,
     required String inputFilePath,
+    String profile = 'recommended',
     int compressionLevel = 9,
+    bool stripMetadata = false,
+    bool removeUnusedObjects = true,
     String? outputDirectory,
     String suggestedOutputName = 'compressed_document.pdf',
     void Function(ProcessingProgressContract progress)? onProgress,
@@ -409,7 +412,35 @@ class PdfProcessingService {
       outputDirectory: outputDirectory,
       suggestedOutputName: suggestedOutputName,
       options: {
+        'profile': profile,
         'compressionLevel': compressionLevel,
+        'stripMetadata': stripMetadata,
+        'removeUnusedObjects': removeUnusedObjects,
+      },
+      onProgress: onProgress,
+      cancellationToken: cancellationToken,
+    );
+  }
+
+  /// Convert PDF into ISO 19005 compliant PDF/A archival format.
+  Future<Result<PdfOperationResult, AppError>> convertToPdfA({
+    required String operationId,
+    required String inputFilePath,
+    String conformance = 'PDF/A-1b',
+    String? outputDirectory,
+    String suggestedOutputName = 'archival_document.pdf',
+    void Function(ProcessingProgressContract progress)? onProgress,
+    CancellationToken? cancellationToken,
+  }) async {
+    return _executeWorkflow(
+      operationId: operationId,
+      toolId: 'pdf-to-pdfa',
+      operationType: PdfOperationType.convertFromPdf,
+      inputFilePaths: [inputFilePath],
+      outputDirectory: outputDirectory,
+      suggestedOutputName: suggestedOutputName,
+      options: {
+        'conformance': conformance,
       },
       onProgress: onProgress,
       cancellationToken: cancellationToken,

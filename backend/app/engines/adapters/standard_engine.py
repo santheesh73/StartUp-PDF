@@ -20,10 +20,12 @@ from app.core.logging import logger
 from app.engines.editing.editor import PdfEditingEngine
 from app.engines.forms.acroform import PdfFormEngine
 from app.engines.interfaces.engine import BackendPdfEngine
+from app.engines.optimization.compression import PdfCompressionEngine
 from app.engines.security.crypto import PdfSecurityEngine
 from app.engines.security.ocr import OcrEngineAdapter
 from app.engines.security.redaction import PdfRedactionEngine
 from app.engines.security.repair import PdfRepairEngine
+from app.schemas.optimization import CompressionParameters, CompressionProfile
 
 
 class PdfParsingError(ValueError):
@@ -334,6 +336,44 @@ class StandardPdfEngine(BackendPdfEngine):
         source_path = Path(input_paths[0])
         if not source_path.is_file():
             raise FileNotFoundError(f"Input file not found: {source_path}")
+
+        # ----------------------------------------------------------------------
+        # Phase 13 Advanced PDF Compression Dispatch
+        # ----------------------------------------------------------------------
+        if tool_id == "compress-pdf":
+            input_bytes = source_path.read_bytes()
+            prof_str = parameters.get("profile", "recommended")
+            try:
+                prof = CompressionProfile(prof_str)
+            except ValueError:
+                prof = CompressionProfile.RECOMMENDED
+
+            comp_params = CompressionParameters(
+                profile=prof,
+                compressionLevel=int(parameters.get("compressionLevel", 9)),
+                downsampleImages=bool(parameters.get("downsampleImages", True)),
+                targetDpi=int(parameters.get("targetDpi", 150)),
+                imageQuality=int(parameters.get("imageQuality", 75)),
+                stripMetadata=bool(parameters.get("stripMetadata", False)),
+                removeUnusedObjects=bool(parameters.get("removeUnusedObjects", True)),
+            )
+            opt_bytes, comp_report = PdfCompressionEngine.compress(input_bytes, comp_params)
+            dest = Path(output_path)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(opt_bytes)
+            return {
+                "toolId": "compress-pdf",
+                "originalSizeBytes": comp_report.originalSizeBytes,
+                "outputSizeBytes": comp_report.optimizedSizeBytes,
+                "bytesSaved": comp_report.bytesSaved,
+                "percentChange": comp_report.percentChange,
+                "profile": comp_report.compressionProfile,
+                "operationsApplied": comp_report.operationsApplied,
+                "warnings": comp_report.qualityWarnings,
+                "hasSignatures": comp_report.hasSignatures,
+                "signatureWarning": comp_report.signatureWarning,
+                "engine": self.name,
+            }
 
         # ----------------------------------------------------------------------
         # Phase 10 Special Tool Dispatches (prior to standard inspect_pdf)

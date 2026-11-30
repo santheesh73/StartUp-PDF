@@ -546,3 +546,18 @@ def serialize_pdf(
         f"startxref\n{xref_offset}\n%%EOF\n".encode("ascii")
     )
     return bytes(out)
+
+
+def serialize_rebuilt_pdf(
+    objects: dict[int, tuple[int, bytes]],
+    root_id: int,
+    info_id: int | str | None = None,
+) -> bytes:
+    """Convenience alias for serialize_pdf accepting root_id and int/str info_id."""
+    parsed_info: int | None = None
+    if info_id is not None:
+        try:
+            parsed_info = int(info_id)
+        except (ValueError, TypeError):
+            parsed_info = None
+    return serialize_pdf(objects, catalog_id=root_id, info_id=parsed_info)

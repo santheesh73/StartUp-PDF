@@ -5,6 +5,7 @@ from app.api.v1.endpoints import (
     documents,
     health,
     jobs,
+    optimization,
     security,
     signatures,
     tools,
@@ -20,3 +21,4 @@ api_router.include_router(documents.router, tags=["Documents"])
 api_router.include_router(signatures.router, tags=["Signatures"])
 api_router.include_router(comparison.router, tags=["Comparison"])
 api_router.include_router(security.router, tags=["Security"])
+api_router.include_router(optimization.router, tags=["Optimization"])

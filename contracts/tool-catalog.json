@@ -1345,11 +1345,11 @@
         "icc-color-embedding",
         "font-embedding-enforcement"
       ],
-      "availability": "planned",
+      "availability": "available",
       "limitations": [
         "Embedded audio, video, JavaScript, and external font links must be stripped."
       ],
-      "status": "planned",
+      "status": "available",
       "candidateEngines": [
         "Ghostscript / QPDF",
         "VeraPDF validator"

@@ -54,6 +54,7 @@ def test_list_tools_returns_all_33_tools(client: TestClient) -> None:
             "pdf-forms",
             "sign-pdf",
             "compare-pdf",
+            "pdf-to-pdfa",
         }
         if tool["id"] in implemented_tools:
             assert tool["status"] == "available"

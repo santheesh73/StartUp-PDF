@@ -93,3 +93,133 @@ export interface DownloadOptions {
   validatePdfSignature?: boolean;
   overrideFilename?: string;
 }
+
+// ----------------------------------------------------------------------------
+// Phase 13: Advanced PDF Optimization, Archiving & Accessibility Types
+// ----------------------------------------------------------------------------
+
+export type CompressionProfile = "recommended" | "high_quality" | "maximum" | "custom";
+
+export interface CompressionParameters {
+  profile?: CompressionProfile;
+  compressionLevel?: number;
+  downsampleImages?: boolean;
+  targetDpi?: number;
+  imageQuality?: number;
+  stripMetadata?: boolean;
+  removeUnusedObjects?: boolean;
+}
+
+export interface CompressionReport {
+  originalSizeBytes: number;
+  optimizedSizeBytes: number;
+  bytesSaved: number;
+  percentChange: number;
+  compressionProfile: string;
+  operationsApplied: string[];
+  qualityWarnings: string[];
+  hasSignatures: boolean;
+  signatureWarning?: string | null;
+  isValidated: boolean;
+}
+
+export interface CompressionResponse {
+  outputFileId: string;
+  filename: string;
+  report: CompressionReport;
+}
+
+export type PdfAConformanceLevel = "PDF/A-1b" | "PDF/A-2b" | "PDF/A-3b";
+
+export interface PdfAValidationCheck {
+  rule: string;
+  description: string;
+  passed: boolean;
+  severity: "ERROR" | "WARNING" | "INFO";
+  message: string;
+}
+
+export interface PdfAValidationReport {
+  conformanceLevel: string;
+  isCompliant: boolean;
+  status: "PASSED" | "FAILED" | "UNAVAILABLE";
+  checks: PdfAValidationCheck[];
+  warnings: string[];
+  unsupportedFeatures: string[];
+}
+
+export interface PdfAConversionResponse {
+  outputFileId: string;
+  filename: string;
+  conformanceLevel: string;
+  validation: PdfAValidationReport;
+  warnings: string[];
+}
+
+export interface AccessibilityFinding {
+  id: string;
+  category: string;
+  severity: "error" | "warning" | "info" | "not_evaluated";
+  message: string;
+  pageNumber?: number | null;
+  remediation: string;
+}
+
+export interface AccessibilityInspectionResponse {
+  fileId: string;
+  isTagged: boolean;
+  hasTitle: boolean;
+  title?: string | null;
+  hasLanguage: boolean;
+  language?: string | null;
+  headingCount: number;
+  imageCount: number;
+  imagesWithAltText: number;
+  formFieldCount: number;
+  formFieldsWithLabels: number;
+  hasLogicalStructure: boolean;
+  overallScore: number;
+  complianceEstimate: string;
+  findings: AccessibilityFinding[];
+  disclaimer: string;
+}
+
+export interface AccessibilityRemediationOptions {
+  title?: string;
+  language?: string;
+  formFieldLabels?: Record<string, string>;
+  imageAltTexts?: Record<string, string>;
+}
+
+export interface AccessibilityRemediationResponse {
+  outputFileId: string;
+  filename: string;
+  appliedRemediations: string[];
+  updatedProperties: Record<string, unknown>;
+}
+
+export interface OptimizationOpportunity {
+  category: string;
+  impact: string;
+  estimatedSavingsBytes: number;
+  description: string;
+  recommendation: string;
+}
+
+export interface OptimizationAnalysisResponse {
+  fileId: string;
+  fileSizeBytes: number;
+  pageCount: number;
+  imageCount: number;
+  estimatedImageBytes: number;
+  fontCount: number;
+  embeddedFontCount: number;
+  streamCount: number;
+  uncompressedStreamCount: number;
+  metadataBytes: number;
+  orphanObjectCount: number;
+  hasSignatures: boolean;
+  signatureCount: number;
+  opportunities: OptimizationOpportunity[];
+  summary: string;
+}

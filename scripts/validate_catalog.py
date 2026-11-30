@@ -191,6 +191,7 @@ def validate_catalog() -> int:
             "pdf-forms",
             "sign-pdf",
             "compare-pdf",
+            "pdf-to-pdfa",
         }
 
         if tid in verified_tools:

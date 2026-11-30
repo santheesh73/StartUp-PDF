@@ -624,6 +624,126 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /optimization/analyze:
+    post:
+      summary: Analyze document optimization opportunities
+      operationId: analyzeOptimization
+      tags:
+        - Optimization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OptimizationAnalysisRequest'
+      responses:
+        '200':
+          description: Optimization analysis response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OptimizationAnalysisResponse'
+
+  /optimization/compress:
+    post:
+      summary: Compress PDF with profile-based stream and image optimization
+      operationId: compressPdf
+      tags:
+        - Optimization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompressionRequest'
+      responses:
+        '200':
+          description: Compression response and report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompressionResponse'
+
+  /optimization/pdfa/convert:
+    post:
+      summary: Convert PDF to ISO 19005 Archival Standard (PDF/A)
+      operationId: convertPdfA
+      tags:
+        - Optimization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PdfAConversionRequest'
+      responses:
+        '200':
+          description: PDF/A conversion response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PdfAConversionResponse'
+
+  /optimization/pdfa/validate:
+    post:
+      summary: Validate document against ISO 19005 PDF/A specifications
+      operationId: validatePdfA
+      tags:
+        - Optimization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PdfAValidationRequest'
+      responses:
+        '200':
+          description: PDF/A validation report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PdfAValidationReport'
+
+  /optimization/accessibility/inspect:
+    post:
+      summary: Inspect document accessibility conformance
+      operationId: inspectAccessibility
+      tags:
+        - Optimization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccessibilityInspectionRequest'
+      responses:
+        '200':
+          description: Accessibility inspection findings and score
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessibilityInspectionResponse'
+
+  /optimization/accessibility/remediate:
+    post:
+      summary: Apply non-destructive accessibility remediations
+      operationId: remediateAccessibility
+      tags:
+        - Optimization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccessibilityRemediationRequest'
+      responses:
+        '200':
+          description: Accessibility remediation response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessibilityRemediationResponse'
+
 components:
   schemas:
     HealthResponse:
@@ -1836,4 +1956,398 @@ components:
           type: boolean
         summary:
           type: string
+
+    OptimizationAnalysisRequest:
+      type: object
+      required:
+        - fileId
+      properties:
+        fileId:
+          type: string
+          format: uuid
+
+    OptimizationOpportunitySchema:
+      type: object
+      required:
+        - category
+        - impact
+        - estimatedSavingsBytes
+        - description
+        - recommendation
+      properties:
+        category:
+          type: string
+        impact:
+          type: string
+        estimatedSavingsBytes:
+          type: integer
+        description:
+          type: string
+        recommendation:
+          type: string
+
+    OptimizationAnalysisResponse:
+      type: object
+      required:
+        - fileId
+        - fileSizeBytes
+        - pageCount
+        - imageCount
+        - estimatedImageBytes
+        - fontCount
+        - embeddedFontCount
+        - streamCount
+        - uncompressedStreamCount
+        - metadataBytes
+        - orphanObjectCount
+        - hasSignatures
+        - opportunities
+        - summary
+      properties:
+        fileId:
+          type: string
+          format: uuid
+        fileSizeBytes:
+          type: integer
+        pageCount:
+          type: integer
+        imageCount:
+          type: integer
+        estimatedImageBytes:
+          type: integer
+        fontCount:
+          type: integer
+        embeddedFontCount:
+          type: integer
+        streamCount:
+          type: integer
+        uncompressedStreamCount:
+          type: integer
+        metadataBytes:
+          type: integer
+        orphanObjectCount:
+          type: integer
+        hasSignatures:
+          type: boolean
+        signatureCount:
+          type: integer
+        opportunities:
+          type: array
+          items:
+            $ref: '#/components/schemas/OptimizationOpportunitySchema'
+        summary:
+          type: string
+
+    CompressionParametersSchema:
+      type: object
+      properties:
+        profile:
+          type: string
+          enum: [recommended, high_quality, maximum, custom]
+          default: recommended
+        compressionLevel:
+          type: integer
+          default: 9
+        downsampleImages:
+          type: boolean
+          default: true
+        targetDpi:
+          type: integer
+          default: 150
+        imageQuality:
+          type: integer
+          default: 75
+        stripMetadata:
+          type: boolean
+          default: false
+        removeUnusedObjects:
+          type: boolean
+          default: true
+
+    CompressionRequest:
+      type: object
+      required:
+        - fileId
+      properties:
+        fileId:
+          type: string
+          format: uuid
+        parameters:
+          $ref: '#/components/schemas/CompressionParametersSchema'
+
+    CompressionReportSchema:
+      type: object
+      required:
+        - originalSizeBytes
+        - optimizedSizeBytes
+        - bytesSaved
+        - percentChange
+        - compressionProfile
+        - isValidated
+      properties:
+        originalSizeBytes:
+          type: integer
+        optimizedSizeBytes:
+          type: integer
+        bytesSaved:
+          type: integer
+        percentChange:
+          type: number
+        compressionProfile:
+          type: string
+        operationsApplied:
+          type: array
+          items:
+            type: string
+        qualityWarnings:
+          type: array
+          items:
+            type: string
+        hasSignatures:
+          type: boolean
+        signatureWarning:
+          type: string
+          nullable: true
+        isValidated:
+          type: boolean
+
+    CompressionResponse:
+      type: object
+      required:
+        - outputFileId
+        - filename
+        - report
+      properties:
+        outputFileId:
+          type: string
+          format: uuid
+        filename:
+          type: string
+        report:
+          $ref: '#/components/schemas/CompressionReportSchema'
+
+    PdfAConversionRequest:
+      type: object
+      required:
+        - fileId
+      properties:
+        fileId:
+          type: string
+          format: uuid
+        conformanceLevel:
+          type: string
+          enum: [PDF/A-1b, PDF/A-2b, PDF/A-3b]
+          default: PDF/A-1b
+
+    PdfAValidationCheckSchema:
+      type: object
+      required:
+        - rule
+        - description
+        - passed
+        - severity
+        - message
+      properties:
+        rule:
+          type: string
+        description:
+          type: string
+        passed:
+          type: boolean
+        severity:
+          type: string
+        message:
+          type: string
+
+    PdfAValidationReport:
+      type: object
+      required:
+        - conformanceLevel
+        - isCompliant
+        - status
+        - checks
+      properties:
+        conformanceLevel:
+          type: string
+        isCompliant:
+          type: boolean
+        status:
+          type: string
+          enum: [PASSED, FAILED, UNAVAILABLE]
+        checks:
+          type: array
+          items:
+            $ref: '#/components/schemas/PdfAValidationCheckSchema'
+        warnings:
+          type: array
+          items:
+            type: string
+        unsupportedFeatures:
+          type: array
+          items:
+            type: string
+
+    PdfAConversionResponse:
+      type: object
+      required:
+        - outputFileId
+        - filename
+        - conformanceLevel
+        - validation
+      properties:
+        outputFileId:
+          type: string
+          format: uuid
+        filename:
+          type: string
+        conformanceLevel:
+          type: string
+        validation:
+          $ref: '#/components/schemas/PdfAValidationReport'
+        warnings:
+          type: array
+          items:
+            type: string
+
+    PdfAValidationRequest:
+      type: object
+      required:
+        - fileId
+      properties:
+        fileId:
+          type: string
+          format: uuid
+        conformanceLevel:
+          type: string
+          enum: [PDF/A-1b, PDF/A-2b, PDF/A-3b]
+          default: PDF/A-1b
+
+    AccessibilityFindingSchema:
+      type: object
+      required:
+        - id
+        - category
+        - severity
+        - message
+        - remediation
+      properties:
+        id:
+          type: string
+        category:
+          type: string
+        severity:
+          type: string
+          enum: [error, warning, info, not_evaluated]
+        message:
+          type: string
+        pageNumber:
+          type: integer
+          nullable: true
+        remediation:
+          type: string
+
+    AccessibilityInspectionRequest:
+      type: object
+      required:
+        - fileId
+      properties:
+        fileId:
+          type: string
+          format: uuid
+
+    AccessibilityInspectionResponse:
+      type: object
+      required:
+        - fileId
+        - isTagged
+        - hasTitle
+        - hasLanguage
+        - hasLogicalStructure
+        - overallScore
+        - complianceEstimate
+        - findings
+        - disclaimer
+      properties:
+        fileId:
+          type: string
+          format: uuid
+        isTagged:
+          type: boolean
+        hasTitle:
+          type: boolean
+        title:
+          type: string
+          nullable: true
+        hasLanguage:
+          type: boolean
+        language:
+          type: string
+          nullable: true
+        headingCount:
+          type: integer
+        imageCount:
+          type: integer
+        imagesWithAltText:
+          type: integer
+        formFieldCount:
+          type: integer
+        formFieldsWithLabels:
+          type: integer
+        hasLogicalStructure:
+          type: boolean
+        overallScore:
+          type: integer
+        complianceEstimate:
+          type: string
+        findings:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccessibilityFindingSchema'
+        disclaimer:
+          type: string
+
+    AccessibilityRemediationRequest:
+      type: object
+      required:
+        - fileId
+      properties:
+        fileId:
+          type: string
+          format: uuid
+        title:
+          type: string
+          nullable: true
+        language:
+          type: string
+          nullable: true
+        formFieldLabels:
+          type: object
+          additionalProperties:
+            type: string
+          nullable: true
+        imageAltTexts:
+          type: object
+          additionalProperties:
+            type: string
+          nullable: true
+
+    AccessibilityRemediationResponse:
+      type: object
+      required:
+        - outputFileId
+        - filename
+        - appliedRemediations
+      properties:
+        outputFileId:
+          type: string
+          format: uuid
+        filename:
+          type: string
+        appliedRemediations:
+          type: array
+          items:
+            type: string
+        updatedProperties:
+          type: object
+          additionalProperties: true
 

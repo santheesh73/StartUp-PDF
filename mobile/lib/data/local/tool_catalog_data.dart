@@ -601,13 +601,13 @@ class ToolCatalogData {
       route: '/tools/pdf-to-pdfa',
       inputFormats: ['.pdf'],
       outputFormats: ['.pdf'],
-      executionModes: [ExecutionMode.server],
-      requiresNetwork: true,
+      executionModes: [ExecutionMode.local, ExecutionMode.server],
+      requiresNetwork: false,
       supportsBatch: false,
       preservesOriginal: true,
-      mobileFeasibility: MobileFeasibility.cloudOnly,
-      status: ToolStatus.planned,
-      candidateEngines: ['Ghostscript / veraPDF (Backend)'],
+      mobileFeasibility: MobileFeasibility.offlineFeasible,
+      status: ToolStatus.available,
+      candidateEngines: ['Dart ISO 19005 Engine', 'veraPDF'],
     ),
 
     // 7. Scan and recognition (2)

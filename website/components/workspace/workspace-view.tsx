@@ -17,6 +17,10 @@ import { EditPdfWorkspace, EditOperation } from "./edit-pdf-workspace";
 import { PdfFormsWorkspace } from "./pdf-forms-workspace";
 import { SignPdfWorkspace } from "./sign-pdf-workspace";
 import { ComparePdfWorkspace } from "./compare-pdf-workspace";
+import { CompressPdfWorkspace } from "./compress-pdf-workspace";
+import { PdfToPdfaWorkspace } from "./pdf-to-pdfa-workspace";
+import { AccessibilityPanel } from "./accessibility-panel";
+import { OptimizationAnalysisPanel } from "./optimization-analysis-panel";
 import { DocumentIntelligencePanel } from "./document-intelligence-panel";
 import { PreflightReview } from "./preflight-review";
 import { JobLifecycleTracker } from "./job-lifecycle-tracker";
@@ -68,6 +72,10 @@ export function WorkspaceView({
   const [showIntelligence, setShowIntelligence] = React.useState<boolean>(false);
   const [uploadedFileToken, setUploadedFileToken] = React.useState<string | null>(null);
   const [isUploadingForDoc, setIsUploadingForDoc] = React.useState<boolean>(false);
+
+  // Phase 13: Accessibility and Optimization inspection state
+  const [showAccessibility, setShowAccessibility] = React.useState<boolean>(false);
+  const [showOptimization, setShowOptimization] = React.useState<boolean>(false);
 
   // Lifecycle state
   const [isSubmitting, setIsSubmitting] = React.useState<boolean>(false);
@@ -192,6 +200,52 @@ export function WorkspaceView({
       setShowIntelligence(true);
     } catch (err) {
       setGeneralError(err instanceof Error ? err.message : "Failed to upload document for analysis");
+    } finally {
+      setIsUploadingForDoc(false);
+    }
+  };
+
+  const handleToggleAccessibility = async () => {
+    if (!selectedFile) return;
+    if (showAccessibility) {
+      setShowAccessibility(false);
+      return;
+    }
+    setIsUploadingForDoc(true);
+    setGeneralError(null);
+    try {
+      let token = uploadedFileToken;
+      if (!token) {
+        const uploadRes = await apiClient.uploadFile(selectedFile, selectedFile.name);
+        token = uploadRes.fileId;
+        setUploadedFileToken(token);
+      }
+      setShowAccessibility(true);
+    } catch (err) {
+      setGeneralError(err instanceof Error ? err.message : "Failed to upload document for accessibility audit");
+    } finally {
+      setIsUploadingForDoc(false);
+    }
+  };
+
+  const handleToggleOptimization = async () => {
+    if (!selectedFile) return;
+    if (showOptimization) {
+      setShowOptimization(false);
+      return;
+    }
+    setIsUploadingForDoc(true);
+    setGeneralError(null);
+    try {
+      let token = uploadedFileToken;
+      if (!token) {
+        const uploadRes = await apiClient.uploadFile(selectedFile, selectedFile.name);
+        token = uploadRes.fileId;
+        setUploadedFileToken(token);
+      }
+      setShowOptimization(true);
+    } catch (err) {
+      setGeneralError(err instanceof Error ? err.message : "Failed to upload document for optimization analysis");
     } finally {
       setIsUploadingForDoc(false);
     }
@@ -615,31 +669,53 @@ export function WorkspaceView({
                 />
 
                 {selectedFile && (
-                  <div className="flex items-center justify-between p-3 rounded-lg bg-zinc-50 dark:bg-zinc-800/40 border border-zinc-200 dark:border-zinc-800 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg bg-zinc-50 dark:bg-zinc-800/40 border border-zinc-200 dark:border-zinc-800 text-xs">
                     <div className="flex items-center gap-2">
                       <FileSearch className="w-4 h-4 text-brand-600" />
                       <span className="font-semibold text-zinc-800 dark:text-zinc-200">
-                        Document Intelligence
+                        Document Tools
                       </span>
                       <span className="text-zinc-400 hidden sm:inline">
-                        — Structure, metadata, fonts, images & validation checks
+                        — Structure, accessibility audit & optimization analysis
                       </span>
                     </div>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={handleInspectDocument}
-                      disabled={isUploadingForDoc || isSubmitting}
-                      className="text-xs h-7 gap-1"
-                    >
-                      <Sparkles className="w-3 h-3 text-brand-500" />
-                      {isUploadingForDoc
-                        ? "Uploading..."
-                        : showIntelligence
-                        ? "Hide Intelligence"
-                        : "Inspect Conformance"}
-                    </Button>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleInspectDocument}
+                        disabled={isUploadingForDoc || isSubmitting}
+                        className="text-xs h-7 gap-1"
+                      >
+                        <Sparkles className="w-3 h-3 text-brand-500" />
+                        {isUploadingForDoc
+                          ? "Loading..."
+                          : showIntelligence
+                          ? "Hide Conformance"
+                          : "Inspect Conformance"}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleToggleAccessibility}
+                        disabled={isUploadingForDoc || isSubmitting}
+                        className="text-xs h-7 gap-1"
+                      >
+                        {showAccessibility ? "Hide Accessibility" : "Accessibility Audit"}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleToggleOptimization}
+                        disabled={isUploadingForDoc || isSubmitting}
+                        className="text-xs h-7 gap-1"
+                      >
+                        {showOptimization ? "Hide Breakdown" : "Optimization Breakdown"}
+                      </Button>
+                    </div>
                   </div>
                 )}
 
@@ -648,6 +724,22 @@ export function WorkspaceView({
                     fileId={uploadedFileToken}
                     filename={selectedFile.name}
                     onClose={() => setShowIntelligence(false)}
+                  />
+                )}
+
+                {showAccessibility && uploadedFileToken && selectedFile && (
+                  <AccessibilityPanel
+                    fileId={uploadedFileToken}
+                    filename={selectedFile.name}
+                    onClose={() => setShowAccessibility(false)}
+                  />
+                )}
+
+                {showOptimization && uploadedFileToken && selectedFile && (
+                  <OptimizationAnalysisPanel
+                    fileId={uploadedFileToken}
+                    filename={selectedFile.name}
+                    onClose={() => setShowOptimization(false)}
                   />
                 )}
 
@@ -720,6 +812,18 @@ export function WorkspaceView({
                   <ComparePdfWorkspace
                     primaryFileId={uploadedFileToken || ""}
                     primaryFilename={selectedFile?.name || "original.pdf"}
+                    disabled={isSubmitting || Boolean(activeJob)}
+                  />
+                ) : selectedTool.id === "compress-pdf" ? (
+                  <CompressPdfWorkspace
+                    fileId={uploadedFileToken || ""}
+                    filename={selectedFile?.name || "document.pdf"}
+                    disabled={isSubmitting || Boolean(activeJob)}
+                  />
+                ) : selectedTool.id === "pdf-to-pdfa" ? (
+                  <PdfToPdfaWorkspace
+                    fileId={uploadedFileToken || ""}
+                    filename={selectedFile?.name || "document.pdf"}
                     disabled={isSubmitting || Boolean(activeJob)}
                   />
                 ) : null}

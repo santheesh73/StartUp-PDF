@@ -47,6 +47,15 @@ import {
   DownloadOptions,
   DownloadResult,
   JobPollingOptions,
+  CompressionParameters,
+  CompressionResponse,
+  PdfAConformanceLevel,
+  PdfAConversionResponse,
+  PdfAValidationReport,
+  AccessibilityInspectionResponse,
+  AccessibilityRemediationOptions,
+  AccessibilityRemediationResponse,
+  OptimizationAnalysisResponse,
 } from "./types";
 import { isPdfSignatureValid, sanitizeFilename } from "../validation";
 
@@ -451,6 +460,110 @@ export class StartupPdfApiClient {
       signal,
     });
     return DocumentSecurityInspectionResponseSchema.parse(raw);
+  }
+
+  /**
+   * Deeply analyze PDF optimization opportunities (streams, fonts, images, metadata).
+   */
+  async analyzeOptimization(
+    fileId: string,
+    signal?: AbortSignal
+  ): Promise<OptimizationAnalysisResponse> {
+    return this.request<OptimizationAnalysisResponse>("/optimization/analyze", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fileId }),
+      signal,
+    });
+  }
+
+  /**
+   * Compress PDF document with profile-based stream and image optimization.
+   */
+  async compressPdf(
+    fileId: string,
+    parameters: CompressionParameters = {},
+    signal?: AbortSignal
+  ): Promise<CompressionResponse> {
+    return this.request<CompressionResponse>("/optimization/compress", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fileId, parameters }),
+      signal,
+    });
+  }
+
+  /**
+   * Convert standard PDF into ISO 19005 compliant PDF/A archival format.
+   */
+  async convertPdfA(
+    fileId: string,
+    conformanceLevel: PdfAConformanceLevel = "PDF/A-1b",
+    signal?: AbortSignal
+  ): Promise<PdfAConversionResponse> {
+    return this.request<PdfAConversionResponse>("/optimization/pdfa/convert", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fileId, conformanceLevel }),
+      signal,
+    });
+  }
+
+  /**
+   * Validate document against ISO 19005 standards rules.
+   */
+  async validatePdfA(
+    fileId: string,
+    conformanceLevel: PdfAConformanceLevel = "PDF/A-1b",
+    signal?: AbortSignal
+  ): Promise<PdfAValidationReport> {
+    return this.request<PdfAValidationReport>("/optimization/pdfa/validate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fileId, conformanceLevel }),
+      signal,
+    });
+  }
+
+  /**
+   * Inspect document structural accessibility conformance (headings, alt text, language, tags).
+   */
+  async inspectAccessibility(
+    fileId: string,
+    signal?: AbortSignal
+  ): Promise<AccessibilityInspectionResponse> {
+    return this.request<AccessibilityInspectionResponse>("/optimization/accessibility/inspect", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fileId }),
+      signal,
+    });
+  }
+
+  /**
+   * Apply non-destructive accessibility remediations (title, language, form tooltips).
+   */
+  async remediateAccessibility(
+    fileId: string,
+    options: AccessibilityRemediationOptions,
+    signal?: AbortSignal
+  ): Promise<AccessibilityRemediationResponse> {
+    return this.request<AccessibilityRemediationResponse>("/optimization/accessibility/remediate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fileId, ...options }),
+      signal,
+    });
+  }
+
+  /**
+   * Download file or output artifact by ID and validate file signature.
+   */
+  async downloadFile(
+    fileId: string,
+    options: DownloadOptions = {}
+  ): Promise<DownloadResult> {
+    return this.downloadJobOutput(fileId, options);
   }
 
   /**

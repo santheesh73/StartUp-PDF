@@ -67,6 +67,8 @@ void main() {
         // Phase 12 tools
         'sign-pdf',
         'compare-pdf',
+        // Phase 13 tools
+        'pdf-to-pdfa',
       };
       for (final tool in tools) {
         if (implementedToolIds.contains(tool.id)) {

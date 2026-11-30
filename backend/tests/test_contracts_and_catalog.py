@@ -186,6 +186,7 @@ def test_catalog_tool_properties_and_enums(catalog_data: dict) -> None:
             "pdf-forms",
             "sign-pdf",
             "compare-pdf",
+            "pdf-to-pdfa",
         }
         if tool["id"] in implemented_tools:
             assert tool["status"] == "available"

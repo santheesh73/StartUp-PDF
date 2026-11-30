@@ -61,12 +61,17 @@ class PdfToPdfaConverter(BaseConverter):
 
         raw_pdf = src.read_bytes()
         target_level = parameters.get("conformanceLevel", "PDF/A-1b").upper()
-        if target_level not in ("PDF/A-1B", "PDF/A-2B"):
+        if target_level not in ("PDF/A-1B", "PDF/A-2B", "PDF/A-3B"):
             target_level = "PDF/A-1B"
 
-        part = "1" if target_level == "PDF/A-1B" else "2"
+        part = "1" if target_level == "PDF/A-1B" else ("2" if target_level == "PDF/A-2B" else "3")
         conformance = "B"
-        subtype_gts = b"/GTS_PDFA1" if part == "1" else b"/GTS_PDFA2"
+        if part == "1":
+            subtype_gts = b"/GTS_PDFA1"
+        elif part == "2":
+            subtype_gts = b"/GTS_PDFA2"
+        else:
+            subtype_gts = b"/GTS_PDFA3"
 
         warnings: list[str] = []
 

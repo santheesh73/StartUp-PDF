@@ -11,6 +11,8 @@ import '../../../domain/models/pdf_signature_models.dart';
 import '../../../domain/models/processing_progress.dart';
 import '../editing/pdf_editing_service.dart';
 import '../forms/pdf_form_service.dart';
+import '../optimization/pdf_archival_service.dart';
+import '../optimization/pdf_optimization_service.dart';
 import '../security/pdf_signature_service.dart';
 import '../security/pdf_comparison_service.dart';
 import '../parser/pdf_document_manipulator.dart';
@@ -78,6 +80,7 @@ class DartPdfEngine implements PdfEngine {
           'pdf-forms',
           'sign-pdf',
           'compare-pdf',
+          'pdf-to-pdfa',
         },
         unsupportedReasons: {
           'rendering':
@@ -501,9 +504,36 @@ class DartPdfEngine implements PdfEngine {
 
         case 'compress-pdf':
           expectedOutputPages = parsedInputs.first.pageCount;
-          manipulationResult = _manipulator.compressDocument(
+          final profStr =
+              request.options['profile'] as String? ?? 'recommended';
+          MobileCompressionProfile prof = MobileCompressionProfile.recommended;
+          if (profStr == 'highQuality' || profStr == 'high_quality') {
+            prof = MobileCompressionProfile.highQuality;
+          } else if (profStr == 'maximum') {
+            prof = MobileCompressionProfile.maximum;
+          } else if (profStr == 'custom') {
+            prof = MobileCompressionProfile.custom;
+          }
+          manipulationResult = const PdfOptimizationService().compress(
             parsedInputs.first,
+            profile: prof,
             compressionLevel: request.options['compressionLevel'] as int? ?? 9,
+            stripMetadata: request.options['stripMetadata'] as bool? ?? false,
+            removeUnusedObjects:
+                request.options['removeUnusedObjects'] as bool? ?? true,
+          );
+          break;
+
+        case 'pdf-to-pdfa':
+          expectedOutputPages = parsedInputs.first.pageCount;
+          final conformanceParam =
+              request.options['conformance'] as String? ?? 'PDF/A-1b';
+          final conf = conformanceParam.contains('2')
+              ? MobilePdfAConformance.pdfa2b
+              : MobilePdfAConformance.pdfa1b;
+          manipulationResult = const PdfArchivalService().convertToPdfA(
+            parsedInputs.first,
+            conformance: conf,
           );
           break;
 
