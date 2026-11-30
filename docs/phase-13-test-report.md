@@ -24,6 +24,8 @@ All tests were executed directly in the project repository against production im
 | **Catalog Script** | `python scripts/validate_catalog.py` | Implementation verification and schema check | **PASSED** (19/19 verified) | 0.09s |
 | **Backend Test Suite** | `python -m pytest backend/tests` | All 136 unit and API integration tests | **PASSED** (136 passed) | 1.15s |
 | **Backend Phase 13** | `python -m pytest backend/tests/test_phase13_optimization_accessibility.py` | 14 optimization & accessibility tests | **PASSED** (14 passed) | 0.36s |
+| **Backend Linter** | `python -m ruff check .` in `backend/` | PEP 8, import sorting, formatting | **PASSED** (0 errors) | 0.18s |
+| **Backend Typechecker** | `python -m mypy app` in `backend/` | Strict static typing across 74 source files | **PASSED** (0 issues) | 1.62s |
 | **Website Typecheck** | `npm run typecheck --prefix website` | TypeScript AST check (`tsc --noEmit`) | **PASSED** (0 errors) | 2.65s |
 | **Website Linter** | `npm run lint --prefix website` | Next.js ESLint rules and style checks | **PASSED** (0 warnings) | 4.30s |
 | **Website Unit Tests** | `npm test --prefix website` | 11 vitest test suites (106 tests) | **PASSED** (106 passed) | 0.95s |
