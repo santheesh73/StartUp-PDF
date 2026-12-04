@@ -9,7 +9,7 @@ from app.schemas.job import JobResponse, JobResult, JobStatus
 
 def test_create_job_valid_payload(client: TestClient) -> None:
     payload = {
-        "toolId": "merge-pdf",
+        "toolId": "ai-summarizer",
         "parameters": {"preserveBookmarks": True},
         "files": [
             {
@@ -36,7 +36,7 @@ def test_create_job_valid_payload(client: TestClient) -> None:
 
     data = response.json()
     assert "jobId" in data
-    assert data["toolId"] == "merge-pdf"
+    assert data["toolId"] == "ai-summarizer"
     assert data["status"] == "queued"
     assert data["progressPercent"] == 0
     assert "createdAt" in data

@@ -1,5 +1,6 @@
 import secrets
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -30,10 +31,28 @@ class Settings(BaseSettings):
     JOB_RETENTION_MINUTES: int = 120
 
     # Authentication & Multi-Tenancy
-    AUTH_SECRET_KEY: str = secrets.token_urlsafe(32)
+    AUTH_SECRET_KEY: str = ""
     AUTH_TOKEN_TTL_MINUTES: int = 60
     AUTH_REFRESH_TTL_MINUTES: int = 1440
     AUTH_REQUIRED: bool = False  # Set True in strict multi-tenant production
+
+    @model_validator(mode="after")
+    def _validate_auth_secret(self) -> "Settings":
+        is_prod = self.ENVIRONMENT.strip().lower() == "production"
+        placeholder = "CHANGE_ME_TO_A_LONG_RANDOM_SECRET"
+        if is_prod:
+            if (
+                not self.AUTH_SECRET_KEY
+                or self.AUTH_SECRET_KEY == placeholder
+                or len(self.AUTH_SECRET_KEY) < 32
+            ):
+                raise ValueError(
+                    "Invalid production configuration: AUTH_SECRET_KEY must be explicitly set "
+                    "to a strong secret of at least 32 characters."
+                )
+        elif not self.AUTH_SECRET_KEY:
+            self.AUTH_SECRET_KEY = secrets.token_urlsafe(32)
+        return self
 
     # API Rate Limiting (shared across workers via SQLite)
     RATE_LIMIT_ENABLED: bool = True

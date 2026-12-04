@@ -145,15 +145,31 @@ class JobRepository:
                 return None
             return self._row_to_models(row)
 
-    def get_job_by_idempotency_key(self, key: str) -> JobResponse | None:
+    def get_job_by_idempotency_key(
+        self, key: str, owner_id: str | None = None
+    ) -> JobResponse | None:
+        now = datetime.now(UTC)
+        now_iso = now.isoformat()
         with self.db.connection() as conn:
             row = conn.execute(
-                "SELECT * FROM jobs WHERE idempotency_key = ? ORDER BY created_at DESC LIMIT 1;",
-                (key,),
+                """
+                SELECT * FROM jobs
+                WHERE idempotency_key = ?
+                  AND status != 'expired'
+                  AND expires_at > ?
+                  AND (owner_id = ? OR (? IS NULL AND owner_id IS NULL))
+                ORDER BY created_at DESC
+                LIMIT 1;
+                """,
+                (key, now_iso, owner_id, owner_id),
             ).fetchone()
             if not row:
                 return None
             job, _, _ = self._row_to_models(row)
+            if job.result and job.result.expiresAt and now > job.result.expiresAt:
+                job.status = JobStatus.EXPIRED
+                self.update_job(job)
+                return None
             return job
 
     def claim_next_queued_job(

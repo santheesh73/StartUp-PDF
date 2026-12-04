@@ -744,7 +744,238 @@ paths:
               schema:
                 $ref: '#/components/schemas/AccessibilityRemediationResponse'
 
+  /api/v1/health/live:
+    get:
+      summary: Process liveness probe
+      tags:
+        - Health
+      responses:
+        '200':
+          description: Service process is alive
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: alive
+                  version:
+                    type: string
+
+  /api/v1/health/ready:
+    get:
+      summary: Dependency readiness probe
+      tags:
+        - Health
+      responses:
+        '200':
+          description: Storage and core PDF engine ready
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ready
+                  version:
+                    type: string
+                  storageWritable:
+                    type: boolean
+                  pdfEngineAvailable:
+                    type: boolean
+        '503':
+          description: Backend dependencies not ready
+
+  /api/v1/auth/register:
+    post:
+      summary: Register user account
+      tags:
+        - Authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthCredentialsRequest'
+      responses:
+        '201':
+          description: User registered
+        '409':
+          description: Email already registered
+        '429':
+          description: Rate limit exceeded
+
+  /api/v1/auth/login:
+    post:
+      summary: Authenticate user and issue access/refresh tokens
+      tags:
+        - Authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthCredentialsRequest'
+      responses:
+        '200':
+          description: Authenticated session tokens
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthLoginResponse'
+        '401':
+          description: Invalid credentials
+        '429':
+          description: Rate limit exceeded
+
+  /api/v1/auth/refresh:
+    post:
+      summary: Rotate refresh token and issue new access token
+      tags:
+        - Authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - refreshToken
+              properties:
+                refreshToken:
+                  type: string
+      responses:
+        '200':
+          description: New session tokens
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthLoginResponse'
+        '401':
+          description: Invalid or revoked refresh token
+
+  /api/v1/auth/logout:
+    post:
+      summary: Revoke current session token
+      tags:
+        - Authentication
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Logged out
+        '401':
+          description: Unauthorized
+
+  /api/v1/auth/me:
+    get:
+      summary: Return authenticated user profile
+      tags:
+        - Authentication
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: User profile
+        '401':
+          description: Unauthorized
+
+  /api/v1/files/{fileId}/download:
+    get:
+      summary: Download processed output file
+      tags:
+        - Files
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: fileId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Processed output binary stream
+        '403':
+          description: Forbidden artifact category or ownership mismatch
+        '404':
+          description: Artifact not found or expired
+
+  /api/v1/ai/summarize:
+    post:
+      summary: Summarize PDF text using configured AI provider
+      tags:
+        - AI
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - fileId
+                - userConsent
+              properties:
+                fileId:
+                  type: string
+                  format: uuid
+                userConsent:
+                  type: boolean
+                maxWords:
+                  type: integer
+                  default: 250
+      responses:
+        '200':
+          description: Document summary
+        '400':
+          description: Consent required or no text layer
+        '503':
+          description: AI provider unavailable
+
+  /api/v1/ai/translate:
+    post:
+      summary: Translate PDF text using configured AI provider
+      tags:
+        - AI
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - fileId
+                - userConsent
+                - targetLanguage
+              properties:
+                fileId:
+                  type: string
+                  format: uuid
+                userConsent:
+                  type: boolean
+                targetLanguage:
+                  type: string
+      responses:
+        '200':
+          description: Translated text
+        '400':
+          description: Consent required or no text layer
+        '503':
+          description: AI provider unavailable
+
 components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
   schemas:
     HealthResponse:
       type: object
@@ -2350,4 +2581,41 @@ components:
         updatedProperties:
           type: object
           additionalProperties: true
+
+    AuthCredentialsRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+
+    AuthLoginResponse:
+      type: object
+      required:
+        - accessToken
+        - refreshToken
+        - tokenType
+        - expiresIn
+        - userId
+        - email
+      properties:
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+        tokenType:
+          type: string
+          example: bearer
+        expiresIn:
+          type: integer
+        userId:
+          type: string
+        email:
+          type: string
 

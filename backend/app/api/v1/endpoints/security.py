@@ -5,9 +5,18 @@ from __future__ import annotations
 import logging
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 
-from app.api.deps import get_storage
+from app.api.deps import (
+    apply_processing_rate_limit,
+    get_authorized_document_bytes,
+    get_job_repository,
+    get_optional_user,
+    get_rate_limiter,
+    get_storage,
+)
+from app.core.rate_limiter import RateLimiter
+from app.db.job_repository import JobRepository
 from app.engines.security.inspection import (
     PdfSecurityInspectionEngine,
     SecurityInspectionError,
@@ -59,9 +68,14 @@ def _get_document_bytes(file_id: UUID, storage: FileStorage) -> bytes:
 )
 async def inspect_document_security(
     request: DocumentFileRequest,
+    http_request: Request,
     storage: FileStorage = Depends(get_storage),
+    repo: JobRepository = Depends(get_job_repository),
+    limiter: RateLimiter = Depends(get_rate_limiter),
+    current_user: dict[str, object] | None = Depends(get_optional_user),
 ) -> DocumentSecurityInspectionResponse:
-    content = _get_document_bytes(request.fileId, storage)
+    apply_processing_rate_limit(http_request, "security", limiter, current_user)
+    content = get_authorized_document_bytes(request.fileId, storage, repo, current_user)
 
     try:
         report = PdfSecurityInspectionEngine.inspect_security(content)

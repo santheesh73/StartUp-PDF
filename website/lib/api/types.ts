@@ -70,6 +70,7 @@ export interface ApiClientConfig {
   baseUrl?: string;
   timeoutMs?: number;
   defaultHeaders?: Record<string, string>;
+  authToken?: string | null;
 }
 
 export interface JobPollingOptions {
@@ -222,4 +223,28 @@ export interface OptimizationAnalysisResponse {
   signatureCount: number;
   opportunities: OptimizationOpportunity[];
   summary: string;
+}
+
+export interface AuthCredentialsRequest {
+  email: string;
+  password: string;
+}
+
+export interface AuthLoginResponse {
+  accessToken: string;
+  refreshToken: string;
+  tokenType: string;
+  expiresIn: number;
+  userId: string;
+  email: string;
+}
+
+export interface AuthRegisterResponse {
+  userId: string;
+  email: string;
+}
+
+export interface AuthUserResponse {
+  userId: string;
+  email: string;
 }

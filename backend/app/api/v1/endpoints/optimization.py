@@ -2,10 +2,19 @@
 
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 
-from app.api.deps import get_storage
+from app.api.deps import (
+    apply_processing_rate_limit,
+    get_authorized_document_bytes,
+    get_job_repository,
+    get_optional_user,
+    get_rate_limiter,
+    get_storage,
+)
 from app.core.config import settings
+from app.core.rate_limiter import RateLimiter
+from app.db.job_repository import JobRepository
 from app.engines.optimization import (
     PdfAccessibilityEngine,
     PdfArchivalEngine,
@@ -63,9 +72,14 @@ def _get_document_bytes(file_id: UUID, storage: FileStorage) -> bytes:
 )
 async def analyze_optimization(
     request: OptimizationAnalysisRequest,
+    http_request: Request,
     storage: FileStorage = Depends(get_storage),
+    repo: JobRepository = Depends(get_job_repository),
+    limiter: RateLimiter = Depends(get_rate_limiter),
+    current_user: dict[str, object] | None = Depends(get_optional_user),
 ) -> OptimizationAnalysisResponse:
-    content = _get_document_bytes(request.fileId, storage)
+    apply_processing_rate_limit(http_request, "optimization", limiter, current_user)
+    content = get_authorized_document_bytes(request.fileId, storage, repo, current_user)
     try:
         res = PdfOptimizationAnalysisEngine.analyze(content)
         res.fileId = request.fileId
@@ -92,9 +106,14 @@ async def analyze_optimization(
 )
 async def compress_pdf(
     request: CompressionRequest,
+    http_request: Request,
     storage: FileStorage = Depends(get_storage),
+    repo: JobRepository = Depends(get_job_repository),
+    limiter: RateLimiter = Depends(get_rate_limiter),
+    current_user: dict[str, object] | None = Depends(get_optional_user),
 ) -> CompressionResponse:
-    content = _get_document_bytes(request.fileId, storage)
+    caller_id = apply_processing_rate_limit(http_request, "optimization", limiter, current_user)
+    content = get_authorized_document_bytes(request.fileId, storage, repo, current_user)
     meta = storage.get_metadata(request.fileId)
     orig_name = meta.filename if meta else "document.pdf"
 
@@ -115,6 +134,7 @@ async def compress_pdf(
         content_type="application/pdf",
         ttl_minutes=settings.FILE_RETENTION_MINUTES,
     )
+    repo.record_file_owner(out_file_id, caller_id, "output")
 
     return CompressionResponse(
         outputFileId=out_file_id,
@@ -137,9 +157,14 @@ async def compress_pdf(
 )
 async def convert_pdfa(
     request: PdfAConversionRequest,
+    http_request: Request,
     storage: FileStorage = Depends(get_storage),
+    repo: JobRepository = Depends(get_job_repository),
+    limiter: RateLimiter = Depends(get_rate_limiter),
+    current_user: dict[str, object] | None = Depends(get_optional_user),
 ) -> PdfAConversionResponse:
-    content = _get_document_bytes(request.fileId, storage)
+    caller_id = apply_processing_rate_limit(http_request, "optimization", limiter, current_user)
+    content = get_authorized_document_bytes(request.fileId, storage, repo, current_user)
     meta = storage.get_metadata(request.fileId)
     orig_name = meta.filename if meta else "document.pdf"
 
@@ -162,6 +187,7 @@ async def convert_pdfa(
         content_type="application/pdf",
         ttl_minutes=settings.FILE_RETENTION_MINUTES,
     )
+    repo.record_file_owner(out_file_id, caller_id, "output")
 
     return PdfAConversionResponse(
         outputFileId=out_file_id,
@@ -186,9 +212,14 @@ async def convert_pdfa(
 )
 async def validate_pdfa(
     request: PdfAValidationRequest,
+    http_request: Request,
     storage: FileStorage = Depends(get_storage),
+    repo: JobRepository = Depends(get_job_repository),
+    limiter: RateLimiter = Depends(get_rate_limiter),
+    current_user: dict[str, object] | None = Depends(get_optional_user),
 ) -> PdfAValidationReport:
-    content = _get_document_bytes(request.fileId, storage)
+    apply_processing_rate_limit(http_request, "optimization", limiter, current_user)
+    content = get_authorized_document_bytes(request.fileId, storage, repo, current_user)
     return PdfAValidator.validate(content, target_level=request.conformanceLevel)
 
 
@@ -206,9 +237,14 @@ async def validate_pdfa(
 )
 async def inspect_accessibility(
     request: AccessibilityInspectionRequest,
+    http_request: Request,
     storage: FileStorage = Depends(get_storage),
+    repo: JobRepository = Depends(get_job_repository),
+    limiter: RateLimiter = Depends(get_rate_limiter),
+    current_user: dict[str, object] | None = Depends(get_optional_user),
 ) -> AccessibilityInspectionResponse:
-    content = _get_document_bytes(request.fileId, storage)
+    apply_processing_rate_limit(http_request, "optimization", limiter, current_user)
+    content = get_authorized_document_bytes(request.fileId, storage, repo, current_user)
     try:
         res = PdfAccessibilityEngine.inspect(content)
         res.fileId = request.fileId
@@ -234,9 +270,14 @@ async def inspect_accessibility(
 )
 async def remediate_accessibility(
     request: AccessibilityRemediationRequest,
+    http_request: Request,
     storage: FileStorage = Depends(get_storage),
+    repo: JobRepository = Depends(get_job_repository),
+    limiter: RateLimiter = Depends(get_rate_limiter),
+    current_user: dict[str, object] | None = Depends(get_optional_user),
 ) -> AccessibilityRemediationResponse:
-    content = _get_document_bytes(request.fileId, storage)
+    caller_id = apply_processing_rate_limit(http_request, "optimization", limiter, current_user)
+    content = get_authorized_document_bytes(request.fileId, storage, repo, current_user)
     meta = storage.get_metadata(request.fileId)
     orig_name = meta.filename if meta else "document.pdf"
 
@@ -263,6 +304,7 @@ async def remediate_accessibility(
         content_type="application/pdf",
         ttl_minutes=settings.FILE_RETENTION_MINUTES,
     )
+    repo.record_file_owner(out_file_id, caller_id, "output")
 
     return AccessibilityRemediationResponse(
         outputFileId=out_file_id,

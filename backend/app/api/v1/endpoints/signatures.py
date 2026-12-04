@@ -6,10 +6,19 @@ import base64
 import logging
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 
-from app.api.deps import get_storage
+from app.api.deps import (
+    apply_processing_rate_limit,
+    get_authorized_document_bytes,
+    get_job_repository,
+    get_optional_user,
+    get_rate_limiter,
+    get_storage,
+)
 from app.core.config import settings
+from app.core.rate_limiter import RateLimiter
+from app.db.job_repository import JobRepository
 from app.engines.security.signatures import (
     DigitalSignatureOptions,
     PdfSignatureEngine,
@@ -61,9 +70,14 @@ def _get_document_bytes(file_id: UUID, storage: FileStorage) -> bytes:
 )
 async def verify_document_signatures(
     request: DocumentFileRequest,
+    http_request: Request,
     storage: FileStorage = Depends(get_storage),
+    repo: JobRepository = Depends(get_job_repository),
+    limiter: RateLimiter = Depends(get_rate_limiter),
+    current_user: dict[str, object] | None = Depends(get_optional_user),
 ) -> SignatureVerificationResponse:
-    content = _get_document_bytes(request.fileId, storage)
+    apply_processing_rate_limit(http_request, "signatures", limiter, current_user)
+    content = get_authorized_document_bytes(request.fileId, storage, repo, current_user)
     try:
         report = PdfSignatureEngine.verify_signatures(content)
     except SignatureError as err:
@@ -117,9 +131,14 @@ async def verify_document_signatures(
 )
 async def sign_document(
     request: DigitalSignatureRequest,
+    http_request: Request,
     storage: FileStorage = Depends(get_storage),
+    repo: JobRepository = Depends(get_job_repository),
+    limiter: RateLimiter = Depends(get_rate_limiter),
+    current_user: dict[str, object] | None = Depends(get_optional_user),
 ) -> SignatureResponse:
-    content = _get_document_bytes(request.fileId, storage)
+    caller_id = apply_processing_rate_limit(http_request, "signatures", limiter, current_user)
+    content = get_authorized_document_bytes(request.fileId, storage, repo, current_user)
 
     vis_opts = None
     if request.visualSignature:
@@ -179,6 +198,7 @@ async def sign_document(
         content_type="application/pdf",
         ttl_minutes=settings.FILE_RETENTION_MINUTES,
     )
+    repo.record_file_owner(out_id, caller_id, "output")
 
     download_url = f"{settings.API_V1_STR}/jobs/{out_id}/download"
     return SignatureResponse(

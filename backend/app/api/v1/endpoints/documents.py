@@ -3,11 +3,20 @@
 from typing import Any
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 
-from app.api.deps import get_storage
+from app.api.deps import (
+    apply_processing_rate_limit,
+    get_authorized_document_bytes,
+    get_job_repository,
+    get_optional_user,
+    get_rate_limiter,
+    get_storage,
+)
 from app.core.config import settings
 from app.core.logging import logger
+from app.core.rate_limiter import RateLimiter
+from app.db.job_repository import JobRepository
 from app.engines.editing.editor import PdfEditError, PdfEditingEngine
 from app.engines.forms.acroform import PdfFormEngine, PdfFormError
 from app.engines.intelligence.inspector import PdfDocumentInspectionService
@@ -62,9 +71,14 @@ def _get_document_bytes(file_id: UUID, storage: FileStorage) -> bytes:
 )
 async def inspect_document(
     request: DocumentFileRequest,
+    http_request: Request,
     storage: FileStorage = Depends(get_storage),
+    repo: JobRepository = Depends(get_job_repository),
+    limiter: RateLimiter = Depends(get_rate_limiter),
+    current_user: dict[str, object] | None = Depends(get_optional_user),
 ) -> DocumentInspectionResponse:
-    content = _get_document_bytes(request.fileId, storage)
+    apply_processing_rate_limit(http_request, "documents", limiter, current_user)
+    content = get_authorized_document_bytes(request.fileId, storage, repo, current_user)
     try:
         insp = PdfDocumentInspectionService.inspect(content)
     except PdfStructureError as err:
@@ -132,9 +146,14 @@ async def inspect_document(
 )
 async def validate_document(
     request: DocumentFileRequest,
+    http_request: Request,
     storage: FileStorage = Depends(get_storage),
+    repo: JobRepository = Depends(get_job_repository),
+    limiter: RateLimiter = Depends(get_rate_limiter),
+    current_user: dict[str, object] | None = Depends(get_optional_user),
 ) -> DocumentValidationResponse:
-    content = _get_document_bytes(request.fileId, storage)
+    apply_processing_rate_limit(http_request, "documents", limiter, current_user)
+    content = get_authorized_document_bytes(request.fileId, storage, repo, current_user)
     report = PdfValidationService.validate(content)
 
     checks = [
@@ -173,9 +192,14 @@ async def validate_document(
 )
 async def inspect_forms(
     request: DocumentFileRequest,
+    http_request: Request,
     storage: FileStorage = Depends(get_storage),
+    repo: JobRepository = Depends(get_job_repository),
+    limiter: RateLimiter = Depends(get_rate_limiter),
+    current_user: dict[str, object] | None = Depends(get_optional_user),
 ) -> FormInspectionResponse:
-    content = _get_document_bytes(request.fileId, storage)
+    apply_processing_rate_limit(http_request, "documents", limiter, current_user)
+    content = get_authorized_document_bytes(request.fileId, storage, repo, current_user)
     try:
         res = PdfFormEngine.inspect_forms(content)
     except PdfFormError as err:
@@ -232,9 +256,14 @@ async def inspect_forms(
 )
 async def update_metadata(
     request: MetadataUpdateRequest,
+    http_request: Request,
     storage: FileStorage = Depends(get_storage),
+    repo: JobRepository = Depends(get_job_repository),
+    limiter: RateLimiter = Depends(get_rate_limiter),
+    current_user: dict[str, object] | None = Depends(get_optional_user),
 ) -> MetadataUpdateResponse:
-    content = _get_document_bytes(request.fileId, storage)
+    caller_id = apply_processing_rate_limit(http_request, "documents", limiter, current_user)
+    content = get_authorized_document_bytes(request.fileId, storage, repo, current_user)
     try:
         res = PdfMetadataService.update_metadata(
             content,
@@ -257,6 +286,7 @@ async def update_metadata(
         content_type="application/pdf",
         ttl_minutes=settings.FILE_RETENTION_MINUTES,
     )
+    repo.record_file_owner(out_id, caller_id, "output")
 
     download_url = f"{settings.API_V1_STR}/jobs/{out_id}/download"
     logger.info("Updated metadata for document %s -> output %s", request.fileId, out_id)

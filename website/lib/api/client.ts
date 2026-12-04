@@ -44,6 +44,10 @@ import {
 import {
   ApiClientConfig,
   ApiError,
+  AuthCredentialsRequest,
+  AuthLoginResponse,
+  AuthRegisterResponse,
+  AuthUserResponse,
   DownloadOptions,
   DownloadResult,
   JobPollingOptions,
@@ -65,6 +69,7 @@ export class StartupPdfApiClient {
   private readonly baseUrl: string;
   private readonly timeoutMs: number;
   private readonly defaultHeaders: Record<string, string>;
+  private authToken: string | null;
 
   constructor(config: ApiClientConfig = {}) {
     // Configurable API base URL: check config -> NEXT_PUBLIC_API_BASE_URL -> NEXT_PUBLIC_API_URL -> /api/v1
@@ -76,10 +81,26 @@ export class StartupPdfApiClient {
       Accept: "application/json",
       ...config.defaultHeaders,
     };
+    this.authToken = config.authToken ?? null;
   }
 
   getBaseUrl(): string {
     return this.baseUrl;
+  }
+
+  /**
+   * Set or clear the in-memory Bearer access token (never logged or persisted to insecure storage).
+   */
+  setAuthToken(token: string | null): void {
+    this.authToken = token ? token.trim() : null;
+  }
+
+  getAuthToken(): string | null {
+    return this.authToken;
+  }
+
+  private buildAuthHeaders(): Record<string, string> {
+    return this.authToken ? { Authorization: `Bearer ${this.authToken}` } : {};
   }
 
   private async request<T>(
@@ -103,6 +124,7 @@ export class StartupPdfApiClient {
         signal: controller.signal,
         headers: {
           ...this.defaultHeaders,
+          ...this.buildAuthHeaders(),
           ...options.headers,
         },
       });
@@ -179,6 +201,76 @@ export class StartupPdfApiClient {
     } finally {
       clearTimeout(timeoutId);
     }
+  }
+
+  /**
+   * Register a new user account.
+   */
+  async register(
+    credentials: AuthCredentialsRequest,
+    signal?: AbortSignal
+  ): Promise<AuthRegisterResponse> {
+    return this.request<AuthRegisterResponse>("/auth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(credentials),
+      signal,
+    });
+  }
+
+  /**
+   * Authenticate and store the issued Bearer access token in memory.
+   */
+  async login(
+    credentials: AuthCredentialsRequest,
+    signal?: AbortSignal
+  ): Promise<AuthLoginResponse> {
+    const res = await this.request<AuthLoginResponse>("/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(credentials),
+      signal,
+    });
+    this.setAuthToken(res.accessToken);
+    return res;
+  }
+
+  /**
+   * Rotate refresh token and update the in-memory Bearer access token.
+   */
+  async refreshSession(
+    refreshToken: string,
+    signal?: AbortSignal
+  ): Promise<AuthLoginResponse> {
+    const res = await this.request<AuthLoginResponse>("/auth/refresh", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refreshToken }),
+      signal,
+    });
+    this.setAuthToken(res.accessToken);
+    return res;
+  }
+
+  /**
+   * Revoke current session token and clear client auth state.
+   */
+  async logout(signal?: AbortSignal): Promise<{ status: string }> {
+    try {
+      return await this.request<{ status: string }>("/auth/logout", {
+        method: "POST",
+        signal,
+      });
+    } finally {
+      this.setAuthToken(null);
+    }
+  }
+
+  /**
+   * Fetch authenticated user profile.
+   */
+  async getMe(signal?: AbortSignal): Promise<AuthUserResponse> {
+    return this.request<AuthUserResponse>("/auth/me", { method: "GET", signal });
   }
 
   /**
@@ -676,6 +768,7 @@ export class StartupPdfApiClient {
         signal: controller.signal,
         headers: {
           Accept: "application/pdf, application/octet-stream",
+          ...this.buildAuthHeaders(),
         },
       });
 

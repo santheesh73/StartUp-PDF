@@ -1,9 +1,10 @@
 from functools import lru_cache
+from uuid import UUID
 
-from fastapi import Depends, Header, HTTPException, status
+from fastapi import Depends, Header, HTTPException, Request, status
 
 from app.core.config import settings
-from app.core.rate_limiter import RateLimiter
+from app.core.rate_limiter import RateLimiter, client_rate_key
 from app.db.database import DatabaseManager, get_db_manager
 from app.db.job_repository import JobRepository
 from app.engines.adapters.standard_engine import StandardPdfEngine
@@ -113,3 +114,41 @@ def enforce_resource_ownership(
                 "message": "You do not have permission to access this resource.",
             },
         )
+
+
+def apply_processing_rate_limit(
+    http_request: Request,
+    scope: str,
+    limiter: RateLimiter,
+    current_user: dict[str, object] | None,
+) -> str | None:
+    """Apply shared multi-worker rate limit and return caller user_id (or None)."""
+    caller_id = str(current_user["sub"]) if current_user and "sub" in current_user else None
+    limiter.check(
+        client_rate_key(http_request, scope, caller_id),
+        settings.RATE_LIMIT_JOBS_PER_MIN,
+    )
+    return caller_id
+
+
+def get_authorized_document_bytes(
+    file_id: UUID,
+    storage: FileStorage,
+    repo: JobRepository,
+    current_user: dict[str, object] | None,
+) -> bytes:
+    """Enforce ownership and load non-expired document bytes from storage."""
+    enforce_resource_ownership(repo.get_file_owner(file_id), current_user)
+    meta = storage.get_metadata(file_id)
+    if not meta or meta.is_expired:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Document with fileId '{file_id}' not found or has expired.",
+        )
+    try:
+        return storage.read_bytes(file_id)
+    except FileNotFoundError as err:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Storage artifact for fileId '{file_id}' missing.",
+        ) from err

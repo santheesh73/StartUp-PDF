@@ -47,7 +47,7 @@ class JobService:
         self.repo: JobRepository = repository or JobRepository()
         self._job_store: dict[UUID, JobResponse] = {}
         self._job_requests: dict[UUID, JobRequest] = {}
-        self._idempotency_store: dict[str, UUID] = {}
+        self._idempotency_store: dict[tuple[str, str], UUID] = {}
         self._running_tasks: dict[UUID, asyncio.Task[None]] = {}
         self._semaphore = asyncio.Semaphore(settings.MAX_CONCURRENT_JOBS)
 
@@ -68,16 +68,16 @@ class JobService:
         effective_idempotency_key = idempotency_key or request.idempotencyKey
         effective_correlation_id = correlation_id or request.correlationId
 
-        # 1. Check idempotency cache & persistent repository
+        # 1. Check owner-scoped, non-expired idempotency state in persistent repository
         if effective_idempotency_key:
-            if effective_idempotency_key in self._idempotency_store:
-                existing_id = self._idempotency_store[effective_idempotency_key]
-                if existing_id in self._job_store:
-                    return self._job_store[existing_id]
-            persisted_idem = self.repo.get_job_by_idempotency_key(effective_idempotency_key)
+            persisted_idem = self.repo.get_job_by_idempotency_key(
+                effective_idempotency_key, owner_id=owner_id
+            )
             if persisted_idem is not None:
                 self._job_store[persisted_idem.jobId] = persisted_idem
-                self._idempotency_store[effective_idempotency_key] = persisted_idem.jobId
+                self._idempotency_store[(owner_id or "", effective_idempotency_key)] = (
+                    persisted_idem.jobId
+                )
                 return persisted_idem
 
         # 2. Check maximum input files constraint
@@ -129,7 +129,7 @@ class JobService:
             self._job_store[job_id] = job
             self._job_requests[job_id] = request
             if effective_idempotency_key:
-                self._idempotency_store[effective_idempotency_key] = job_id
+                self._idempotency_store[(owner_id or "", effective_idempotency_key)] = job_id
 
             self.repo.save_job(
                 job=job,
@@ -158,7 +158,7 @@ class JobService:
             self._job_store[job_id] = job
             self._job_requests[job_id] = request
             if effective_idempotency_key:
-                self._idempotency_store[effective_idempotency_key] = job_id
+                self._idempotency_store[(owner_id or "", effective_idempotency_key)] = job_id
             self.repo.save_job(
                 job=job,
                 request=request,

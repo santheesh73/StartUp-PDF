@@ -5,10 +5,19 @@ from __future__ import annotations
 import logging
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 
-from app.api.deps import get_storage
+from app.api.deps import (
+    apply_processing_rate_limit,
+    get_authorized_document_bytes,
+    get_job_repository,
+    get_optional_user,
+    get_rate_limiter,
+    get_storage,
+)
 from app.core.config import settings
+from app.core.rate_limiter import RateLimiter
+from app.db.job_repository import JobRepository
 from app.engines.security.comparison import (
     ComparisonError,
     PdfComparisonEngine,
@@ -59,10 +68,15 @@ def _get_document_bytes(file_id: UUID, storage: FileStorage) -> bytes:
 )
 async def compare_documents(
     request: DocumentComparisonRequest,
+    http_request: Request,
     storage: FileStorage = Depends(get_storage),
+    repo: JobRepository = Depends(get_job_repository),
+    limiter: RateLimiter = Depends(get_rate_limiter),
+    current_user: dict[str, object] | None = Depends(get_optional_user),
 ) -> DocumentComparisonResponse:
-    content1 = _get_document_bytes(request.doc1FileId, storage)
-    content2 = _get_document_bytes(request.doc2FileId, storage)
+    caller_id = apply_processing_rate_limit(http_request, "comparison", limiter, current_user)
+    content1 = get_authorized_document_bytes(request.doc1FileId, storage, repo, current_user)
+    content2 = get_authorized_document_bytes(request.doc2FileId, storage, repo, current_user)
 
     try:
         report = PdfComparisonEngine.compare_documents(
@@ -86,6 +100,7 @@ async def compare_documents(
         content_type="application/pdf",
         ttl_minutes=settings.FILE_RETENTION_MINUTES,
     )
+    repo.record_file_owner(report_id, caller_id, "output")
 
     download_url = f"{settings.API_V1_STR}/jobs/{report_id}/download"
 
