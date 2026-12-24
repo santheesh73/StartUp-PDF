@@ -7,7 +7,6 @@ import yaml
 from app.core.config import settings
 from app.main import app
 
-
 # Python 3.13 renamed this status. The contract must not depend on the version of Python.
 _OLD_NAME, _NAME = "Unprocessable Entity", "Unprocessable Content"
 
