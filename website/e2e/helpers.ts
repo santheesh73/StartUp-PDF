@@ -9,6 +9,8 @@ export const PASSWORD = "Correct-horse-9";
 
 export interface Inspected {
   entries: string[];
+  /** The text of a Word document, or the cells of a workbook. */
+  office: string;
   locked: boolean;
   problems: string[];
   texts: string[];
@@ -26,6 +28,15 @@ export function inspect(file: string, password = "", words: string[] = []): Insp
   const script = path.join(__dirname, "inspect_result.py");
   const output = execFileSync(process.env.PYTHON ?? "python", [script, file, password, ...words]);
   return JSON.parse(output.toString());
+}
+
+/** A Word, PowerPoint or Excel document, or a PDF with a table, made by the Office libraries. */
+export function office(kind: "docx" | "pptx" | "xlsx" | "table.pdf"): string {
+  const target = test.info().outputPath(kind === "table.pdf" ? kind : `document.${kind}`);
+  execFileSync(process.env.PYTHON ?? "python", [
+    path.join(__dirname, "make_document.py"), kind, target,
+  ]);
+  return target;
 }
 
 /** Create an account in the browser and end on the page of the tool. */

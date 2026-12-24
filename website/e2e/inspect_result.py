@@ -7,12 +7,24 @@ from pathlib import Path
 
 import pikepdf
 import pypdfium2 as pdfium
+from docx import Document
+from openpyxl import load_workbook
+
+
+def office_text(path: Path, names: list[str]) -> str:
+    if "word/document.xml" in names:
+        return "\n".join(p.text for p in Document(str(path)).paragraphs)
+    if "xl/workbook.xml" in names:
+        rows = load_workbook(path).worksheets[0].iter_rows(values_only=True)
+        return "\n".join("|".join(map(str, row)) for row in rows)
+    return ""
 
 
 def describe(path: Path, password: str, words: list[str]) -> dict[str, object]:
     if zipfile.is_zipfile(path):
         with zipfile.ZipFile(path) as archive:
-            return {"entries": archive.namelist()}
+            names = archive.namelist()
+        return {"entries": names, "office": office_text(path, names)}
     try:
         pikepdf.open(path).close()
         locked = False
@@ -22,6 +34,8 @@ def describe(path: Path, password: str, words: list[str]) -> dict[str, object]:
         problems = pdf.check_pdf_syntax()
         everything = b""
         for item in pdf.objects:
+            if not isinstance(item, pikepdf.Object):
+                continue  # A bare number
             everything += item.unparse(resolved=True)
             if isinstance(item, pikepdf.Stream):
                 try:

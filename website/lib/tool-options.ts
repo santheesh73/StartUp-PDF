@@ -75,6 +75,22 @@ const language = (showIf?: Field["showIf"]): Field => ({
   showIf,
 });
 
+/** Asked again for every document, and never filled in beforehand. */
+const consent: Field = {
+  name: "userConsent",
+  label: "I agree that the text of this document is sent to an AI provider",
+  kind: "checkbox",
+  value: false,
+  required: true,
+};
+
+/** The same as LANGUAGES on the server. */
+export const LANGUAGES = [
+  "Bengali", "Dutch", "English", "French", "German", "Greek", "Gujarati", "Hindi", "Italian",
+  "Kannada", "Malayalam", "Marathi", "Polish", "Portuguese", "Punjabi", "Russian", "Spanish",
+  "Tamil", "Telugu", "Turkish", "Ukrainian", "Vietnamese",
+];
+
 const imagePage: Field[] = [
   {
     name: "pageSize",
@@ -527,6 +543,75 @@ export const TOOL_OPTIONS: Record<string, ToolOptions> = {
           { value: "PDF/A-3b", label: "PDF/A-3b" },
         ],
       },
+    ],
+  },
+  "word-to-pdf": { fields: [] },
+  "powerpoint-to-pdf": { fields: [] },
+  "excel-to-pdf": {
+    fields: [
+      {
+        name: "sheets",
+        label: "Sheets",
+        kind: "textarea",
+        value: "",
+        hint: "Names of the sheets to convert, one per line. Leave empty for all sheets.",
+      },
+      {
+        name: "fitColumnsToPage",
+        label: "Make wide sheets fit on the page",
+        kind: "checkbox",
+        value: true,
+      },
+      { name: "showGridlines", label: "Print the grid lines", kind: "checkbox", value: false },
+    ],
+    parameters: (v) => ({
+      ...(lines(v.sheets).length > 0 && { sheets: lines(v.sheets) }),
+      fitColumnsToPage: v.fitColumnsToPage,
+      showGridlines: v.showGridlines,
+    }),
+  },
+  "html-to-pdf": {
+    fields: [
+      {
+        name: "pageSize",
+        label: "Page size",
+        kind: "select",
+        value: "A4",
+        options: [
+          { value: "A4", label: "A4" },
+          { value: "Letter", label: "US Letter" },
+        ],
+      },
+      { name: "landscape", label: "Landscape", kind: "checkbox", value: false },
+    ],
+  },
+  "pdf-to-word": { fields: [] },
+  "pdf-to-powerpoint": { fields: [] },
+  "pdf-to-excel": { fields: [] },
+  "pdf-to-markdown": { fields: [] },
+  "ai-summarizer": {
+    fields: [
+      {
+        name: "maxWords",
+        label: "Longest summary (words)",
+        kind: "number",
+        value: "250",
+        min: 50,
+        max: 1000,
+      },
+      consent,
+    ],
+  },
+  "translate-pdf": {
+    fields: [
+      {
+        name: "targetLanguage",
+        label: "Translate into",
+        kind: "select",
+        value: "Tamil",
+        options: LANGUAGES.map((name) => ({ value: name, label: name })),
+      },
+      consent,
     ],
   },
 };

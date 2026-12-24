@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import { expect, Page, test } from "@playwright/test";
-import { choose, fixture, inspect, processAndDownload, signUpFor } from "./helpers";
+import { choose, fixture, inspect, office, processAndDownload, signUpFor } from "./helpers";
 
 const setting = (page: Page, name: string) => page.locator(`#setting-${name}`);
 const marker = (page: number) => `PAGE${page}-MARKER`;
@@ -263,3 +263,100 @@ test("pdf-forms fills text, checkbox and dropdown fields", async ({ page }) => {
   expect(fields.agree[1]).not.toMatch(/^(\/Off)?$/);
   expect(fields.country[1]).toBe("Norway");
 });
+
+test("word-to-pdf converts a document with Tamil text", async ({ page }) => {
+  await signUpFor(page, "word-to-pdf");
+  await choose(page, office("docx"));
+  const result = inspect(await processAndDownload(page));
+  expect(result.problems).toEqual([]);
+  expect(result.texts).toHaveLength(2);
+  expect(result.texts[0]).toContain("Quarterly report");
+  expect(result.texts[0]).toMatch(/[\u0b80-\u0bff]{3}/);
+  expect(result.texts[1]).toContain("Second page");
+});
+
+test("powerpoint-to-pdf makes one page per slide", async ({ page }) => {
+  await signUpFor(page, "powerpoint-to-pdf");
+  await choose(page, office("pptx"));
+  const result = inspect(await processAndDownload(page));
+  expect(result.texts).toHaveLength(2);
+  expect(result.texts[0]).toContain("First slide");
+  expect(result.texts[1]).toContain("Second slide");
+});
+
+test("excel-to-pdf converts only the chosen sheet", async ({ page }) => {
+  await signUpFor(page, "excel-to-pdf");
+  await choose(page, office("xlsx"));
+  await setting(page, "sheets").fill("Costs");
+  const result = inspect(await processAndDownload(page));
+  expect(result.texts).toHaveLength(1);
+  expect(result.texts[0]).toContain("Rent");
+  expect(result.texts[0]).toContain("1500"); // The sum, calculated by the server
+  expect(result.texts[0]).not.toContain("Hidden plan");
+});
+
+test("html-to-pdf prints a page and reports blocked files", async ({ page }) => {
+  const file = test.info().outputPath("page.html");
+  fs.writeFileSync(
+    file,
+    `<h1>Printed page</h1><img src="http://127.0.0.1:8000/api/v1/health/live">
+     <script>document.body.textContent = "changed"</script>`
+  );
+  await signUpFor(page, "html-to-pdf");
+  await choose(page, file);
+  await setting(page, "landscape").check();
+  const result = inspect(await processAndDownload(page));
+  expect(result.texts[0]).toContain("Printed page");
+  expect(result.boxes[0][2]).toBeGreaterThan(result.boxes[0][3]);
+  await expect(page.getByTestId("job-result")).toContainText("were not loaded");
+});
+
+test("pdf-to-word returns an editable document", async ({ page }) => {
+  await signUpFor(page, "pdf-to-word");
+  await choose(page, REPORT);
+  const file = await processAndDownload(page);
+  expect(file).toMatch(/\.docx$/);
+  const { entries, office: text } = inspect(file);
+  expect(entries).toContain("word/document.xml");
+  [1, 2, 3].forEach((number) => expect(text).toContain(marker(number)));
+  await expect(page.getByTestId("job-result")).toContainText("layout is approximate");
+});
+
+test("pdf-to-powerpoint returns one slide per page", async ({ page }) => {
+  await signUpFor(page, "pdf-to-powerpoint");
+  await choose(page, REPORT);
+  const { entries } = inspect(await processAndDownload(page));
+  expect(entries.filter((name) => /^ppt\/slides\/slide\d+\.xml$/.test(name))).toHaveLength(3);
+  await expect(page.getByTestId("job-result")).toContainText("slides are images");
+});
+
+test("pdf-to-excel returns table cells", async ({ page }) => {
+  await signUpFor(page, "pdf-to-excel");
+  await choose(page, office("table.pdf"));
+  const { office: text } = inspect(await processAndDownload(page));
+  expect(text).toBe("Item|Qty|Price\nApple|3|1.5\nPear|12|2.25");
+});
+
+test("pdf-to-excel fails when there is no table", async ({ page }) => {
+  await signUpFor(page, "pdf-to-excel");
+  await choose(page, fixture("tamil.pdf"));
+  await page.getByRole("button", { name: /^Start / }).click();
+  await expect(page.locator('[data-error-code="NO_TABLES_FOUND"]')).toBeVisible();
+});
+
+test("pdf-to-markdown returns headings and tables", async ({ page }) => {
+  await signUpFor(page, "pdf-to-markdown");
+  await choose(page, office("table.pdf"));
+  const file = await processAndDownload(page);
+  expect(file).toMatch(/\.md$/);
+  const text = fs.readFileSync(file, "utf8");
+  expect(text).toContain("# Price list");
+  expect(text).toContain("| Apple | 3 | 1.5 |");
+});
+
+for (const tool of ["ai-summarizer", "translate-pdf"]) {
+  test(`${tool} is not offered without an AI provider`, async ({ page }) => {
+    await signUpFor(page, tool);
+    await expect(page.getByRole("button", { name: /^Start / })).toHaveCount(0);
+  });
+}
