@@ -41,6 +41,7 @@ export const SignatureVerificationItemSchema = z.object({
   isValid: z.boolean(),
   isTampered: z.boolean(),
   certExpired: z.boolean(),
+  identityVerified: z.boolean().default(false),
   certSubject: z.string().nullable().optional(),
   certIssuer: z.string().nullable().optional(),
   byteRange: z.array(z.number().int()),

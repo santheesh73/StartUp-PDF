@@ -19,7 +19,7 @@ export default function DownloadPage() {
           You can clone the source repository and run the Flutter application directly on an Android emulator or iOS simulator.
         </p>
         <div className="bg-zinc-900 text-zinc-100 font-mono text-left text-xs p-4 rounded-lg overflow-x-auto mb-6">
-          <code>git clone &lt;repo&gt;<br />cd mobile<br />flutter pub get<br />flutter run</code>
+          <code>git clone https://github.com/santheesh73/StartUp-PDF.git<br />cd StartUp-PDF/mobile<br />flutter pub get<br />flutter run</code>
         </div>
         <Link href="/">
           <Button variant="outline" size="sm">Back to Home</Button>

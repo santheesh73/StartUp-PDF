@@ -35,14 +35,23 @@ export default function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">4. Mobile app</h2>
+          <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">4. Your account</h2>
+          <ul className="list-disc pl-6 mt-2 space-y-1">
+            <li>For an account we store your email address, a protected (hashed) form of your password and the time you signed up. They stay on the server until the account is removed. There is no button for that yet.</li>
+            <li>While you are signed in, one cookie keeps your session for up to 24 hours. It is needed for the sign-in only, and scripts cannot read it.</li>
+            <li>Your browser also stores a mark that you are signed in. It contains no personal data, and signing out removes it.</li>
+          </ul>
+        </section>
+
+        <section>
+          <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">5. Mobile app</h2>
           <p className="mt-2 leading-relaxed">
             The mobile app is in development and has not been released.
           </p>
         </section>
 
         <section>
-          <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">5. AI features</h2>
+          <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">6. AI features</h2>
           <p className="mt-2 leading-relaxed">
             The AI Summarizer and Translate PDF are not available yet. They will ask for your consent
             each time before any document text is sent to an AI provider.

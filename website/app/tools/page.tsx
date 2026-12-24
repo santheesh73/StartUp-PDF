@@ -71,14 +71,13 @@ export default function ToolsCatalogPage() {
       {/* Page Header */}
       <div className="text-center max-w-3xl mx-auto mb-12">
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-brand-50 text-brand-700 dark:bg-brand-950/50 dark:text-brand-300 border border-brand-200 dark:border-brand-900 mb-4">
-          Canonical Catalog &bull; 33 PDF Tools
+          33 PDF Tools
         </div>
         <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-zinc-900 dark:text-zinc-50">
-          PDF Utility Catalog
+          PDF Tools
         </h1>
         <p className="mt-4 text-base text-zinc-600 dark:text-zinc-400 leading-relaxed">
-          Explore all 33 cataloged operations. Startup-PDF honestly reports which tools are verified
-          online, which run 100% offline in our mobile app, and which are scheduled on the roadmap.
+          All 33 tools and their current status. A tool is ready only after it has passed tests on real files.
         </p>
       </div>
 

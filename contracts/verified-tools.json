@@ -7,6 +7,9 @@
         "backend/tests/real/test_page_tools.py::test_merge_keeps_bookmarks_and_links_real_files",
         "backend/tests/real/test_page_tools.py::test_merge_two_forms_with_equal_names_real_files",
         "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::merge-pdf joins two files in the chosen order"
       ]
     },
     "split-pdf": {
@@ -14,6 +17,9 @@
         "backend/tests/real/test_page_tools.py::test_deleted_pages_leave_no_trace_real_files",
         "backend/tests/real/test_page_tools.py::test_remaining_bookmarks_still_work_real_files",
         "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::split-pdf returns one file per range"
       ]
     },
     "extract-pages": {
@@ -21,6 +27,9 @@
         "backend/tests/real/test_page_tools.py::test_deleted_pages_leave_no_trace_real_files",
         "backend/tests/real/test_page_tools.py::test_remaining_bookmarks_still_work_real_files",
         "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::extract-pages keeps only the chosen page"
       ]
     },
     "remove-pages": {
@@ -28,6 +37,9 @@
         "backend/tests/real/test_page_tools.py::test_deleted_pages_leave_no_trace_real_files",
         "backend/tests/real/test_page_tools.py::test_removing_the_form_page_removes_its_values_real_files",
         "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::remove-pages leaves nothing of the page in the file"
       ]
     },
     "organize-pages": {
@@ -37,33 +49,43 @@
         "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
       ],
       "website": [
-        "backend/tests/real/test_page_tools.py::test_organize_real_files",
-        "backend/tests/real/test_organize.py::test_organize_pages_real_files",
-        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+        "website/e2e/tools.spec.ts::organize-pages puts the pages in the new order"
       ]
     },
     "rotate-pdf": {
       "server": [
         "backend/tests/real/test_page_tools.py::test_rotate_real_files",
         "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::rotate-pdf turns only the chosen page"
       ]
     },
     "crop-pdf": {
       "server": [
         "backend/tests/real/test_page_tools.py::test_crop_real_files",
         "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::crop-pdf makes the page smaller"
       ]
     },
     "page-numbers": {
       "server": [
         "backend/tests/real/test_page_tools.py::test_page_numbers_real_files",
         "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::page-numbers writes a number on every page"
       ]
     },
     "watermark": {
       "server": [
         "backend/tests/real/test_page_tools.py::test_watermark_real_files",
         "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::watermark writes the text on every page"
       ]
     },
     "compress-pdf": {
@@ -72,6 +94,9 @@
         "backend/tests/real/test_document_tools.py::test_compress_large_photo_real_files",
         "backend/tests/real/test_document_tools.py::test_compress_never_returns_a_damaged_file",
         "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::compress-pdf reports the size that it reached"
       ]
     },
     "repair-pdf": {
@@ -79,6 +104,9 @@
         "backend/tests/real/test_security_tools.py::test_repair_damaged_real_files",
         "backend/tests/real/test_security_tools.py::test_repair_keeps_good_real_files",
         "backend/tests/real/test_security_tools.py::test_repair_hopeless_files"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::repair-pdf recovers damaged files and names what is lost"
       ]
     },
     "protect-pdf": {
@@ -87,6 +115,9 @@
         "backend/tests/real/test_security_tools.py::test_protect_title_is_unreadable_real_files",
         "backend/tests/real/test_security_tools.py::test_protect_permissions_real_files",
         "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::protect-pdf encrypts and unlock-pdf opens the result again"
       ]
     },
     "unlock-pdf": {
@@ -94,6 +125,9 @@
         "backend/tests/real/test_security_tools.py::test_unlock_real_files",
         "backend/tests/real/test_security_tools.py::test_unlock_wrong_password_real_files",
         "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::protect-pdf encrypts and unlock-pdf opens the result again"
       ]
     },
     "redact-pdf": {
@@ -105,6 +139,10 @@
         "backend/tests/real/test_security_tools.py::test_redact_form_values_real_files",
         "backend/tests/real/test_security_tools.py::test_redact_only_hidden_text_real_files",
         "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::redact-pdf removes the text from the whole file",
+        "website/e2e/tools.spec.ts::redact-pdf fails when the text is not in the document"
       ]
     },
     "sign-pdf": {
@@ -113,6 +151,9 @@
         "backend/tests/real/test_document_tools.py::test_sign_visually_real_files",
         "backend/tests/real/test_document_tools.py::test_sign_with_own_certificate_real_files",
         "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::sign-pdf adds a digital signature that the website can check"
       ]
     },
     "compare-pdf": {
@@ -121,6 +162,9 @@
         "backend/tests/real/test_document_tools.py::test_compare_changes_real_files",
         "backend/tests/real/test_document_tools.py::test_compare_inserted_page_real_files",
         "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::compare-pdf reports the differences"
       ]
     },
     "pdf-to-jpg": {
@@ -128,18 +172,27 @@
         "backend/tests/real/test_document_tools.py::test_pdf_to_jpg_real_files",
         "backend/tests/real/test_document_tools.py::test_pdf_to_jpg_selected_page_real_files",
         "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::pdf-to-jpg returns one image per page"
       ]
     },
     "jpg-to-pdf": {
       "server": [
         "backend/tests/real/test_document_tools.py::test_images_to_pdf_match_the_source_real_files",
         "backend/tests/real/test_document_tools.py::test_images_with_margin_and_page_size_real_files"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::jpg-to-pdf makes a page of an image"
       ]
     },
     "scan-to-pdf": {
       "server": [
         "backend/tests/real/test_document_tools.py::test_images_to_pdf_match_the_source_real_files",
         "backend/tests/real/test_document_tools.py::test_scan_to_pdf_with_ocr_real_files"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::scan-to-pdf makes a page of a photo"
       ]
     },
     "ocr-pdf": {
@@ -149,6 +202,9 @@
         "backend/tests/real/test_document_tools.py::test_ocr_tamil_real_files",
         "backend/tests/real/test_document_tools.py::test_ocr_refuses_real_files",
         "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::ocr-pdf makes the words of a scan searchable"
       ]
     },
     "pdf-to-pdfa": {
@@ -156,6 +212,9 @@
         "backend/tests/real/test_pdfa.py::test_result_is_pdfa_and_looks_the_same",
         "backend/tests/real/test_pdfa.py::test_nothing_is_claimed_without_the_validator",
         "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::pdf-to-pdfa returns a file that names its level"
       ]
     },
     "edit-pdf": {
@@ -165,6 +224,9 @@
         "backend/tests/real/test_edit_tools.py::test_insert_picture_real_files",
         "backend/tests/real/test_edit_tools.py::test_replace_text_real_files",
         "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::edit-pdf adds text and a drawing"
       ]
     },
     "pdf-forms": {
@@ -172,6 +234,9 @@
         "backend/tests/real/test_edit_tools.py::test_pdf_forms_real_files",
         "backend/tests/real/test_edit_tools.py::test_all_field_types_real_files",
         "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::pdf-forms fills text, checkbox and dropdown fields"
       ]
     }
   }

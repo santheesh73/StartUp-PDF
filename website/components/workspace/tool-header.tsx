@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, Cloud, Laptop, ShieldCheck, Clock } from "lucide-react";
+import { ArrowLeft, Cloud, Laptop, Clock } from "lucide-react";
 import { EnrichedToolItem } from "@/lib/catalog";
 
 export interface ToolHeaderProps {
@@ -44,7 +44,7 @@ export function ToolHeader({ tool, showBackLink = true }: ToolHeaderProps) {
               className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900"
             >
               <Cloud className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-              Online Server Ready
+              Online
             </span>
           ) : tool.isMobileSupported ? (
             <span
@@ -61,16 +61,6 @@ export function ToolHeader({ tool, showBackLink = true }: ToolHeaderProps) {
             >
               <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
               {tool.capabilityBadgeText}
-            </span>
-          )}
-
-          {!tool.requiresNetwork && (
-            <span
-              title="Zero telemetry tracking"
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700"
-            >
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-              Confidential
             </span>
           )}
         </div>

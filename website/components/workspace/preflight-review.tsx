@@ -1,83 +1,86 @@
-import { ShieldCheck, Play, Loader2, AlertCircle } from "lucide-react";
+import { Info, Play, UploadCloud } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export interface PreflightReviewProps {
   toolName: string;
-  selectedFile: File | null;
-  settingsDescription: string;
-  isReady: boolean;
-  isSubmitting: boolean;
-  errorMessage?: string | null;
+  files: File[];
+  settings: { label: string; value: string }[];
+  limitations: string[];
+  /** Why the tool cannot start yet. */
+  missing: string | null;
   onSubmit: () => void;
 }
 
 export function PreflightReview({
   toolName,
-  selectedFile,
-  settingsDescription,
-  isReady,
-  isSubmitting,
-  errorMessage,
+  files,
+  settings,
+  limitations,
+  missing,
   onSubmit,
 }: PreflightReviewProps) {
+  const rows = [
+    { label: files.length > 1 ? "Files" : "File", value: files.map((f) => f.name).join(", ") || "None chosen" },
+    ...settings,
+  ];
+
   return (
-    <div className="space-y-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40 p-5">
-      <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-        4. Preflight Review & Execution
-      </h3>
+    <section
+      aria-labelledby="review-title"
+      className="space-y-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40 p-5"
+    >
+      <h2 id="review-title" className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+        3. Review and start
+      </h2>
 
-      <div className="space-y-2 text-xs text-zinc-600 dark:text-zinc-400">
-        <div className="flex justify-between py-1 border-b border-zinc-200/60 dark:border-zinc-800">
-          <span className="font-medium text-zinc-500">Operation:</span>
-          <span className="font-semibold text-zinc-800 dark:text-zinc-200">{toolName}</span>
-        </div>
-        <div className="flex justify-between py-1 border-b border-zinc-200/60 dark:border-zinc-800">
-          <span className="font-medium text-zinc-500">Input Document:</span>
-          <span className="font-semibold text-zinc-800 dark:text-zinc-200 truncate max-w-[200px]">
-            {selectedFile ? selectedFile.name : "None selected"}
-          </span>
-        </div>
-        <div className="flex justify-between py-1 border-b border-zinc-200/60 dark:border-zinc-800">
-          <span className="font-medium text-zinc-500">Parameters:</span>
-          <span className="font-semibold text-zinc-800 dark:text-zinc-200">{settingsDescription}</span>
-        </div>
-        <div className="flex items-start gap-2 pt-2 text-[11px] text-zinc-500 leading-relaxed">
-          <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0 mt-0.5" />
-          <span>
-            Processing takes place in isolated sandbox memory. Temporary files are automatically
-            deleted about 60 minutes after they were stored.
-          </span>
-        </div>
-      </div>
+      <dl className="text-xs">
+        {rows.map((row) => (
+          <div
+            key={row.label}
+            className="flex justify-between gap-4 py-1.5 border-b border-zinc-200/60 dark:border-zinc-800"
+          >
+            <dt className="font-medium text-zinc-500">{row.label}</dt>
+            <dd className="font-semibold text-zinc-800 dark:text-zinc-200 text-right break-words flex-shrink-0 max-w-[60%]">
+              {row.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
 
-      {errorMessage && (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 p-3 rounded-lg text-xs bg-red-50 text-red-700 dark:bg-red-950/30 dark:text-red-400 border border-red-200 dark:border-red-900"
-        >
-          <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
-          <span>{errorMessage}</span>
+      {limitations.length > 0 && (
+        <div className="flex items-start gap-2 p-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 text-xs text-amber-900 dark:text-amber-200">
+          <Info className="w-4 h-4 flex-shrink-0 mt-0.5" />
+          <ul className="space-y-1" aria-label="Limitations">
+            {limitations.map((limitation) => (
+              <li key={limitation}>{limitation}</li>
+            ))}
+          </ul>
         </div>
       )}
 
+      <p className="flex items-start gap-2 text-xs text-zinc-500 leading-relaxed">
+        <UploadCloud className="w-4 h-4 flex-shrink-0 mt-0.5" />
+        <span>
+          Starting uploads your {files.length > 1 ? "files" : "file"} to our server. Uploads and results are deleted
+          automatically about 60 minutes after they were stored. Your original stays unchanged.
+        </span>
+      </p>
+
       <Button
         type="button"
-        disabled={!isReady || isSubmitting}
+        disabled={missing !== null}
         onClick={onSubmit}
-        className="w-full h-11 text-sm font-semibold flex items-center justify-center gap-2"
+        aria-describedby={missing ? "review-missing" : undefined}
+        className="w-full h-11 gap-2 font-semibold"
       >
-        {isSubmitting ? (
-          <>
-            <Loader2 className="w-4 h-4 animate-spin" />
-            <span>Submitting to Processing Engine...</span>
-          </>
-        ) : (
-          <>
-            <Play className="w-4 h-4 fill-current" />
-            <span>Start {toolName}</span>
-          </>
-        )}
+        <Play className="w-4 h-4 fill-current" />
+        Start {toolName}
       </Button>
-    </div>
+      {missing && (
+        <p id="review-missing" className="text-xs text-zinc-500">
+          {missing}
+        </p>
+      )}
+    </section>
   );
 }

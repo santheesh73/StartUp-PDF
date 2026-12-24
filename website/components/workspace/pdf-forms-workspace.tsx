@@ -1,210 +1,188 @@
 "use client";
 
-import { CheckSquare, AlertTriangle, FileText, ShieldAlert } from "lucide-react";
+import * as React from "react";
+import { FileSearch, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { FormField } from "@/lib/schemas/document";
+import { Label } from "@/components/ui/label";
+import { apiClient } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/types";
+import { errorHelp } from "@/lib/error-help";
+import { FormField, FormInspectionResponse } from "@/lib/schemas/document";
+import { Alert } from "./alert";
+import { Problem } from "./job-progress";
+
+export type FormValues = Record<string, string | boolean>;
 
 export interface PdfFormsWorkspaceProps {
-  fields: FormField[];
-  formValues: Record<string, string | boolean>;
-  onFormValuesChange: (values: Record<string, string | boolean>) => void;
+  file: File | null;
+  /** Uploads the file, unless that has already been done. */
+  upload: () => Promise<string>;
+  /** Only the fields that the user has changed. */
+  values: FormValues;
+  onValuesChange: (values: FormValues) => void;
   flatten: boolean;
   onFlattenChange: (flatten: boolean) => void;
-  isInspecting?: boolean;
-  hasXfa?: boolean;
-  warnings?: string[];
   disabled?: boolean;
 }
 
+const control =
+  "w-full rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 disabled:opacity-50";
+
 export function PdfFormsWorkspace({
-  fields,
-  formValues,
-  onFormValuesChange,
+  file,
+  upload,
+  values,
+  onValuesChange,
   flatten,
   onFlattenChange,
-  isInspecting = false,
-  hasXfa = false,
-  warnings = [],
   disabled = false,
 }: PdfFormsWorkspaceProps) {
-  const handleFieldChange = (fieldName: string, value: string | boolean) => {
-    onFormValuesChange({
-      ...formValues,
-      [fieldName]: value,
-    });
+  const [form, setForm] = React.useState<FormInspectionResponse | null>(null);
+  const [isReading, setIsReading] = React.useState(false);
+  const [problem, setProblem] = React.useState<Problem | null>(null);
+
+  const read = async () => {
+    setIsReading(true);
+    setProblem(null);
+    try {
+      setForm(await apiClient.inspectForms(await upload()));
+    } catch (err) {
+      setProblem({
+        message: err instanceof Error ? err.message : "The form could not be read.",
+        code: err instanceof ApiError ? err.code : undefined,
+      });
+    } finally {
+      setIsReading(false);
+    }
   };
 
   return (
-    <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 space-y-6">
-      {/* Header Info */}
-      <div className="flex items-center justify-between pb-3 border-b border-zinc-100 dark:border-zinc-800">
-        <div className="flex items-center gap-2">
-          <CheckSquare className="w-5 h-5 text-brand-600" />
-          <h3 className="font-semibold text-sm text-zinc-900 dark:text-zinc-100">
-            Interactive PDF Form Fields
-          </h3>
-        </div>
-        <span className="text-xs px-2.5 py-1 rounded-full font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400">
-          {fields.length} {fields.length === 1 ? "field detected" : "fields detected"}
-        </span>
-      </div>
+    <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 space-y-5">
+      <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">2. Fill in the form</h2>
 
-      {/* XFA Warning if dynamic XML Form */}
-      {hasXfa && (
-        <div className="flex items-start gap-3 p-3.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 text-xs text-amber-800 dark:text-amber-300">
-          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
-          <div>
-            <p className="font-semibold">Dynamic Adobe XFA Form Detected</p>
-            <p className="text-amber-700/90 dark:text-amber-300/80 leading-relaxed">
-              This document contains dynamic XML Forms Architecture (XFA) streams. Startup-PDF operates on standard
-              ISO 32000-1 AcroForm dictionaries. Standard AcroForm fields will be populated, but proprietary dynamic
-              scripting may require Adobe Acrobat.
-            </p>
-          </div>
-        </div>
-      )}
+      {problem && <Alert message={problem.message} help={errorHelp(problem.code)} code={problem.code} />}
 
-      {/* General Warnings */}
-      {warnings.length > 0 && !hasXfa && (
-        <div className="flex items-start gap-3 p-3 rounded-lg bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700 text-xs text-zinc-700 dark:text-zinc-300">
-          <ShieldAlert className="w-4 h-4 shrink-0 text-amber-600 mt-0.5" />
-          <div className="space-y-0.5">
-            {warnings.map((w, idx) => (
-              <p key={idx}>{w}</p>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Form Fields List */}
-      {isInspecting ? (
-        <div className="py-8 text-center text-xs text-zinc-500 space-y-2">
-          <div className="animate-spin w-5 h-5 border-2 border-brand-600 border-t-transparent rounded-full mx-auto" />
-          <p>Analyzing document structure for AcroForm fields...</p>
-        </div>
-      ) : fields.length === 0 ? (
-        <div className="py-6 text-center text-xs text-zinc-500 space-y-2">
-          <FileText className="w-8 h-8 mx-auto text-zinc-400" />
-          <p className="font-medium text-zinc-700 dark:text-zinc-300">No AcroForm Fields Discovered</p>
-          <p className="text-zinc-400 max-w-sm mx-auto">
-            This PDF does not appear to contain interactive form fields. You can still export or flatten the document.
+      {!form ? (
+        <div className="space-y-2">
+          <Button type="button" variant="outline" onClick={read} disabled={!file || isReading || disabled} className="gap-2">
+            {isReading ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileSearch className="w-4 h-4" />}
+            Upload and read the form
+          </Button>
+          <p className="text-xs text-zinc-500">
+            The file is uploaded to our server to find its fields.
           </p>
         </div>
+      ) : form.fields.length === 0 ? (
+        <Alert message="This document has no form fields." help={errorHelp("NO_FORM_FIELDS")} />
       ) : (
-        <div className="space-y-4 max-h-[360px] overflow-y-auto pr-1">
-          {fields.map((field) => {
-            const rawVal = formValues[field.name];
-            const currentVal = rawVal !== undefined ? rawVal : (field.value ?? "");
-            const isText = field.fieldType === "Tx";
-            const isBtn = field.fieldType === "Btn";
-            const isChoice = field.fieldType === "Ch";
-            const isSig = field.fieldType === "Sig";
-
-            return (
-              <div
-                key={field.name}
-                className="p-3.5 rounded-lg border border-zinc-200/90 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-800/30 space-y-2"
-              >
-                <div className="flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-2">
-                    <span className="font-semibold text-zinc-900 dark:text-zinc-100">{field.name}</span>
-                    <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-zinc-200 dark:bg-zinc-700 text-zinc-700 dark:text-zinc-300">
-                      {field.fieldType}
-                    </span>
-                    {field.required && (
-                      <span className="text-[10px] text-red-500 font-semibold">*Required</span>
-                    )}
-                    {field.readOnly && (
-                      <span className="text-[10px] text-zinc-400 font-medium">(Read-only)</span>
-                    )}
-                  </div>
-                  {field.page && (
-                    <span className="text-[11px] text-zinc-400">Page {field.page}</span>
-                  )}
-                </div>
-
-                {/* Field Controls */}
-                {isText && (
-                  field.multiline ? (
-                    <textarea
-                      rows={2}
-                      value={String(currentVal)}
-                      onChange={(e) => handleFieldChange(field.name, e.target.value)}
-                      disabled={disabled || field.readOnly}
-                      placeholder={field.defaultValue ? String(field.defaultValue) : "Enter text..."}
-                      className="w-full text-xs p-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 focus:outline-none focus:ring-1 focus:ring-brand-500"
-                    />
-                  ) : (
-                    <Input
-                      type="text"
-                      value={String(currentVal)}
-                      onChange={(e) => handleFieldChange(field.name, e.target.value)}
-                      disabled={disabled || field.readOnly}
-                      placeholder={field.defaultValue ? String(field.defaultValue) : "Enter text..."}
-                      className="h-8 text-xs"
-                    />
-                  )
-                )}
-
-                {isBtn && (
-                  <label className="flex items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300 cursor-pointer pt-1">
-                    <input
-                      type="checkbox"
-                      checked={Boolean(currentVal)}
-                      onChange={(e) => handleFieldChange(field.name, e.target.checked)}
-                      disabled={disabled || field.readOnly}
-                      className="rounded border-zinc-300 text-brand-600 focus:ring-brand-500"
-                    />
-                    <span>{field.name} (Checked)</span>
-                  </label>
-                )}
-
-                {isChoice && (
-                  <select
-                    value={String(currentVal)}
-                    onChange={(e) => handleFieldChange(field.name, e.target.value)}
-                    disabled={disabled || field.readOnly}
-                    className="w-full h-8 px-2.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs text-zinc-900 dark:text-zinc-100"
-                  >
-                    <option value="">-- Select Option --</option>
-                    {field.options.map((opt) => (
-                      <option key={opt} value={opt}>
-                        {opt}
-                      </option>
-                    ))}
-                  </select>
-                )}
-
-                {isSig && (
-                  <p className="text-[11px] text-zinc-500 italic">
-                    Digital signature widget placeholder. Cryptographic signing occurs via secure key certificates.
-                  </p>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Flattening Options */}
-      <div className="pt-3 border-t border-zinc-100 dark:border-zinc-800 space-y-2">
-        <label className="flex items-start gap-2.5 text-xs text-zinc-800 dark:text-zinc-200 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={flatten}
-            onChange={(e) => onFlattenChange(e.target.checked)}
-            disabled={disabled}
-            className="mt-0.5 rounded border-zinc-300 text-brand-600 focus:ring-brand-500"
-          />
-          <div className="space-y-0.5">
-            <span className="font-semibold">Flatten Form Fields on Export</span>
-            <p className="text-zinc-500 dark:text-zinc-400 text-[11px] leading-relaxed">
-              Bakes form appearances directly into static page content and removes interactive AcroForm widgets.
-              Preventing further modification and rendering identical visuals across all PDF readers.
+        <>
+          {form.warnings.map((warning) => (
+            <p key={warning} className="text-xs text-amber-700 dark:text-amber-300">
+              {warning}
             </p>
+          ))}
+          <div className="space-y-4 max-h-[480px] overflow-y-auto p-1">
+            {form.fields.map((field) => (
+              <FormFieldInput
+                key={field.name}
+                field={field}
+                value={values[field.name] ?? field.value ?? ""}
+                onChange={(value) => onValuesChange({ ...values, [field.name]: value })}
+                disabled={disabled}
+              />
+            ))}
           </div>
-        </label>
+          <div className="flex items-start gap-2.5 pt-3 border-t border-zinc-100 dark:border-zinc-800">
+            <input
+              id="form-flatten"
+              type="checkbox"
+              checked={flatten}
+              onChange={(event) => onFlattenChange(event.target.checked)}
+              disabled={disabled}
+              className="mt-0.5 rounded border-zinc-300 text-brand-600"
+            />
+            <Label htmlFor="form-flatten" className="font-normal leading-snug">
+              Make the answers part of the page, so that the form can no longer be changed
+            </Label>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function FormFieldInput({
+  field,
+  value,
+  onChange,
+  disabled,
+}: {
+  field: FormField;
+  value: string | boolean;
+  onChange: (value: string | boolean) => void;
+  disabled: boolean;
+}) {
+  const id = `field-${field.objectId}`;
+  const locked = disabled || field.readOnly;
+  const label = (
+    <Label htmlFor={id} requiredIndicator={field.required} className="leading-snug">
+      {field.name}
+      {field.page ? <span className="ml-2 text-xs font-normal text-zinc-500">page {field.page}</span> : null}
+      {field.readOnly ? <span className="ml-2 text-xs font-normal text-zinc-500">read-only</span> : null}
+    </Label>
+  );
+
+  if (field.fieldType === "checkbox") {
+    return (
+      <div className="flex items-center gap-2.5">
+        <input
+          id={id}
+          type="checkbox"
+          checked={value === true}
+          onChange={(event) => onChange(event.target.checked)}
+          disabled={locked}
+          className="rounded border-zinc-300 text-brand-600"
+        />
+        {label}
       </div>
+    );
+  }
+
+  return (
+    <div className="space-y-2">
+      {label}
+      {["dropdown", "listbox", "radio"].includes(field.fieldType) ? (
+        <select
+          id={id}
+          value={String(value)}
+          onChange={(event) => onChange(event.target.value)}
+          disabled={locked}
+          className={`${control} h-10`}
+        >
+          {!field.options.includes(String(value)) && <option value={String(value)}>{String(value) || "Choose"}</option>}
+          {field.options.map((option) => (
+            <option key={option} value={option}>
+              {option}
+            </option>
+          ))}
+        </select>
+      ) : field.fieldType !== "text" ? (
+        <p className="text-xs text-zinc-500">
+          {field.fieldType === "signature" ? "Use Sign PDF to sign the document." : "This field cannot be filled in here."}
+        </p>
+      ) : field.multiline ? (
+        <textarea
+          id={id}
+          rows={3}
+          value={String(value)}
+          onChange={(event) => onChange(event.target.value)}
+          disabled={locked}
+          className={control}
+        />
+      ) : (
+        <Input id={id} value={String(value)} onChange={(event) => onChange(event.target.value)} disabled={locked} />
+      )}
     </div>
   );
 }
