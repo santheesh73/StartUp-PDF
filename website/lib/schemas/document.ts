@@ -16,22 +16,22 @@ export const PageAnalysisSchema = z.object({
   formFieldCount: z.number().int(),
   appearsScanned: z.boolean(),
   needsOcr: z.boolean(),
-  analysisMethod: z.record(z.string()),
+  analysisMethod: z.record(z.string(), z.string()),
 });
 
 export type PageAnalysis = z.infer<typeof PageAnalysisSchema>;
 
 export const DocumentInspectionResponseSchema = z.object({
-  fileId: z.string().uuid(),
+  fileId: z.guid(),
   pdfVersion: z.string(),
   fileSizeBytes: z.number().int().nonnegative(),
   pageCount: z.number().int().positive(),
   isEncrypted: z.boolean(),
-  metadata: z.record(z.string().nullable()),
+  metadata: z.record(z.string(), z.string().nullable()),
   embeddedFonts: z.array(z.string()),
   embeddedImageCount: z.number().int().nonnegative(),
   annotationCount: z.number().int().nonnegative(),
-  annotationsSummary: z.array(z.record(z.unknown())),
+  annotationsSummary: z.array(z.record(z.string(), z.unknown())),
   hasAcroForm: z.boolean(),
   hasXfa: z.boolean(),
   formFieldCount: z.number().int().nonnegative(),
@@ -61,7 +61,7 @@ export const FormFieldSchema = z.object({
 export type FormField = z.infer<typeof FormFieldSchema>;
 
 export const FormInspectionResponseSchema = z.object({
-  fileId: z.string().uuid(),
+  fileId: z.guid(),
   hasAcroForm: z.boolean(),
   hasXfa: z.boolean(),
   pageCount: z.number().int().positive(),
@@ -81,7 +81,7 @@ export const ValidationCheckSchema = z.object({
 export type ValidationCheck = z.infer<typeof ValidationCheckSchema>;
 
 export const DocumentValidationResponseSchema = z.object({
-  fileId: z.string().uuid(),
+  fileId: z.guid(),
   isValid: z.boolean(),
   validationScope: z.string(),
   pageCount: z.number().int().positive(),
@@ -98,7 +98,7 @@ export const DocumentValidationResponseSchema = z.object({
 export type DocumentValidationResponse = z.infer<typeof DocumentValidationResponseSchema>;
 
 export const MetadataUpdateRequestSchema = z.object({
-  fileId: z.string().uuid(),
+  fileId: z.guid(),
   title: z.string().max(512).optional().nullable(),
   author: z.string().max(512).optional().nullable(),
   subject: z.string().max(1024).optional().nullable(),
@@ -108,12 +108,12 @@ export const MetadataUpdateRequestSchema = z.object({
 export type MetadataUpdateRequest = z.infer<typeof MetadataUpdateRequestSchema>;
 
 export const MetadataUpdateResponseSchema = z.object({
-  outputFileId: z.string().uuid(),
+  outputFileId: z.guid(),
   filename: z.string(),
   downloadUrl: z.string(),
   pageCount: z.number().int().positive(),
-  previousMetadata: z.record(z.string().nullable()),
-  updatedMetadata: z.record(z.string().nullable()),
+  previousMetadata: z.record(z.string(), z.string().nullable()),
+  updatedMetadata: z.record(z.string(), z.string().nullable()),
 });
 
 export type MetadataUpdateResponse = z.infer<typeof MetadataUpdateResponseSchema>;

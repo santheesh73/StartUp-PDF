@@ -11,9 +11,7 @@ import { Laptop, Clock, ArrowRight, ShieldCheck, CheckCircle2 } from "lucide-rea
 import { Button } from "@/components/ui/button";
 
 interface ToolPageProps {
-  params: {
-    toolId: string;
-  };
+  params: Promise<{ toolId: string }>;
 }
 
 export async function generateStaticParams() {
@@ -24,7 +22,7 @@ export async function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: ToolPageProps): Promise<Metadata> {
-  const tool = getToolById(params.toolId);
+  const tool = getToolById((await params).toolId);
   if (!tool) {
     return { title: "Tool Not Found — Startup-PDF" };
   }
@@ -35,8 +33,8 @@ export async function generateMetadata({ params }: ToolPageProps): Promise<Metad
   };
 }
 
-export default function ToolPage({ params }: ToolPageProps) {
-  const tool = getToolById(params.toolId);
+export default async function ToolPage({ params }: ToolPageProps) {
+  const tool = getToolById((await params).toolId);
   if (!tool) {
     notFound();
   }

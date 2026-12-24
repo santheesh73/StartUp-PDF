@@ -1,4 +1,3 @@
-import * as React from "react";
 import { Loader2, AlertCircle, Ban, Clock, RefreshCw, XCircle } from "lucide-react";
 import { JobResponse } from "@/lib/schemas/job";
 import { Button } from "@/components/ui/button";

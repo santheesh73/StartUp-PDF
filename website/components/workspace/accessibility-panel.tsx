@@ -42,25 +42,33 @@ export function AccessibilityPanel({
   const [remediatedFilename, setRemediatedFilename] = React.useState<string | null>(null);
   const [remediationMsg, setRemediationMsg] = React.useState<string | null>(null);
 
-  const fetchInspection = React.useCallback(async () => {
+  const [version, setVersion] = React.useState(0);
+  const refresh = () => {
     setIsLoading(true);
     setError(null);
-    try {
-      const data = await apiClient.inspectAccessibility(fileId);
-      setInspection(data);
-      if (data.title) setTitleInput(data.title);
-      if (data.language) setLangInput(data.language);
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Accessibility audit failed.";
-      setError(msg);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [fileId]);
+    setVersion((v) => v + 1);
+  };
 
   React.useEffect(() => {
-    fetchInspection();
-  }, [fetchInspection]);
+    let active = true;
+    apiClient
+      .inspectAccessibility(fileId)
+      .then((data) => {
+        if (!active) return;
+        setInspection(data);
+        if (data.title) setTitleInput(data.title);
+        if (data.language) setLangInput(data.language);
+      })
+      .catch((err: unknown) => {
+        if (active) setError(err instanceof Error ? err.message : "Accessibility audit failed.");
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [fileId, version]);
 
   const handleRemediate = async () => {
     if (!fileId) return;
@@ -77,7 +85,7 @@ export function AccessibilityPanel({
       setRemediatedFilename(res.filename);
       setRemediationMsg(`Successfully applied ${res.appliedRemediations.length} remediation(s).`);
       // Refresh inspection
-      await fetchInspection();
+      refresh();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Remediation failed.";
       setError(msg);
@@ -128,7 +136,7 @@ export function AccessibilityPanel({
             type="button"
             variant="outline"
             size="sm"
-            onClick={fetchInspection}
+            onClick={refresh}
             disabled={isLoading}
             className="h-8 gap-1"
           >

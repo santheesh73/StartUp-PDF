@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 

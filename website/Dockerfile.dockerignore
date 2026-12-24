@@ -1,0 +1,10 @@
+# The website image is built from the repository root
+*
+!contracts/tool-catalog.json
+!website
+website/.next
+website/node_modules
+website/tests
+website/e2e
+website/.env*
+**/*.tsbuildinfo

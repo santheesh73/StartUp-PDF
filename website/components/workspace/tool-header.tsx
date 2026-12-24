@@ -1,4 +1,3 @@
-import * as React from "react";
 import Link from "next/link";
 import { ArrowLeft, Cloud, Laptop, ShieldCheck, Clock } from "lucide-react";
 import { EnrichedToolItem } from "@/lib/catalog";

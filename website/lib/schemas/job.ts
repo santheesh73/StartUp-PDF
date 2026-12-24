@@ -15,7 +15,7 @@ export const JobStatusSchema = z.enum([
 export type JobStatus = z.infer<typeof JobStatusSchema>;
 
 export const JobFileDescriptorSchema = z.object({
-  fileId: z.string().uuid(),
+  fileId: z.guid(),
   filename: z.string().min(1),
   sizeBytes: z.number().int().nonnegative().optional(),
   contentType: z.string().optional(),
@@ -24,7 +24,7 @@ export const JobFileDescriptorSchema = z.object({
 export type JobFileDescriptor = z.infer<typeof JobFileDescriptorSchema>;
 
 export const FileUploadResponseSchema = z.object({
-  fileId: z.string().uuid(),
+  fileId: z.guid(),
   filename: z.string().min(1),
   sizeBytes: z.number().int().positive(),
   contentType: z.string().default("application/pdf"),
@@ -36,7 +36,7 @@ export type FileUploadResponse = z.infer<typeof FileUploadResponseSchema>;
 
 export const JobRequestSchema = z.object({
   toolId: z.string().regex(/^[a-z0-9-]+$/),
-  parameters: z.record(z.unknown()).default({}),
+  parameters: z.record(z.string(), z.unknown()).default({}),
   files: z.array(JobFileDescriptorSchema).min(1, "At least one input file is required"),
   idempotencyKey: z.string().optional(),
   correlationId: z.string().optional(),
@@ -45,13 +45,13 @@ export const JobRequestSchema = z.object({
 export type JobRequest = z.infer<typeof JobRequestSchema>;
 
 export const JobResultSchema = z.object({
-  outputFileId: z.string().uuid(),
+  outputFileId: z.guid(),
   filename: z.string().min(1),
   sizeBytes: z.number().int().nonnegative(),
   downloadUrl: z.string().min(1),
   mimeType: z.string().optional(),
   expiresAt: z.string().datetime().optional().nullable(),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 });
 
 export type JobResult = z.infer<typeof JobResultSchema>;
@@ -59,15 +59,15 @@ export type JobResult = z.infer<typeof JobResultSchema>;
 export const JobErrorDetailSchema = z.object({
   code: z.string().min(1),
   message: z.string().min(1),
-  details: z.record(z.unknown()).optional(),
+  details: z.record(z.string(), z.unknown()).nullish(),
   retryable: z.boolean().default(false),
-  correlationId: z.string().optional(),
+  correlationId: z.string().nullish(),
 });
 
 export type JobErrorDetail = z.infer<typeof JobErrorDetailSchema>;
 
 export const JobResponseSchema = z.object({
-  jobId: z.string().uuid(),
+  jobId: z.guid(),
   toolId: z.string().min(1),
   status: JobStatusSchema,
   progressPercent: z.number().int().min(0).max(100).default(0),
@@ -80,7 +80,7 @@ export const JobResponseSchema = z.object({
 export type JobResponse = z.infer<typeof JobResponseSchema>;
 
 export const JobResultResponseSchema = z.object({
-  jobId: z.string().uuid(),
+  jobId: z.guid(),
   status: z.enum(["succeeded", "completed"]),
   result: JobResultSchema,
 });

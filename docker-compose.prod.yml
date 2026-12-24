@@ -41,7 +41,8 @@ services:
 
   website:
     build:
-      context: ./website
+      context: .
+      dockerfile: website/Dockerfile
       args:
         NEXT_PUBLIC_API_BASE_URL: ${PUBLIC_API_URL:?Set the public address of the API, such as https://api.example.com/api/v1}
     ports:

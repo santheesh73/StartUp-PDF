@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import { CheckSquare, AlertTriangle, FileText, ShieldAlert } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/lib/schemas/document";
