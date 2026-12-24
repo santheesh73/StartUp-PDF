@@ -20,21 +20,22 @@ import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
+import pypdfium2 as pdfium
 import pytest
+from PIL import Image
 
 from app.engines.conversion.base import (
-    ConversionResult,
     SecurityViolationError,
 )
 from app.engines.conversion.docx_pdf import PdfToWordConverter, WordToPdfConverter
 from app.engines.conversion.html_pdf import HtmlToPdfConverter
-from app.engines.conversion.image_pdf import JpgToPdfConverter
 from app.engines.conversion.manager import conversion_manager
 from app.engines.conversion.pdf_markdown import PdfToMarkdownConverter
-from app.engines.conversion.pdf_pdfa import PdfToPdfaConverter
 from app.engines.conversion.pptx_pdf import PdfToPowerPointConverter, PowerPointToPdfConverter
 from app.engines.conversion.validators import DocumentOutputValidator
 from app.engines.conversion.xlsx_pdf import ExcelToPdfConverter, PdfToExcelConverter
+from app.engines.pdf import verapdf
+from app.engines.pdf.registry import TOOLS
 
 W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 
@@ -204,38 +205,23 @@ def make_minimal_xlsx(rows: list[list[str]]) -> bytes:
     return buf.getvalue()
 
 
-def make_minimal_jpeg() -> bytes:
-    """Generate a minimal valid JPEG byte stream with SOF0 marker."""
-    header = b"\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"
-    # SOF0 (baseline DCT, 100x100 RGB)
-    sof0 = b"\xff\xc0\x00\x11\x08\x00\x64\x00\x64\x03\x01\x11\x00\x02\x11\x00\x03\x11\x00"
-    trailer = b"\xff\xd9"
-    return header + sof0 + trailer
-
-
 # ==============================================================================
 # Conversion Unit & Integration Tests
 # ==============================================================================
 
 
-@pytest.mark.asyncio
-async def test_jpg_to_pdf_conversion(tmp_path: Path) -> None:
-    """Test 1: jpg-to-pdf creates valid ISO 32000-1 PDF without image recompression."""
+def test_jpg_to_pdf_conversion(tmp_path: Path) -> None:
+    """Test 1: jpg-to-pdf shows the picture. The old test image had no picture data at all."""
     img_path = tmp_path / "test.jpg"
-    img_path.write_bytes(make_minimal_jpeg())
+    Image.new("RGB", (100, 100), "red").save(img_path)
     out_pdf = tmp_path / "result.pdf"
 
-    conv = JpgToPdfConverter()
-    res = await conv.convert([img_path], out_pdf, {"margin": 10.0})
+    TOOLS["jpg-to-pdf"]([img_path], out_pdf, {"margin": 10.0})
 
-    assert isinstance(res, ConversionResult)
-    assert res.output_format == "pdf"
-    assert res.page_count == 1
-    assert out_pdf.is_file()
-
-    # Validate output structure
-    val = DocumentOutputValidator.validate_pdf(out_pdf, expected_pages=1)
-    assert val["valid"] is True
+    page = pdfium.PdfDocument(out_pdf)[0]
+    width, height = page.get_size()
+    red, green, blue = page.render().to_pil().getpixel((int(width / 2), int(height / 2)))
+    assert red > 200 and green < 60 and blue < 60
 
 
 @pytest.mark.asyncio
@@ -432,25 +418,6 @@ async def test_pdf_to_markdown_conversion(tmp_path: Path) -> None:
 
 
 @pytest.mark.asyncio
-async def test_pdf_to_pdfa_conversion(tmp_path: Path) -> None:
-    """Test 10: pdf-to-pdfa embeds OutputIntents and XMP metadata conforming to ISO 19005."""
-    src_pdf = tmp_path / "standard.pdf"
-    src_pdf.write_bytes(make_minimal_pdf("Archival Document Content"))
-    out_pdfa = tmp_path / "archived_pdfa.pdf"
-
-    conv = PdfToPdfaConverter()
-    res = await conv.convert([src_pdf], out_pdfa, {"conformanceLevel": "PDF/A-1b"})
-
-    assert res.output_format == "pdf"
-    assert out_pdfa.is_file()
-
-    val = DocumentOutputValidator.validate_pdfa(out_pdfa, target_level="PDF/A-1b")
-    assert val["valid"] is True
-    assert val["outputIntentsPresent"] is True
-    assert val["xmpMetadataValid"] is True
-
-
-@pytest.mark.asyncio
 async def test_conversion_manager_and_dispatch(tmp_path: Path) -> None:
     """Test dispatch via ConversionManager across all 10 conversion tools."""
     for tool_id in [
@@ -465,7 +432,7 @@ async def test_conversion_manager_and_dispatch(tmp_path: Path) -> None:
         "pdf-to-markdown",
         "pdf-to-pdfa",
     ]:
-        assert conversion_manager.supports_tool(tool_id) is True
+        assert conversion_manager.supports_tool(tool_id) or tool_id in TOOLS
 
 
 def make_flate_compressed_pdf(text: str = "Compressed Stream Text") -> bytes:
@@ -536,25 +503,13 @@ async def test_xml_special_characters_in_pdf_to_powerpoint(tmp_path: Path) -> No
         assert "Research &amp; Development &lt;Q3 Results&gt;" in slide_xml
 
 
-@pytest.mark.asyncio
-async def test_pdfa_incremental_xref_integrity(tmp_path: Path) -> None:
-    """Test 13: pdf-to-pdfa generates standard-compliant incremental xref table."""
-    src_pdf = tmp_path / "base.pdf"
-    src_pdf.write_bytes(make_minimal_pdf("Standard Archival Candidate"))
-    out_pdfa = tmp_path / "conforming.pdf"
+def test_pdf_to_pdfa_conversion(tmp_path: Path) -> None:
+    """Test 10: the real validator, and not our own check, decides whether it is PDF/A."""
+    src_pdf = tmp_path / "standard.pdf"
+    src_pdf.write_bytes(make_minimal_pdf("Archival Document Content"))
+    out_pdfa = tmp_path / "archived_pdfa.pdf"
 
-    conv = PdfToPdfaConverter()
-    res = await conv.convert([src_pdf], out_pdfa, {"conformanceLevel": "PDF/A-1b"})
+    TOOLS["pdf-to-pdfa"]([src_pdf], out_pdfa, {"conformanceLevel": "PDF/A-1b"})
 
-    assert res.output_format == "pdf"
-    val = DocumentOutputValidator.validate_pdfa(out_pdfa, target_level="PDF/A-1b")
-    assert val["valid"] is True
-
-    # Confirm that startxref points to a real xref token
-    content = out_pdfa.read_bytes()
-    sx_idx = content.rfind(b"startxref")
-    assert sx_idx != -1
-    lines = content[sx_idx:].splitlines()
-    offset = int(lines[1].strip())
-    assert content[offset : offset + 4] == b"xref"
-
+    valid, failures = verapdf.check(out_pdfa, "1b")
+    assert valid, failures

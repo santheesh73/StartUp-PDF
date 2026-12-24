@@ -16,6 +16,7 @@ from PIL import Image, ImageChops, ImageDraw
 from app.engines.pdf.document import (
     InvalidParameters,
     ToolError,
+    dictionaries,
     number,
     open_document,
     save_document,
@@ -224,9 +225,7 @@ def _clean_document(pdf: Pdf, terms: Terms, sanitize: bool) -> dict[str, Any]:
             del root[name]
 
     signatures = 0
-    for obj in pdf.objects:
-        if not isinstance(obj, (Dictionary, pikepdf.Stream)):
-            continue
+    for obj in dictionaries(pdf):
         for name in ("/AF", "/PieceInfo"):
             if name in obj:
                 del obj[name]

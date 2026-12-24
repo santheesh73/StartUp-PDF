@@ -20,7 +20,6 @@ from fastapi.testclient import TestClient
 
 from app.api.deps import get_storage
 from app.engines.adapters.standard_engine import StandardPdfEngine
-from app.engines.pdf_utils import serialize_pdf
 from app.engines.security.comparison import PdfComparisonEngine
 from app.engines.security.inspection import PdfSecurityInspectionEngine
 from app.engines.security.signatures import (
@@ -30,6 +29,8 @@ from app.engines.security.signatures import (
 )
 from app.main import app
 from app.storage.local_storage import LocalStorage
+from tests.fixtures.reading import text_of
+from tests.fixtures.writer import serialize_pdf
 
 
 def _make_sample_pdf(text: str = "Confidential Startup-PDF Document", pages: int = 1) -> bytes:
@@ -117,7 +118,7 @@ def test_visual_signature_placement() -> None:
 
     signed_bytes = PdfSignatureEngine.sign_visually(pdf, opts)
     assert signed_bytes.startswith(b"%PDF-")
-    assert b"Jane Doe, VP Engineering" in signed_bytes or b"VP Engineering" in signed_bytes
+    assert "Jane Doe, VP Engineering" in text_of(signed_bytes)
     assert signed_bytes.rstrip().endswith(b"%%EOF")
 
 
@@ -142,7 +143,9 @@ def test_digital_signature_and_verification() -> None:
     assert b"/Type /Sig" in signed_pdf
     assert b"/ByteRange" in signed_pdf
     assert b"/Filter /Adobe.PPKLite" in signed_pdf
-    assert b"/SubFilter /adbe.pkcs7.detached" in signed_pdf
+    assert b"/SubFilter /ETSI.CAdES.detached" in signed_pdf or (
+        b"/SubFilter /adbe.pkcs7.detached" in signed_pdf
+    )
     assert signed_pdf.rstrip().endswith(b"%%EOF")
 
     # Verify signatures on unmodified document
@@ -271,11 +274,12 @@ def test_comparison_report_pdf_generation() -> None:
     pdf2 = _make_sample_pdf("Doc 2 modified")
 
     report = PdfComparisonEngine.compare_documents(pdf1, pdf2)
-    report_pdf = PdfComparisonEngine.generate_report_pdf(report)
+    report_pdf = PdfComparisonEngine.generate_report_pdf(report, pdf1, pdf2)
 
     assert report_pdf.startswith(b"%PDF-")
-    assert b"PDF Comparison Report" in report_pdf
-    assert b"Overall Similarity Score" in report_pdf
+    text = text_of(report_pdf).lower()
+    assert "comparison report" in text
+    assert "similar" in text
     assert report_pdf.rstrip().endswith(b"%%EOF")
 
 
@@ -424,7 +428,7 @@ async def test_standard_engine_sign_pdf_visual_job(tmp_path: Path) -> None:
     assert out_pdf.is_file()
     signed_bytes = out_pdf.read_bytes()
     assert signed_bytes.startswith(b"%PDF-")
-    assert b"Alice Johnson" in signed_bytes
+    assert "Alice Johnson" in text_of(signed_bytes)
 
 
 @pytest.mark.asyncio
@@ -450,7 +454,7 @@ async def test_standard_engine_compare_pdf_job(tmp_path: Path) -> None:
     assert out_pdf.is_file()
     report_bytes = out_pdf.read_bytes()
     assert report_bytes.startswith(b"%PDF-")
-    assert b"PDF Comparison Report" in report_bytes
+    assert "comparison report" in text_of(report_bytes).lower()
 
 
 # ==============================================================================

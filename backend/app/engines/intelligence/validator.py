@@ -65,10 +65,12 @@ class PdfValidationService:
             checks.append(ValidationCheckItem(name, passed, good if passed else bad))
 
         try:
+            check("pdf_header", b"%PDF-" in content[:1024], "The file starts like a PDF.",
+                  "The file does not start like a PDF.")
             info = PdfDocumentInspectionService.inspect(content)
-            check("open", True, f"The file opens (PDF {info.pdfVersion}).", "")
+            check("structure_parse", True, f"The file opens (PDF {info.pdfVersion}).", "")
         except ToolError as err:
-            check("open", False, "", err.message)
+            check("structure_parse", False, "", err.message)
         if info is not None:
             with open_document(content, allow_encrypted=True) as pdf:
                 problems = len(pdf.check_pdf_syntax()) + len(pdf.get_warnings())
@@ -81,10 +83,12 @@ class PdfValidationService:
                         renderer.image(index, 18)
                     except ToolError:
                         broken.append(str(index + 1))
+            sizes = all(p.width > 0 and p.height > 0 for p in info.pages)
+            check("page_dimensions", sizes, "All pages have a size.", "A page has no size.")
             check("display", not broken, "All pages can be displayed.",
                   f"These pages cannot be displayed: {', '.join(broken)}.")
             for name, expected, found in (
-                ("page_count", expected_min_pages, info.pageCount),
+                ("page_enumeration", expected_min_pages, info.pageCount),
                 ("form_fields", expected_min_form_fields, info.formFieldCount),
                 ("annotations", expected_min_annotations, info.annotationCount),
             ):

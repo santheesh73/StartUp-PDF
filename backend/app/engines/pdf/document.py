@@ -2,9 +2,10 @@
 
 import io
 from pathlib import Path
+from typing import Any
 
 import pikepdf
-from pikepdf import Pdf
+from pikepdf import Array, Dictionary, Pdf
 
 from app.core.config import settings
 
@@ -75,6 +76,29 @@ def open_document(
         pdf.close()
         raise
     return pdf
+
+
+def dictionaries(pdf: Pdf) -> list[Any]:
+    """All dictionaries in the file, including those nested in other objects."""
+    found: list[Any] = []
+
+    def visit(obj: Any, depth: int) -> None:
+        if depth > 40:
+            return
+        if isinstance(obj, (Dictionary, pikepdf.Stream)):
+            found.append(obj)
+            children = list(obj.values())
+        elif isinstance(obj, Array):
+            children = list(obj)
+        else:
+            return
+        for child in children:
+            if isinstance(child, (Dictionary, Array)) and not child.is_indirect:
+                visit(child, depth + 1)
+
+    for obj in pdf.objects:
+        visit(obj, 0)
+    return found
 
 
 def check_page_count(pdf: Pdf) -> int:

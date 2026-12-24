@@ -12,6 +12,7 @@ from app.engines.pdf.tools import (
     images,
     merge,
     ocr,
+    pdfa,
     protection,
     redact,
     repair,
@@ -43,6 +44,7 @@ TOOLS: dict[str, ToolFunction] = {
     "compare-pdf": compare.compare,
     "edit-pdf": edit.edit,
     "pdf-forms": edit.fill_form,
+    "pdf-to-pdfa": pdfa.to_pdfa,
     "repair-pdf": repair.repair,
     "redact-pdf": redact.redact,
 }

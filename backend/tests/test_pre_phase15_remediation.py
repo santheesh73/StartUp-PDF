@@ -16,6 +16,7 @@ from app.engines.intelligence.ai_provider import BaseAiProvider
 from app.schemas.job import JobFileDescriptor, JobRequest
 from app.services.job_service import JobService
 from app.storage.local_storage import LocalStorage
+from tests.fixtures.reading import text_of
 from tests.fixtures.sample_pdfs import SamplePdfFixtures
 
 
@@ -92,14 +93,14 @@ def test_six_backend_handlers_e2e(client: TestClient) -> None:
     # 3. page-numbers
     _, numbered = _run_job(client, "page-numbers", [f1], {"position": "bottom-center"})
     assert eng.inspect_pdf(numbered)["pageCount"] == 2
-    assert b"Page 1 of 2" in numbered
+    assert "Page 1 of 2" in text_of(numbered)
 
     # 4. watermark
     _, watermarked = _run_job(
         client, "watermark", [f1], {"text": "CONFIDENTIAL", "opacity": 0.4, "rotation": 45}
     )
     assert eng.inspect_pdf(watermarked)["pageCount"] == 2
-    assert b"CONFIDENTIAL" in watermarked
+    assert text_of(watermarked).count("CONFIDENTIAL") == 2
 
     # 5. crop-pdf
     _, cropped = _run_job(client, "crop-pdf", [f1], {"margins": {"top": 20, "left": 20}})

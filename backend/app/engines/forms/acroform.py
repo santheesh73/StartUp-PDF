@@ -286,6 +286,11 @@ def _fields(form: Any) -> list[_Field]:
     return found
 
 
+def form_fields(pdf: Pdf) -> list[_Field]:
+    form = _form(pdf)
+    return _fields(form) if form is not None else []
+
+
 def _places(pdf: Pdf) -> dict[tuple[int, int], int]:
     return {
         annotation.objgen: number

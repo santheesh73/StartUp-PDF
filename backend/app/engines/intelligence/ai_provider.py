@@ -11,7 +11,8 @@ from typing import Any
 import httpx
 
 from app.core.config import settings
-from app.engines.conversion.pdf_extractor import extract_all_text_from_pdf
+from app.engines.pdf.document import open_document
+from app.engines.pdf.images import Renderer
 
 
 class AiConsentRequiredError(ValueError):
@@ -110,7 +111,8 @@ async def extract_and_validate_ai_input(
         raise AiConsentRequiredError(
             "Explicit userConsent=true is required before sending document text to an AI provider."
         )
-    pages_text = extract_all_text_from_pdf(pdf_bytes)
+    with open_document(pdf_bytes) as pdf, Renderer(pdf_bytes) as renderer:
+        pages_text = [renderer.text(index) for index in range(len(pdf.pages))]
     joined = "\n\n".join(
         f"[Page {i + 1}]\n{txt.strip()}" for i, txt in enumerate(pages_text) if txt.strip()
     )

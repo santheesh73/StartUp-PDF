@@ -11,6 +11,7 @@ from app.api.v1.api import api_router
 from app.core.catalog import load_catalog
 from app.core.config import settings
 from app.core.logging import logger
+from app.engines.pdf.document import ToolError
 
 
 @asynccontextmanager
@@ -65,6 +66,23 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.exception_handler(ToolError)
+async def tool_error_handler(request: Request, exc: ToolError) -> JSONResponse:
+    """A document or a parameter that a tool cannot work with is the caller's to fix."""
+    unavailable = exc.code.endswith("_UNAVAILABLE")
+    return JSONResponse(
+        status_code=503 if unavailable else 400,
+        content={
+            "code": exc.code,
+            "error": exc.code,
+            "message": str(exc),
+            "details": exc.details or {},
+            "correlationId": request.headers.get("x-correlation-id"),
+            "retryable": False,
+        },
+    )
 
 
 @app.exception_handler(HTTPException)

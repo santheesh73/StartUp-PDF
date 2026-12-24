@@ -10,7 +10,7 @@ from pikepdf import Array, Dictionary, Name, Pdf
 from PIL import Image
 
 from app.core.config import settings
-from app.engines.pdf.document import InvalidParameters, number, open_document
+from app.engines.pdf.document import InvalidParameters, dictionaries, number, open_document
 from app.engines.pdf.images import jpeg_bytes
 from app.engines.pdf.pages import visible_box
 
@@ -74,9 +74,7 @@ def compress(inputs: list[Path], output: Path, parameters: dict[str, Any]) -> di
 
 
 def has_signatures(pdf: Pdf) -> bool:
-    return any(
-        isinstance(o, Dictionary) and o.get("/FT") == Name.Sig and "/V" in o for o in pdf.objects
-    )
+    return any(o.get("/FT") == Name.Sig and "/V" in o for o in dictionaries(pdf))
 
 
 def _shrink_images(pdf: Pdf, dpi: float, quality: int) -> int:

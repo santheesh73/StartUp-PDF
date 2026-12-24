@@ -1,8 +1,8 @@
 """FastAPI REST Endpoints for Advanced Optimization, Archiving & Accessibility."""
 
-from uuid import UUID, uuid4
+from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, Request
 
 from app.api.deps import (
     apply_processing_rate_limit,
@@ -22,7 +22,6 @@ from app.engines.optimization import (
     PdfCompressionEngine,
     PdfOptimizationAnalysisEngine,
 )
-from app.engines.pdf_utils import PdfStructureError
 from app.schemas.error import ErrorResponse
 from app.schemas.optimization import (
     AccessibilityInspectionRequest,
@@ -41,23 +40,6 @@ from app.schemas.optimization import (
 from app.storage.interface import FileStorage
 
 router = APIRouter()
-
-
-def _get_document_bytes(file_id: UUID, storage: FileStorage) -> bytes:
-    """Retrieve raw PDF content from ephemeral storage or raise 404."""
-    meta = storage.get_metadata(file_id)
-    if not meta or meta.is_expired:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Document with fileId '{file_id}' not found or has expired.",
-        )
-    try:
-        return storage.read_bytes(file_id)
-    except FileNotFoundError as err:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Storage artifact for fileId '{file_id}' missing.",
-        ) from err
 
 
 @router.post(
@@ -80,15 +62,9 @@ async def analyze_optimization(
 ) -> OptimizationAnalysisResponse:
     apply_processing_rate_limit(http_request, "optimization", limiter, current_user)
     content = get_authorized_document_bytes(request.fileId, storage, repo, current_user)
-    try:
-        res = PdfOptimizationAnalysisEngine.analyze(content)
-        res.fileId = request.fileId
-        return res
-    except PdfStructureError as err:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Document structural error: {err}",
-        ) from err
+    res = PdfOptimizationAnalysisEngine.analyze(content)
+    res.fileId = request.fileId
+    return res
 
 
 @router.post(
@@ -117,13 +93,7 @@ async def compress_pdf(
     meta = storage.get_metadata(request.fileId)
     orig_name = meta.filename if meta else "document.pdf"
 
-    try:
-        opt_bytes, report = PdfCompressionEngine.compress(content, request.parameters)
-    except PdfStructureError as err:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"PDF compression failed: {err}",
-        ) from err
+    opt_bytes, report = PdfCompressionEngine.compress(content, request.parameters)
 
     out_file_id = uuid4()
     out_filename = f"{orig_name.rsplit('.', 1)[0]}_compressed.pdf"
@@ -168,15 +138,9 @@ async def convert_pdfa(
     meta = storage.get_metadata(request.fileId)
     orig_name = meta.filename if meta else "document.pdf"
 
-    try:
-        pdfa_bytes, report, warnings = PdfArchivalEngine.convert_to_pdfa(
-            content, conformance_level=request.conformanceLevel
-        )
-    except PdfStructureError as err:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"PDF/A conversion failed: {err}",
-        ) from err
+    pdfa_bytes, report, warnings = PdfArchivalEngine.convert_to_pdfa(
+        content, conformance_level=request.conformanceLevel
+    )
 
     out_file_id = uuid4()
     out_filename = f"{orig_name.rsplit('.', 1)[0]}_pdfa.pdf"
@@ -245,15 +209,9 @@ async def inspect_accessibility(
 ) -> AccessibilityInspectionResponse:
     apply_processing_rate_limit(http_request, "optimization", limiter, current_user)
     content = get_authorized_document_bytes(request.fileId, storage, repo, current_user)
-    try:
-        res = PdfAccessibilityEngine.inspect(content)
-        res.fileId = request.fileId
-        return res
-    except PdfStructureError as err:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Accessibility inspection failed: {err}",
-        ) from err
+    res = PdfAccessibilityEngine.inspect(content)
+    res.fileId = request.fileId
+    return res
 
 
 @router.post(
@@ -281,19 +239,13 @@ async def remediate_accessibility(
     meta = storage.get_metadata(request.fileId)
     orig_name = meta.filename if meta else "document.pdf"
 
-    try:
-        remediated_bytes, applied, updated = PdfAccessibilityEngine.remediate(
-            content,
-            title=request.title,
-            language=request.language,
-            form_field_labels=request.formFieldLabels,
-            image_alt_texts=request.imageAltTexts,
-        )
-    except PdfStructureError as err:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Accessibility remediation failed: {err}",
-        ) from err
+    remediated_bytes, applied, updated = PdfAccessibilityEngine.remediate(
+        content,
+        title=request.title,
+        language=request.language,
+        form_field_labels=request.formFieldLabels,
+        image_alt_texts=request.imageAltTexts,
+    )
 
     out_file_id = uuid4()
     out_filename = f"{orig_name.rsplit('.', 1)[0]}_accessible.pdf"

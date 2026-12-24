@@ -2,6 +2,8 @@
 
 import io
 import warnings
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -216,10 +218,10 @@ class PdfSignatureEngine:
                 location=options.location or None, contact_info=options.contactInfo or None,
                 md_algorithm="sha256",
             )
-            output = signers.PdfSigner(
+            output = _apart(lambda: signers.PdfSigner(
                 metadata, signer=signer, stamp_style=style,
                 new_field_spec=fields.SigFieldSpec(name, on_page=page, box=box),
-            ).sign_pdf(writer)
+            ).sign_pdf(writer))
         except (PdfError, SigningError, ValueError, TypeError, NotImplementedError) as err:
             raise SignatureError("The document could not be signed.") from err
         result = bytes(output.getbuffer())
@@ -249,6 +251,12 @@ class PdfSignatureEngine:
             hasTamperedSignatures=any(r.isTampered for r in results),
             hasExpiredCertificates=any(r.certExpired for r in results),
         )
+
+
+def _apart(work: Callable[[], Any]) -> Any:
+    """pyHanko starts an event loop of its own, which needs a thread without one."""
+    with ThreadPoolExecutor(1) as pool:
+        return pool.submit(work).result()
 
 
 def _check_place(pdf: Pdf, options: VisualSignatureOptions) -> None:
@@ -355,8 +363,8 @@ def _verify(signature: Any, size: int) -> SignatureVerificationResult:
     certificate = None
     try:
         certificate = x509.load_der_x509_certificate(signature.signer_cert.dump())
-        status = validate_pdf_signature(
-            signature, ValidationContext(allow_fetching=False)
+        status = _apart(
+            lambda: validate_pdf_signature(signature, ValidationContext(allow_fetching=False))
         )
         intact, valid, trusted = status.intact, status.valid, status.trusted
         changed = status.modification_level != ModificationLevel.NONE

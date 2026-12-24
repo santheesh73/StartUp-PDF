@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     MAX_FILES_PER_JOB: int = 10
     MAX_PAGES_PER_JOB: int = 500
     MAX_IMAGE_PIXELS: int = 60_000_000  # An A3 page at 400 DPI has about 31 million
+    VERAPDF_PATH: str = ""  # The verapdf program or its .jar file. Empty: search the PATH
     ALLOWED_EXTENSIONS: list[str] = [".pdf"]
 
     # Concurrency and execution limits

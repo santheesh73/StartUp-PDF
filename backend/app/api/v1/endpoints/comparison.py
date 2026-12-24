@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import logging
-from uuid import UUID, uuid4
+from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, Request
 
 from app.api.deps import (
     apply_processing_rate_limit,
@@ -19,7 +19,6 @@ from app.core.config import settings
 from app.core.rate_limiter import RateLimiter
 from app.db.job_repository import JobRepository
 from app.engines.security.comparison import (
-    ComparisonError,
     PdfComparisonEngine,
 )
 from app.schemas.error import ErrorResponse
@@ -34,22 +33,6 @@ from app.storage.interface import FileStorage
 
 router = APIRouter()
 logger = logging.getLogger("startup_pdf.api.comparison")
-
-
-def _get_document_bytes(file_id: UUID, storage: FileStorage) -> bytes:
-    meta = storage.get_metadata(file_id)
-    if not meta or meta.is_expired:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Document with fileId '{file_id}' not found or has expired.",
-        )
-    try:
-        return storage.read_bytes(file_id)
-    except FileNotFoundError as err:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Storage artifact for fileId '{file_id}' missing.",
-        ) from err
 
 
 @router.post(
@@ -78,19 +61,13 @@ async def compare_documents(
     content1 = get_authorized_document_bytes(request.doc1FileId, storage, repo, current_user)
     content2 = get_authorized_document_bytes(request.doc2FileId, storage, repo, current_user)
 
-    try:
-        report = PdfComparisonEngine.compare_documents(
-            content1,
-            content2,
-            doc1_filename=request.doc1Filename,
-            doc2_filename=request.doc2Filename,
-        )
-        report_pdf = PdfComparisonEngine.generate_report_pdf(report)
-    except ComparisonError as err:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Document comparison failed: {err}",
-        ) from err
+    report = PdfComparisonEngine.compare_documents(
+        content1,
+        content2,
+        doc1_filename=request.doc1Filename,
+        doc2_filename=request.doc2Filename,
+    )
+    report_pdf = PdfComparisonEngine.generate_report_pdf(report, content1, content2)
 
     report_id = uuid4()
     storage.save_output(

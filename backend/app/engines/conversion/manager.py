@@ -11,9 +11,7 @@ from typing import Any
 from app.engines.conversion.base import BaseConverter, ConversionError, ConversionResult
 from app.engines.conversion.docx_pdf import PdfToWordConverter, WordToPdfConverter
 from app.engines.conversion.html_pdf import HtmlToPdfConverter
-from app.engines.conversion.image_pdf import JpgToPdfConverter
 from app.engines.conversion.pdf_markdown import PdfToMarkdownConverter
-from app.engines.conversion.pdf_pdfa import PdfToPdfaConverter
 from app.engines.conversion.pptx_pdf import PdfToPowerPointConverter, PowerPointToPdfConverter
 from app.engines.conversion.xlsx_pdf import ExcelToPdfConverter, PdfToExcelConverter
 
@@ -29,9 +27,6 @@ class ConversionManager:
         self._converters[converter.tool_id] = converter
 
     def _register_default_converters(self) -> None:
-        # Image converters
-        self._register(JpgToPdfConverter())
-
         # Office to PDF
         self._register(WordToPdfConverter())
         self._register(PowerPointToPdfConverter())
@@ -43,9 +38,6 @@ class ConversionManager:
         self._register(PdfToPowerPointConverter())
         self._register(PdfToExcelConverter())
         self._register(PdfToMarkdownConverter())
-
-        # Security & Long-Term Archival
-        self._register(PdfToPdfaConverter())
 
     def supports_tool(self, tool_id: str) -> bool:
         """Return True if tool is handled by registered conversion engines."""

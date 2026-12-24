@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 import logging
-from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, Request
 
 from app.api.deps import (
     apply_processing_rate_limit,
@@ -19,7 +18,6 @@ from app.core.rate_limiter import RateLimiter
 from app.db.job_repository import JobRepository
 from app.engines.security.inspection import (
     PdfSecurityInspectionEngine,
-    SecurityInspectionError,
 )
 from app.schemas.document import DocumentFileRequest
 from app.schemas.error import ErrorResponse
@@ -34,22 +32,6 @@ from app.storage.interface import FileStorage
 
 router = APIRouter()
 logger = logging.getLogger("startup_pdf.api.security_inspection")
-
-
-def _get_document_bytes(file_id: UUID, storage: FileStorage) -> bytes:
-    meta = storage.get_metadata(file_id)
-    if not meta or meta.is_expired:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Document with fileId '{file_id}' not found or has expired.",
-        )
-    try:
-        return storage.read_bytes(file_id)
-    except FileNotFoundError as err:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Storage artifact for fileId '{file_id}' missing.",
-        ) from err
 
 
 @router.post(
@@ -77,13 +59,7 @@ async def inspect_document_security(
     apply_processing_rate_limit(http_request, "security", limiter, current_user)
     content = get_authorized_document_bytes(request.fileId, storage, repo, current_user)
 
-    try:
-        report = PdfSecurityInspectionEngine.inspect_security(content)
-    except SecurityInspectionError as err:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Security inspection failed: {err}",
-        ) from err
+    report = PdfSecurityInspectionEngine.inspect_security(content)
 
     perms_schema = DecodedPermissionsSchema(
         canPrint=report.permissions.canPrint,

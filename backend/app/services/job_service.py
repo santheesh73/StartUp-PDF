@@ -19,6 +19,7 @@ from app.db.job_repository import JobRepository
 from app.engines.adapters.standard_engine import StandardPdfEngine
 from app.engines.conversion.manager import conversion_manager
 from app.engines.interfaces.engine import BackendPdfEngine
+from app.engines.pdf.document import ToolError
 from app.schemas.job import (
     JobErrorDetail,
     JobRequest,
@@ -32,6 +33,8 @@ from app.services.job_state import (
 )
 from app.storage.interface import FileStorage
 from app.storage.local_storage import LocalStorage
+
+OUTPUT_TYPES = {"pdf": "application/pdf", "zip": "application/zip", "jpg": "image/jpeg"}
 
 
 class JobService:
@@ -231,8 +234,6 @@ class JobService:
                 "powerpoint-to-pdf": (".pdf", "application/pdf"),
                 "excel-to-pdf": (".pdf", "application/pdf"),
                 "html-to-pdf": (".pdf", "application/pdf"),
-                "jpg-to-pdf": (".pdf", "application/pdf"),
-                "pdf-to-pdfa": (".pdf", "application/pdf"),
             }
             target_ext, target_mime = tool_output_specs.get(
                 request.toolId, (".pdf", "application/pdf")
@@ -272,6 +273,10 @@ class JobService:
                     )
 
             job.progressPercent = 85
+
+            produced = str(op_metadata.get("outputFormat", "")).lower().lstrip(".")
+            if produced in OUTPUT_TYPES:
+                target_ext, target_mime = f".{produced}", OUTPUT_TYPES[produced]
 
             output_bytes = scratch_path.read_bytes()
             output_file_id = uuid4()
@@ -336,6 +341,17 @@ class JobService:
             if not is_terminal_state(job.status):
                 job.status = JobStatus.CANCELLED
                 job.completedAt = datetime.now(UTC)
+                self.repo.update_job(job, worker_id=worker_id)
+
+        except ToolError as err:
+            logger.info("Job %s failed: %s", job_id, err.code)
+            if not is_terminal_state(job.status):
+                job.status = JobStatus.FAILED
+                job.completedAt = datetime.now(UTC)
+                job.error = JobErrorDetail(
+                    code=err.code, message=str(err), details=err.details or {},
+                    retryable=False, correlationId=correlation_id,
+                )
                 self.repo.update_job(job, worker_id=worker_id)
 
         except Exception as err:

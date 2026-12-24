@@ -22,9 +22,10 @@ from app.engines.forms.acroform import PdfFormEngine
 from app.engines.intelligence.inspector import PdfDocumentInspectionService
 from app.engines.intelligence.metadata import PdfMetadataService
 from app.engines.intelligence.validator import PdfValidationService
-from app.engines.pdf_utils import serialize_pdf
 from app.main import app
 from app.storage.local_storage import LocalStorage
+from tests.fixtures.reading import text_of
+from tests.fixtures.writer import serialize_pdf
 
 
 def _make_minimal_pdf(pages: int = 1, rotation: int = 0, title: str = "Test Doc") -> bytes:
@@ -333,7 +334,7 @@ def test_edit_pdf_text_overlay():
     # Validate output
     val = PdfValidationService.validate(res.outputBytes)
     assert val.isValid is True
-    assert b"CONFIDENTIAL DOCUMENT" in res.outputBytes
+    assert "CONFIDENTIAL DOCUMENT" in text_of(res.outputBytes)
 
 
 def test_edit_pdf_shapes_and_annotations():

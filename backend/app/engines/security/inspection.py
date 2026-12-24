@@ -4,9 +4,9 @@ from dataclasses import dataclass
 from typing import Any
 
 import pikepdf
-from pikepdf import Array, Dictionary, Name
+from pikepdf import Dictionary, Name
 
-from app.engines.pdf.document import ToolError, open_document
+from app.engines.pdf.document import ToolError, dictionaries, open_document
 from app.engines.pdf.find import decode
 from app.engines.security.signatures import PdfSignatureEngine, SignatureVerificationResult
 
@@ -96,7 +96,7 @@ class PdfSecurityInspectionEngine:
                     method, f"RC4 ({bits} bit)"
                 )
             has_open_action = "/OpenAction" in pdf.Root
-            for found in _dictionaries(pdf):
+            for found in dictionaries(pdf):
                 action = found.get("/S")
                 scripts += action == Name.JavaScript or ("/JS" in found and action is None)
                 launches += action == Name.Launch
@@ -112,23 +112,23 @@ class PdfSecurityInspectionEngine:
         risks: list[SecurityRiskIndicator] = []
         if launches:
             risks.append(SecurityRiskIndicator(
-                "high", "Starts other programs",
+                "high", "Starts other programs (/Launch)",
                 "The document asks the PDF reader to start a program. Check who sent it.",
             ))
         if scripts:
             risks.append(SecurityRiskIndicator(
-                "medium", "Contains JavaScript",
+                "medium", "Contains JavaScript (/JavaScript)",
                 f"The document has {scripts} script(s). They were not run here, but some "
                 "readers run them.",
             ))
         if files:
             risks.append(SecurityRiskIndicator(
-                "medium", "Contains attached files",
+                "medium", "Contains attached files (/EmbeddedFiles)",
                 f"The document has {files} attached file(s). They were not checked.",
             ))
         if link_count:
             risks.append(SecurityRiskIndicator(
-                "low", "Contains web links",
+                "low", "Contains web links (/URI)",
                 f"The document has {link_count} link(s) to other addresses.",
             ))
         if signatures.hasTamperedSignatures:
@@ -180,26 +180,3 @@ class PdfSecurityInspectionEngine:
                 f"{f'Contains {found_text}' if found_text else 'No active content found'}."
             ),
         )
-
-
-def _dictionaries(pdf: pikepdf.Pdf) -> list[Any]:
-    """All dictionaries in the file, including those nested in other objects."""
-    found: list[Any] = []
-
-    def visit(obj: Any, depth: int) -> None:
-        if depth > 40:
-            return
-        if isinstance(obj, (Dictionary, pikepdf.Stream)):
-            found.append(obj)
-            children = list(obj.values())
-        elif isinstance(obj, Array):
-            children = list(obj)
-        else:
-            return
-        for child in children:
-            if isinstance(child, (Dictionary, Array)) and not child.is_indirect:
-                visit(child, depth + 1)
-
-    for obj in pdf.objects:
-        visit(obj, 0)
-    return found

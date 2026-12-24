@@ -201,7 +201,9 @@ def test_all_field_types_real_files(rotate: int, tmp_path: Path) -> None:
     assert saved["notes"].startswith("First line\nவணக்கம்")
     # A flattened page looks like the filled form. PDFium smooths the edges of letters in form
     # fields a little differently, so compare the average of 4 x 4 dots.
-    small = [render(p, 1, 2).reshape(200, 4, 200, 4, 3).mean(axis=(1, 3, 4)) for p in (filled, flat)]
+    small = [
+        render(p, 1, 2).reshape(200, 4, 200, 4, 3).mean(axis=(1, 3, 4)) for p in (filled, flat)
+    ]
     assert np.abs(small[0] - small[1]).max() < 12
     assert "/AcroForm" not in pikepdf.open(flat).Root
 

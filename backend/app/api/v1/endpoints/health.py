@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException, status
 from app.core.config import settings
 from app.engines.adapters.standard_engine import StandardPdfEngine
 from app.engines.conversion.manager import conversion_manager
-from app.engines.security.ocr import OcrEngineAdapter
+from app.engines.pdf import recognition
 from app.schemas.health import HealthResponse
 
 router = APIRouter()
@@ -30,8 +30,8 @@ async def get_health() -> HealthResponse:
     """Return actual operational health of the FastAPI backend and connected subsystems."""
     storage_ok = _check_storage_writable()
     std_engine = StandardPdfEngine()
-    ocr_installed = OcrEngineAdapter.is_engine_installed()
-    converters_ok = conversion_manager.supports_tool("jpg-to-pdf")
+    ocr_installed = bool(recognition.languages())
+    converters_ok = conversion_manager.supports_tool("word-to-pdf")
 
     engines = {
         "pdf_core": "available" if std_engine.is_available else "unavailable",

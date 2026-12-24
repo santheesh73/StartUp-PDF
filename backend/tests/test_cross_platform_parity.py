@@ -60,6 +60,9 @@ def test_backend_standard_engine_supported_tools() -> None:
         "pdf-forms",
         "sign-pdf",
         "compare-pdf",
+        "compress-pdf",
+        "jpg-to-pdf",
+        "pdf-to-pdfa",
     }
     assert engine.SUPPORTED_TOOLS == expected_tools
     for tool_id in expected_tools:

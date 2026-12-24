@@ -62,7 +62,9 @@ def repair(inputs: list[Path], output: Path, parameters: dict[str, Any]) -> dict
         for index, page in enumerate(fixed.pages):
             if not _content(page) and not page.obj.get("/Annots"):
                 empty.append(index + 1)
-    if len(empty) == count and problems:
+    # Without this entry the pages were already empty before the damage
+    had_content = any(word in inputs[0].read_bytes() for word in (b"/Contents", b"/ObjStm"))
+    if len(empty) == count and problems and had_content:
         raise ToolError(
             "The file is damaged too badly. The pages have no content.", "REPAIR_FAILED"
         )
