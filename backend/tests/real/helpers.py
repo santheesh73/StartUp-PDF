@@ -8,7 +8,10 @@ from typing import Any
 import numpy as np
 import pikepdf
 import pypdfium2 as pdfium
-from pdfminer.high_level import extract_text
+from pdfminer.converter import TextConverter
+from pdfminer.layout import LAParams
+from pdfminer.pdfinterp import PDFPageInterpreter, PDFResourceManager
+from pdfminer.pdfpage import PDFPage
 from PIL import Image
 
 from app.engines.adapters.standard_engine import StandardPdfEngine
@@ -50,8 +53,13 @@ def difference(a: Any, b: Any) -> float:
 
 def page_text(path: Path, page: int, password: str = "") -> str:
     """Extract text with pdfminer, a second library that no tool uses to write PDFs."""
-    return str(extract_text(io.BytesIO(path.read_bytes()), password=password,
-                            page_numbers=[page - 1]))
+    output, resources = io.StringIO(), PDFResourceManager()
+    device = TextConverter(resources, output, laparams=LAParams())
+    data = io.BytesIO(path.read_bytes())
+    for found in PDFPage.get_pages(data, pagenos={page - 1}, password=password):
+        found.rotate = 0  # pdfminer splits the lines of turned pages into single letters
+        PDFPageInterpreter(resources, device).process_page(found)
+    return output.getvalue()
 
 
 def pdfium_text(path: Path, page: int, password: str | None = None) -> str:

@@ -53,5 +53,8 @@ disallow_incomplete_defs = true
 module = [
     "PIL.*",
     "cryptography.*",
+    "pypdfium2.*",
+    "pdfminer.*",
+    "pdfplumber.*",
 ]
 ignore_missing_imports = true
