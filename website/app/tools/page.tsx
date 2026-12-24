@@ -35,7 +35,7 @@ export default function ToolsCatalogPage() {
     [allTools]
   );
   const plannedCount = React.useMemo(
-    () => allTools.filter((t) => t.capabilityStatus === "planned").length,
+    () => allTools.filter((t) => !t.isOnlineSupported && !t.isMobileSupported).length,
     [allTools]
   );
 
@@ -55,11 +55,12 @@ export default function ToolsCatalogPage() {
             Mobile Offline
           </span>
         );
+      case "in_development":
       case "planned":
         return (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold rounded-full bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700">
             <Clock className="w-2.5 h-2.5 text-zinc-400" />
-            Planned
+            {status === "planned" ? "Planned" : "In Development"}
           </span>
         );
     }

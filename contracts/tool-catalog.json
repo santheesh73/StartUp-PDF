@@ -33,11 +33,11 @@
         "page-ordering",
         "bookmark-preservation"
       ],
-      "availability": "available",
+      "availability": "in_development",
       "limitations": [
         "Encrypted input files must be unlocked prior to merging."
       ],
-      "status": "available",
+      "status": "in_development",
       "candidateEngines": [
         "PDFium native bindings",
         "Dart pdf",
@@ -48,7 +48,12 @@
         "Preserve outlines and bookmarks from source documents where non-conflicting",
         "Produce standard ISO 32000 compliant PDF output",
         "Zero data transmission over network in mobile execution"
-      ]
+      ],
+      "platformStatus": {
+        "server": "in_development",
+        "website": "in_development",
+        "mobile": "in_development"
+      }
     },
     {
       "id": "split-pdf",
@@ -83,11 +88,11 @@
         "single-page-burst",
         "even-odd-split"
       ],
-      "availability": "available",
+      "availability": "in_development",
       "limitations": [
         "Output packaging into ZIP archives must prevent directory traversal."
       ],
-      "status": "available",
+      "status": "in_development",
       "candidateEngines": [
         "PDFium",
         "pikepdf",
@@ -98,7 +103,12 @@
         "Support custom ranges (e.g., 1-3, 5, 8-12)",
         "Retain font descriptors and embedded assets for split slices",
         "Preserve original source file intact"
-      ]
+      ],
+      "platformStatus": {
+        "server": "in_development",
+        "website": "in_development",
+        "mobile": "in_development"
+      }
     },
     {
       "id": "remove-pages",
@@ -130,11 +140,11 @@
         "page-deletion",
         "blank-page-detection"
       ],
-      "availability": "available",
+      "availability": "in_development",
       "limitations": [
         "Cannot delete all pages in a document; at least one page must remain."
       ],
-      "status": "available",
+      "status": "in_development",
       "candidateEngines": [
         "PDFium",
         "pikepdf",
@@ -144,7 +154,12 @@
       "acceptanceCriteria": [
         "Prevent deletion of all pages (must keep at least 1 valid page)",
         "Accurately update page count and metadata in PDF header/trailer"
-      ]
+      ],
+      "platformStatus": {
+        "server": "in_development",
+        "website": "in_development",
+        "mobile": "in_development"
+      }
     },
     {
       "id": "extract-pages",
@@ -177,11 +192,11 @@
         "custom-ranges",
         "non-contiguous-selection"
       ],
-      "availability": "available",
+      "availability": "in_development",
       "limitations": [
         "Selected page indices must exist within the document bounds."
       ],
-      "status": "available",
+      "status": "in_development",
       "candidateEngines": [
         "PDFium",
         "pikepdf",
@@ -191,7 +206,12 @@
       "acceptanceCriteria": [
         "Extract arbitrary page lists (contiguous and non-contiguous)",
         "Cleanly decouple unused font subsets to minimize output file size"
-      ]
+      ],
+      "platformStatus": {
+        "server": "in_development",
+        "website": "in_development",
+        "mobile": "in_development"
+      }
     },
     {
       "id": "organize-pages",
@@ -236,7 +256,12 @@
       "acceptanceCriteria": [
         "Allow interactive thumbnail reordering before saving",
         "Generate immutable copy on export"
-      ]
+      ],
+      "platformStatus": {
+        "server": "available",
+        "website": "available",
+        "mobile": "in_development"
+      }
     },
     {
       "id": "compress-pdf",
@@ -269,11 +294,11 @@
         "font-deduplication",
         "compression-levels"
       ],
-      "availability": "available",
+      "availability": "in_development",
       "limitations": [
         "Extreme compression may lower photographic image quality."
       ],
-      "status": "available",
+      "status": "in_development",
       "candidateEngines": [
         "pikepdf / qpdf",
         "PDFium"
@@ -282,7 +307,12 @@
       "acceptanceCriteria": [
         "Provide selectable compression levels (Low, Medium, High)",
         "Preserve text layer and vector line art fidelity"
-      ]
+      ],
+      "platformStatus": {
+        "server": "in_development",
+        "website": "in_development",
+        "mobile": "in_development"
+      }
     },
     {
       "id": "repair-pdf",
@@ -314,11 +344,11 @@
         "stream-recovery",
         "corrupt-salvage"
       ],
-      "availability": "available",
+      "availability": "in_development",
       "limitations": [
         "Irreversibly truncated or zeroed file bytes cannot be magically recovered."
       ],
-      "status": "available",
+      "status": "in_development",
       "candidateEngines": [
         "StandardPdfEngine (salvage & xref reconstruction)",
         "qpdf / pikepdf",
@@ -328,7 +358,12 @@
       "acceptanceCriteria": [
         "Reconstruct broken XRef stream headers",
         "Gracefully report unrecoverable corrupted files without crashing"
-      ]
+      ],
+      "platformStatus": {
+        "server": "in_development",
+        "website": "in_development",
+        "mobile": "planned"
+      }
     },
     {
       "id": "jpg-to-pdf",
@@ -369,11 +404,11 @@
         "margin-control",
         "fit-to-page"
       ],
-      "availability": "available",
+      "availability": "in_development",
       "limitations": [
         "Massive megapixel images may require downscaling to avoid memory spikes."
       ],
-      "status": "available",
+      "status": "in_development",
       "candidateEngines": [
         "Dart pdf / image",
         "Pillow + pikepdf",
@@ -383,7 +418,12 @@
       "acceptanceCriteria": [
         "Support multi-image batch conversion into a single PDF",
         "Configurable page orientation (Auto, Portrait, Landscape)"
-      ]
+      ],
+      "platformStatus": {
+        "server": "in_development",
+        "website": "in_development",
+        "mobile": "in_development"
+      }
     },
     {
       "id": "word-to-pdf",
@@ -428,7 +468,12 @@
       "acceptanceCriteria": [
         "Faithful font matching and table layout rendering",
         "Strictly refuse execution of embedded VBA macros"
-      ]
+      ],
+      "platformStatus": {
+        "server": "planned",
+        "website": "planned",
+        "mobile": "planned"
+      }
     },
     {
       "id": "powerpoint-to-pdf",
@@ -473,7 +518,12 @@
       "acceptanceCriteria": [
         "Map slides 1:1 to PDF pages in landscape aspect ratio",
         "Render vector shapes and embedded slide media"
-      ]
+      ],
+      "platformStatus": {
+        "server": "planned",
+        "website": "planned",
+        "mobile": "planned"
+      }
     },
     {
       "id": "excel-to-pdf",
@@ -518,7 +568,12 @@
       "acceptanceCriteria": [
         "Automatic print area pagination and column fitting",
         "Sheet-by-sheet or workbook-wide conversion options"
-      ]
+      ],
+      "platformStatus": {
+        "server": "planned",
+        "website": "planned",
+        "mobile": "planned"
+      }
     },
     {
       "id": "html-to-pdf",
@@ -564,7 +619,12 @@
       "acceptanceCriteria": [
         "Support CSS @media print rules and page margins",
         "Total isolation: zero external resource loading or SSRF vulnerabilities"
-      ]
+      ],
+      "platformStatus": {
+        "server": "planned",
+        "website": "planned",
+        "mobile": "planned"
+      }
     },
     {
       "id": "pdf-to-jpg",
@@ -599,11 +659,11 @@
         "format-selection",
         "page-range-render"
       ],
-      "availability": "available",
+      "availability": "in_development",
       "limitations": [
         "Very high DPI (>600) on large documents requires significant memory."
       ],
-      "status": "available",
+      "status": "in_development",
       "candidateEngines": [
         "PDFium (pdfx)",
         "pdf2image + pdftoppm"
@@ -612,7 +672,12 @@
       "acceptanceCriteria": [
         "Configurable DPI (72, 150, 300 DPI)",
         "Export individual images packaged into a single ZIP archive"
-      ]
+      ],
+      "platformStatus": {
+        "server": "in_development",
+        "website": "in_development",
+        "mobile": "in_development"
+      }
     },
     {
       "id": "pdf-to-word",
@@ -656,7 +721,12 @@
       "acceptanceCriteria": [
         "Reconstruct paragraph flow and tabular structures",
         "Retain embedded images in accurate document coordinates"
-      ]
+      ],
+      "platformStatus": {
+        "server": "planned",
+        "website": "planned",
+        "mobile": "planned"
+      }
     },
     {
       "id": "pdf-to-powerpoint",
@@ -700,7 +770,12 @@
       "acceptanceCriteria": [
         "1:1 slide generation from PDF page sequence",
         "Include text boxes and slide graphics"
-      ]
+      ],
+      "platformStatus": {
+        "server": "planned",
+        "website": "planned",
+        "mobile": "planned"
+      }
     },
     {
       "id": "pdf-to-excel",
@@ -744,7 +819,12 @@
       "acceptanceCriteria": [
         "Recognize table bounding boxes and borders",
         "Preserve numeric and decimal cell formatting"
-      ]
+      ],
+      "platformStatus": {
+        "server": "planned",
+        "website": "planned",
+        "mobile": "planned"
+      }
     },
     {
       "id": "pdf-to-markdown",
@@ -789,7 +869,12 @@
       "acceptanceCriteria": [
         "Extract semantic header levels (# H1, ## H2)",
         "Format detected tables in Markdown pipe syntax"
-      ]
+      ],
+      "platformStatus": {
+        "server": "in_development",
+        "website": "in_development",
+        "mobile": "in_development"
+      }
     },
     {
       "id": "rotate-pdf",
@@ -822,11 +907,11 @@
         "page-specific-rotation",
         "metadata-update"
       ],
-      "availability": "available",
+      "availability": "in_development",
       "limitations": [
         "Rotations must be orthogonal multiples of 90 degrees."
       ],
-      "status": "available",
+      "status": "in_development",
       "candidateEngines": [
         "PDFium",
         "pikepdf",
@@ -836,7 +921,12 @@
       "acceptanceCriteria": [
         "Permit 90, 180, and 270 degree rotation angles",
         "Update bounding box and annotation coordinate transformations"
-      ]
+      ],
+      "platformStatus": {
+        "server": "in_development",
+        "website": "in_development",
+        "mobile": "in_development"
+      }
     },
     {
       "id": "page-numbers",
@@ -870,11 +960,11 @@
         "margin-control",
         "font-customization"
       ],
-      "availability": "available",
+      "availability": "in_development",
       "limitations": [
         "Large margins might clip numbers on non-standard page sizes."
       ],
-      "status": "available",
+      "status": "in_development",
       "candidateEngines": [
         "Dart pdf",
         "pikepdf / reportlab",
@@ -884,7 +974,12 @@
       "acceptanceCriteria": [
         "Configurable position (Header/Footer, Left, Center, Right)",
         "Configurable font size, color, margin, and numbering format"
-      ]
+      ],
+      "platformStatus": {
+        "server": "in_development",
+        "website": "in_development",
+        "mobile": "in_development"
+      }
     },
     {
       "id": "watermark",
@@ -919,11 +1014,11 @@
         "rotation-angle",
         "under-over-layer"
       ],
-      "availability": "available",
+      "availability": "in_development",
       "limitations": [
         "Opaque image watermarks placed above text will obscure underlying content."
       ],
-      "status": "available",
+      "status": "in_development",
       "candidateEngines": [
         "pikepdf",
         "pdf-lib",
@@ -933,7 +1028,12 @@
       "acceptanceCriteria": [
         "Support text watermarks with customizable opacity and rotation",
         "Support image watermarks with scale and position controls"
-      ]
+      ],
+      "platformStatus": {
+        "server": "in_development",
+        "website": "in_development",
+        "mobile": "in_development"
+      }
     },
     {
       "id": "crop-pdf",
@@ -966,11 +1066,11 @@
         "margin-trim",
         "apply-to-all-pages"
       ],
-      "availability": "available",
+      "availability": "in_development",
       "limitations": [
         "Visual crop adjusts CropBox; underlying content remains in file unless sanitized."
       ],
-      "status": "available",
+      "status": "in_development",
       "candidateEngines": [
         "PDFium",
         "pikepdf / qpdf"
@@ -979,7 +1079,12 @@
       "acceptanceCriteria": [
         "Visual box crop interface",
         "Option to apply crop uniformly or to selected pages"
-      ]
+      ],
+      "platformStatus": {
+        "server": "in_development",
+        "website": "in_development",
+        "mobile": "in_development"
+      }
     },
     {
       "id": "edit-pdf",
@@ -1014,11 +1119,11 @@
         "text-callouts",
         "undo-redo"
       ],
-      "availability": "available",
+      "availability": "in_development",
       "limitations": [
         "Direct reflow editing of existing compiled PDF vector text requires structural reconstruction."
       ],
-      "status": "available",
+      "status": "in_development",
       "candidateEngines": [
         "PDFium annotation APIs",
         "pdf-lib",
@@ -1028,7 +1133,12 @@
       "acceptanceCriteria": [
         "Support text, freehand drawing, highlighter, and rectangle shapes",
         "Maintain undo/redo history prior to document finalization"
-      ]
+      ],
+      "platformStatus": {
+        "server": "in_development",
+        "website": "in_development",
+        "mobile": "in_development"
+      }
     },
     {
       "id": "pdf-forms",
@@ -1061,11 +1171,11 @@
         "flatten-form-fields",
         "export-fdf-json"
       ],
-      "availability": "available",
+      "availability": "in_development",
       "limitations": [
         "Proprietary Adobe dynamic XML Forms Architecture (XFA) has limited open-source support."
       ],
-      "status": "available",
+      "status": "in_development",
       "candidateEngines": [
         "PDFium form fill",
         "pikepdf",
@@ -1075,7 +1185,12 @@
       "acceptanceCriteria": [
         "Detect and populate text fields, checkboxes, and radio buttons",
         "Option to flatten forms to render them read-only"
-      ]
+      ],
+      "platformStatus": {
+        "server": "in_development",
+        "website": "in_development",
+        "mobile": "in_development"
+      }
     },
     {
       "id": "unlock-pdf",
@@ -1108,13 +1223,13 @@
         "permission-stripping",
         "decryption"
       ],
-      "availability": "available",
+      "availability": "in_development",
       "limitations": [
         "Cannot decrypt without knowing or providing the valid decryption password."
       ],
-      "status": "available",
+      "status": "in_development",
       "candidateEngines": [
-        "StandardPdfEngine (ISO 32000-1 \u00a77.6)",
+        "StandardPdfEngine (ISO 32000-1 §7.6)",
         "pikepdf / qpdf",
         "PDFium"
       ],
@@ -1122,7 +1237,12 @@
       "acceptanceCriteria": [
         "Prompt user securely for decryption passphrase",
         "Strip encryption dictionary upon verified authorization"
-      ]
+      ],
+      "platformStatus": {
+        "server": "in_development",
+        "website": "in_development",
+        "mobile": "in_development"
+      }
     },
     {
       "id": "protect-pdf",
@@ -1156,13 +1276,13 @@
         "owner-password",
         "granular-permissions"
       ],
-      "availability": "available",
+      "availability": "in_development",
       "limitations": [
         "Forgotten passwords cannot be recovered; users must safely store their keys."
       ],
-      "status": "available",
+      "status": "in_development",
       "candidateEngines": [
-        "StandardPdfEngine (ISO 32000-1 \u00a77.6)",
+        "StandardPdfEngine (ISO 32000-1 §7.6)",
         "pikepdf / qpdf",
         "Dart syncfusion_flutter_pdf"
       ],
@@ -1170,7 +1290,12 @@
       "acceptanceCriteria": [
         "Support separate User (read) and Owner (permissions) passwords",
         "Configure flags for printing, copying text, and modifying content"
-      ]
+      ],
+      "platformStatus": {
+        "server": "in_development",
+        "website": "in_development",
+        "mobile": "in_development"
+      }
     },
     {
       "id": "sign-pdf",
@@ -1204,11 +1329,11 @@
         "timestamping",
         "signature-verification"
       ],
-      "availability": "available",
+      "availability": "in_development",
       "limitations": [
         "Cryptographic digital signatures require a valid PKCS#12 (.p12/.pfx) or X.509 certificate."
       ],
-      "status": "available",
+      "status": "in_development",
       "candidateEngines": [
         "pyHanko (backend)",
         "Dart cryptography + pdf",
@@ -1218,7 +1343,12 @@
       "acceptanceCriteria": [
         "Visual signature drawing and placement",
         "Cryptographic digital certificate timestamping (PAdES B-B to B-LT)"
-      ]
+      ],
+      "platformStatus": {
+        "server": "in_development",
+        "website": "in_development",
+        "mobile": "in_development"
+      }
     },
     {
       "id": "redact-pdf",
@@ -1251,11 +1381,11 @@
         "search-and-redact",
         "pattern-redact"
       ],
-      "availability": "available",
+      "availability": "in_development",
       "limitations": [
         "Redaction is mathematically irreversible; source data is permanently deleted."
       ],
-      "status": "available",
+      "status": "in_development",
       "candidateEngines": [
         "StandardPdfEngine (content stream purge)",
         "pikepdf",
@@ -1266,7 +1396,12 @@
       "acceptanceCriteria": [
         "Deep structural purge of underlying text stream and glyphs",
         "Sanitize PDF metadata and document change history"
-      ]
+      ],
+      "platformStatus": {
+        "server": "in_development",
+        "website": "in_development",
+        "mobile": "in_development"
+      }
     },
     {
       "id": "compare-pdf",
@@ -1299,11 +1434,11 @@
         "text-delta-highlight",
         "side-by-side-synchronization"
       ],
-      "availability": "available",
+      "availability": "in_development",
       "limitations": [
         "Documents with completely different pagination require manual alignment offsets."
       ],
-      "status": "available",
+      "status": "in_development",
       "candidateEngines": [
         "PDFium pixel diff",
         "diff-match-patch",
@@ -1313,7 +1448,12 @@
       "acceptanceCriteria": [
         "Generate color-coded diff highlights (Green = Added, Red = Deleted)",
         "Provide side-by-side synchronized view"
-      ]
+      ],
+      "platformStatus": {
+        "server": "in_development",
+        "website": "in_development",
+        "mobile": "in_development"
+      }
     },
     {
       "id": "pdf-to-pdfa",
@@ -1345,11 +1485,11 @@
         "icc-color-embedding",
         "font-embedding-enforcement"
       ],
-      "availability": "available",
+      "availability": "in_development",
       "limitations": [
         "Embedded audio, video, JavaScript, and external font links must be stripped."
       ],
-      "status": "available",
+      "status": "in_development",
       "candidateEngines": [
         "Ghostscript / QPDF",
         "VeraPDF validator"
@@ -1358,7 +1498,12 @@
       "acceptanceCriteria": [
         "Embed all missing font glyphs and color profiles (ICC)",
         "Pass VeraPDF standard validation profile"
-      ]
+      ],
+      "platformStatus": {
+        "server": "in_development",
+        "website": "in_development",
+        "mobile": "in_development"
+      }
     },
     {
       "id": "scan-to-pdf",
@@ -1394,11 +1539,11 @@
         "binarization-filter",
         "auto-edge-detection"
       ],
-      "availability": "available",
+      "availability": "in_development",
       "limitations": [
         "Camera capture requires mobile hardware camera and scoped permissions."
       ],
-      "status": "available",
+      "status": "in_development",
       "candidateEngines": [
         "ML Kit Document Scanner (mobile)",
         "Tesseract OCR",
@@ -1408,7 +1553,12 @@
       "acceptanceCriteria": [
         "Automatic edge detection and perspective correction",
         "Clean contrast and compression optimization"
-      ]
+      ],
+      "platformStatus": {
+        "server": "in_development",
+        "website": "in_development",
+        "mobile": "in_development"
+      }
     },
     {
       "id": "ocr-pdf",
@@ -1440,11 +1590,11 @@
         "multi-language-support",
         "hocr-generation"
       ],
-      "availability": "available",
+      "availability": "in_development",
       "limitations": [
         "High-resolution OCR processing is CPU and memory intensive."
       ],
-      "status": "available",
+      "status": "in_development",
       "candidateEngines": [
         "StandardPdfEngine (invisible text layer overlay)",
         "Tesseract OCR",
@@ -1454,7 +1604,12 @@
       "acceptanceCriteria": [
         "Produce searchable, selectable PDF text layer",
         "Maintain coordinate alignment with original scanned glyphs"
-      ]
+      ],
+      "platformStatus": {
+        "server": "in_development",
+        "website": "in_development",
+        "mobile": "in_development"
+      }
     },
     {
       "id": "ai-summarizer",
@@ -1501,7 +1656,12 @@
       "acceptanceCriteria": [
         "Strict consent boundary check prior to invocation",
         "Produce bulleted summaries and section breakdowns"
-      ]
+      ],
+      "platformStatus": {
+        "server": "planned",
+        "website": "planned",
+        "mobile": "planned"
+      }
     },
     {
       "id": "translate-pdf",
@@ -1546,7 +1706,12 @@
       "acceptanceCriteria": [
         "Replace source text with target translation in corresponding coordinate boxes",
         "Graceful fallback if target font lacks required glyphs"
-      ]
+      ],
+      "platformStatus": {
+        "server": "planned",
+        "website": "planned",
+        "mobile": "planned"
+      }
     }
   ]
 }

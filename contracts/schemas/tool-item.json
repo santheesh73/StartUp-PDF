@@ -22,7 +22,8 @@
     "capabilities",
     "availability",
     "limitations",
-    "status"
+    "status",
+    "platformStatus"
   ],
   "properties": {
     "id": {
@@ -60,19 +61,28 @@
     },
     "inputTypes": {
       "type": "array",
-      "items": { "type": "string" },
+      "items": {
+        "type": "string"
+      },
       "minItems": 1
     },
     "outputTypes": {
       "type": "array",
-      "items": { "type": "string" },
+      "items": {
+        "type": "string"
+      },
       "minItems": 1
     },
     "executionModes": {
       "type": "array",
       "items": {
         "type": "string",
-        "enum": ["local", "browser", "server", "hybrid"]
+        "enum": [
+          "local",
+          "browser",
+          "server",
+          "hybrid"
+        ]
       },
       "minItems": 1
     },
@@ -93,31 +103,81 @@
     },
     "capabilities": {
       "type": "array",
-      "items": { "type": "string" }
+      "items": {
+        "type": "string"
+      }
     },
     "availability": {
       "type": "string",
-      "enum": ["planned", "in_development", "available", "temporarily_unavailable"]
+      "enum": [
+        "planned",
+        "in_development",
+        "available",
+        "temporarily_unavailable"
+      ]
     },
     "limitations": {
       "type": "array",
-      "items": { "type": "string" }
+      "items": {
+        "type": "string"
+      }
     },
     "status": {
       "type": "string",
-      "enum": ["planned", "in_development", "available", "temporarily_unavailable"]
+      "enum": [
+        "planned",
+        "in_development",
+        "available",
+        "temporarily_unavailable"
+      ]
+    },
+    "platformStatus": {
+      "type": "object",
+      "description": "Status on each platform. Must agree with contracts/verified-tools.json.",
+      "required": [
+        "server",
+        "website",
+        "mobile"
+      ],
+      "properties": {
+        "server": {
+          "$ref": "#/$defs/status"
+        },
+        "website": {
+          "$ref": "#/$defs/status"
+        },
+        "mobile": {
+          "$ref": "#/$defs/status"
+        }
+      },
+      "additionalProperties": false
     },
     "candidateEngines": {
       "type": "array",
-      "items": { "type": "string" }
+      "items": {
+        "type": "string"
+      }
     },
     "licensingAndSecurityNotes": {
       "type": "string"
     },
     "acceptanceCriteria": {
       "type": "array",
-      "items": { "type": "string" }
+      "items": {
+        "type": "string"
+      }
     }
   },
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "status": {
+      "type": "string",
+      "enum": [
+        "planned",
+        "in_development",
+        "available",
+        "temporarily_unavailable"
+      ]
+    }
+  }
 }

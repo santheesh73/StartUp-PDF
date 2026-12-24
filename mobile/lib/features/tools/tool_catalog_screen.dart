@@ -48,24 +48,7 @@ class _ToolCatalogScreenState extends State<ToolCatalogScreen> {
                 return ToolCard(
                   tool: tool,
                   onTap: () {
-                    const verifiedToolIds = {
-                      'merge-pdf',
-                      'split-pdf',
-                      'remove-pages',
-                      'extract-pages',
-                      'organize-pages',
-                      'rotate-pdf',
-                      'page-numbers',
-                      'watermark',
-                      'crop-pdf',
-                      'jpg-to-pdf',
-                      'pdf-to-jpg',
-                      'compress-pdf',
-                      'scan-to-pdf',
-                    };
-
-                    if (verifiedToolIds.contains(tool.id) ||
-                        tool.status == ToolStatus.available) {
+                    if (tool.isReadyForUse) {
                       context.push(tool.route);
                     } else {
                       ScaffoldMessenger.of(context).showSnackBar(

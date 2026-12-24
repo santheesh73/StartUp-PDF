@@ -1048,6 +1048,13 @@ components:
           type: string
           enum: [planned, in_development, available, temporarily_unavailable]
           example: "in_development"
+        platformStatus:
+          type: object
+          description: Status of the tool on each platform
+          properties:
+            server: { type: string, enum: [planned, in_development, available, temporarily_unavailable] }
+            website: { type: string, enum: [planned, in_development, available, temporarily_unavailable] }
+            mobile: { type: string, enum: [planned, in_development, available, temporarily_unavailable] }
 
     ToolListResponse:
       type: object

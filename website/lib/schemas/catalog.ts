@@ -31,6 +31,12 @@ export const ToolAvailabilitySchema = z.enum([
 
 export type ToolAvailability = z.infer<typeof ToolAvailabilitySchema>;
 
+export const PlatformStatusSchema = z.object({
+  server: ToolAvailabilitySchema,
+  website: ToolAvailabilitySchema,
+  mobile: ToolAvailabilitySchema,
+});
+
 export const ToolSummarySchema = z.object({
   id: z.string().regex(/^[a-z0-9-]+$/),
   name: z.string().min(1),
@@ -41,6 +47,7 @@ export const ToolSummarySchema = z.object({
   executionModes: z.array(ExecutionModeSchema).min(1),
   requiresNetwork: z.boolean().default(false),
   status: ToolAvailabilitySchema,
+  platformStatus: PlatformStatusSchema,
 });
 
 export type ToolSummary = z.infer<typeof ToolSummarySchema>;

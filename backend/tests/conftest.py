@@ -32,6 +32,9 @@ def isolated_test_environment(tmp_path: Path) -> Iterator[None]:
     settings.TEMP_STORAGE_DIR = str(test_temp)
     settings.DB_PATH = str(test_db)
 
+    # Lifecycle tests may use tools that have not passed their gate yet
+    settings.ALLOW_UNVERIFIED_TOOLS = True
+
     db_module._default_db = None
     for fn in (
         deps.get_storage,
@@ -56,6 +59,7 @@ def isolated_test_environment(tmp_path: Path) -> Iterator[None]:
         settings.STORAGE_DIR = orig_storage
         settings.TEMP_STORAGE_DIR = orig_temp
         settings.DB_PATH = orig_db
+        settings.ALLOW_UNVERIFIED_TOOLS = False
         db_module._default_db = None
         for fn in (
             deps.get_storage,

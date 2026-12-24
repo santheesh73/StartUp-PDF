@@ -23,7 +23,7 @@ class ToolCatalogData {
       supportsBatch: true,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
-      status: ToolStatus.available,
+      status: ToolStatus.inDevelopment,
       candidateEngines: ['PDFium', 'Dart pdf', 'pikepdf'],
     ),
     PdfTool(
@@ -45,7 +45,7 @@ class ToolCatalogData {
       supportsBatch: false,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
-      status: ToolStatus.available,
+      status: ToolStatus.inDevelopment,
       candidateEngines: ['PDFium', 'pikepdf'],
     ),
     PdfTool(
@@ -66,7 +66,7 @@ class ToolCatalogData {
       supportsBatch: false,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
-      status: ToolStatus.available,
+      status: ToolStatus.inDevelopment,
       candidateEngines: ['PDFium', 'pikepdf'],
     ),
     PdfTool(
@@ -87,7 +87,7 @@ class ToolCatalogData {
       supportsBatch: false,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
-      status: ToolStatus.available,
+      status: ToolStatus.inDevelopment,
       candidateEngines: ['PDFium', 'pikepdf'],
     ),
     PdfTool(
@@ -109,7 +109,7 @@ class ToolCatalogData {
       supportsBatch: false,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
-      status: ToolStatus.available,
+      status: ToolStatus.inDevelopment,
       candidateEngines: ['PDFium', 'Flutter Canvas'],
     ),
 
@@ -133,7 +133,7 @@ class ToolCatalogData {
       supportsBatch: true,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
-      status: ToolStatus.available,
+      status: ToolStatus.inDevelopment,
       candidateEngines: ['qpdf', 'pikepdf'],
     ),
     PdfTool(
@@ -175,7 +175,7 @@ class ToolCatalogData {
       supportsBatch: true,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
-      status: ToolStatus.available,
+      status: ToolStatus.inDevelopment,
       candidateEngines: ['image / pdf Dart', 'PDFium'],
     ),
     PdfTool(
@@ -275,7 +275,7 @@ class ToolCatalogData {
       supportsBatch: false,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
-      status: ToolStatus.available,
+      status: ToolStatus.inDevelopment,
       candidateEngines: ['PDFium rendering FFI'],
     ),
     PdfTool(
@@ -373,7 +373,7 @@ class ToolCatalogData {
       supportsBatch: true,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
-      status: ToolStatus.available,
+      status: ToolStatus.inDevelopment,
       candidateEngines: ['PDFium', 'Dart pdf', 'syncfusion_flutter_pdf'],
     ),
     PdfTool(
@@ -395,7 +395,7 @@ class ToolCatalogData {
       supportsBatch: false,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
-      status: ToolStatus.available,
+      status: ToolStatus.inDevelopment,
       candidateEngines: ['PDFium', 'Dart pdf'],
     ),
     PdfTool(
@@ -417,7 +417,7 @@ class ToolCatalogData {
       supportsBatch: true,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
-      status: ToolStatus.available,
+      status: ToolStatus.inDevelopment,
       candidateEngines: ['PDFium', 'syncfusion_flutter_pdf'],
     ),
     PdfTool(
@@ -439,7 +439,7 @@ class ToolCatalogData {
       supportsBatch: false,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
-      status: ToolStatus.available,
+      status: ToolStatus.inDevelopment,
       candidateEngines: ['PDFium FFI'],
     ),
     PdfTool(
@@ -461,7 +461,7 @@ class ToolCatalogData {
       supportsBatch: false,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
-      status: ToolStatus.available,
+      status: ToolStatus.inDevelopment,
       candidateEngines: ['Dart ISO 32000-1 Engine'],
     ),
     PdfTool(
@@ -483,7 +483,7 @@ class ToolCatalogData {
       supportsBatch: false,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
-      status: ToolStatus.available,
+      status: ToolStatus.inDevelopment,
       candidateEngines: ['Dart AcroForm Engine'],
     ),
 
@@ -551,7 +551,7 @@ class ToolCatalogData {
       supportsBatch: false,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
-      status: ToolStatus.available,
+      status: ToolStatus.inDevelopment,
       candidateEngines: ['pyHanko', 'Dart cryptography'],
     ),
     PdfTool(
@@ -569,7 +569,7 @@ class ToolCatalogData {
       supportsBatch: false,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
-      status: ToolStatus.available,
+      status: ToolStatus.inDevelopment,
       candidateEngines: ['pikepdf', 'qpdf'],
     ),
     PdfTool(
@@ -587,7 +587,7 @@ class ToolCatalogData {
       supportsBatch: false,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
-      status: ToolStatus.available,
+      status: ToolStatus.inDevelopment,
       candidateEngines: ['PDFium pixel diff'],
     ),
     PdfTool(
@@ -606,7 +606,7 @@ class ToolCatalogData {
       supportsBatch: false,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
-      status: ToolStatus.available,
+      status: ToolStatus.inDevelopment,
       candidateEngines: ['Dart ISO 19005 Engine', 'veraPDF'],
     ),
 
@@ -626,7 +626,7 @@ class ToolCatalogData {
       supportsBatch: true,
       preservesOriginal: true,
       mobileFeasibility: MobileFeasibility.offlineFeasible,
-      status: ToolStatus.available,
+      status: ToolStatus.inDevelopment,
       candidateEngines: ['ML Kit Document Scanner'],
     ),
     PdfTool(

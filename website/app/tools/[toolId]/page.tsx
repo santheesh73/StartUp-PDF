@@ -4,7 +4,6 @@ import Link from "next/link";
 import {
   getAllTools,
   getToolById,
-  isConversionTool,
 } from "@/lib/catalog";
 import { WorkspaceView } from "@/components/workspace/workspace-view";
 import { ToolHeader } from "@/components/workspace/tool-header";
@@ -42,8 +41,8 @@ export default function ToolPage({ params }: ToolPageProps) {
     notFound();
   }
 
-  // If tool is verified online or a supported conversion tool, render the focused online workspace
-  if (tool.isOnlineSupported || isConversionTool(tool.id)) {
+  // Only tools that are proven on the website get a workspace
+  if (tool.isOnlineSupported) {
     return (
       <div className="py-6">
         <WorkspaceView initialToolId={tool.id} allowToolSwitching={false} />
@@ -69,13 +68,13 @@ export default function ToolPage({ params }: ToolPageProps) {
           <div>
             <h2 className="text-base font-bold text-zinc-900 dark:text-zinc-100">
               {tool.isMobileSupported
-                ? "Available for 100% Offline Processing in Mobile App"
-                : "Engine Integration on Product Roadmap"}
+                ? "Available in the Mobile App"
+                : "Not Available Yet"}
             </h2>
             <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
               {tool.isMobileSupported
-                ? "This tool is fully implemented and tested for local, confidential execution in the Startup-PDF Flutter mobile application. Online server processing is currently under evaluation."
-                : "This tool is part of our canonical 33-tool specification. Underlying backend processing engines are currently under evaluation."}
+                ? "This tool runs on your device in the Startup-PDF mobile app. It is not available on the website."
+                : "We are still working on this tool. It will appear here once it has passed our tests on real files."}
             </p>
           </div>
         </div>

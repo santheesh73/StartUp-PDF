@@ -8,8 +8,7 @@ export default function DownloadPage() {
         Download Startup-PDF Mobile
       </h1>
       <p className="text-zinc-600 dark:text-zinc-400 max-w-xl mx-auto mb-10 leading-relaxed">
-        The mobile application is currently in development (Phase 1 Foundation).
-        Public app store releases will become available following engine integration in subsequent phases.
+        The mobile app is in development and not in the app stores yet.
       </p>
 
       <div className="max-w-md mx-auto rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 p-8 bg-zinc-50 dark:bg-zinc-900/40">

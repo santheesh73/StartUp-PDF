@@ -32,7 +32,7 @@ export function Footer() {
           <div>
             <h4 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Startup-PDF</h4>
             <p className="mt-4 text-xs text-zinc-500 leading-relaxed">
-              Phase 7 Online Workspace. Privacy-first, local-capable PDF tools with zero silent telemetry and ISO 32000-1 verified processing.
+              Privacy-first PDF tools without tracking.
             </p>
           </div>
         </div>

@@ -2,57 +2,49 @@ export default function PrivacyPage() {
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
       <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight mb-8">
-        Privacy & Data Confidentiality Policy
+        Privacy
       </h1>
 
       <div className="prose dark:prose-invert max-w-none space-y-8 text-zinc-700 dark:text-zinc-300">
         <section>
-          <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">1. Core Philosophy</h2>
+          <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">1. What this page covers</h2>
           <p className="mt-2 leading-relaxed">
-            Startup-PDF treats every document as strictly confidential and proprietary to the user.
-            Our software does not monetize document data, perform covert telemetry, or extract metadata
-            without explicit user interaction.
-          </p>
-        </section>
-
-        <section>
-          <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">2. Mobile App: Offline by Default</h2>
-          <p className="mt-2 leading-relaxed">
-            The Startup-PDF mobile application is designed to operate without internet connectivity.
-            All document rendering, page reorganization, compression, and basic editing happen directly
-            on your mobile hardware. At no point does a failed local operation secretly relay your file
-            to a cloud server.
+            This page describes how the current version of Startup-PDF handles your files. It does
+            not track you, show ads or sell data.
           </p>
         </section>
 
         <section id="retention">
-          <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">3. Online Web Workspace & Retention</h2>
-          <p className="mt-2 leading-relaxed">
-            When you use the online browser workspace to process complex documents via the backend API:
-          </p>
+          <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">2. Files you upload</h2>
           <ul className="list-disc pl-6 mt-2 space-y-1">
-            <li>Files are transmitted solely over TLS encrypted connections.</li>
-            <li>Files are isolated in temporary scratch directories keyed by unique UUIDs.</li>
-            <li>Input files and rendered outputs are scheduled for automatic hard deletion after 60 minutes or immediately upon job cancellation.</li>
-            <li>We do not retain copies or backups of processed customer documents.</li>
+            <li>Website tools run on our server, so the file you choose is uploaded to it.</li>
+            <li>Uploads and results are stored on the server&apos;s disk. They are not encrypted by the application.</li>
+            <li>Files can no longer be downloaded 60 minutes after they were stored. In this version, expired files are removed from the disk when the server restarts, not at the moment they expire.</li>
+            <li>The server also stores each job&apos;s file name, settings and result details in its database.</li>
           </ul>
         </section>
 
         <section>
-          <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">4. Passwords & Cryptographic Keys</h2>
+          <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">3. Passwords and signing keys</h2>
           <p className="mt-2 leading-relaxed">
-            Passwords entered to unlock encrypted PDFs and private signing keys used for digital signatures
-            are held solely in volatile memory for the duration of the cryptographic operation.
-            They are never logged, persisted to disk, or transmitted to analytics services.
+            If you enter a PDF password or a private signing key, this version stores it in the job
+            database together with the job&apos;s other settings. Do not use this version with passwords or keys
+            that you use elsewhere.
           </p>
         </section>
 
         <section>
-          <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">5. AI Features & Explicit Consent</h2>
+          <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">4. Mobile app</h2>
           <p className="mt-2 leading-relaxed">
-            Features utilizing Large Language Models (AI Summarizer, PDF Translation) will require
-            an explicit user confirmation dialog on every execution before document text is sent to an
-            AI inference provider.
+            The mobile app is in development and has not been released.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">5. AI features</h2>
+          <p className="mt-2 leading-relaxed">
+            The AI Summarizer and Translate PDF are not available yet. They will ask for your consent
+            each time before any document text is sent to an AI provider.
           </p>
         </section>
       </div>

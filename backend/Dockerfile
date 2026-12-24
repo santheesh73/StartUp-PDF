@@ -5,8 +5,11 @@ WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
-COPY pyproject.toml README.md ./
-COPY app ./app
+# Build from the repository root: docker build -f backend/Dockerfile .
+COPY backend/pyproject.toml backend/README.md ./
+COPY backend/app ./app
+COPY contracts/tool-catalog.json ./contracts/tool-catalog.json
+ENV CATALOG_PATH=/app/contracts/tool-catalog.json
 
 RUN pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir . && \

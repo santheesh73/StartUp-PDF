@@ -7,7 +7,7 @@ import {
   MetadataUpdateResponseSchema,
   EditingCapabilitiesResponseSchema,
 } from "../lib/schemas/document";
-import { ONLINE_VERIFIED_TOOLS, MOBILE_OFFLINE_TOOLS, getToolById } from "../lib/catalog";
+import { getToolById } from "../lib/catalog";
 
 describe("Phase 11: PDF Editing, Forms & Document Intelligence Tests", () => {
   let client: StartupPdfApiClient;
@@ -22,22 +22,10 @@ describe("Phase 11: PDF Editing, Forms & Document Intelligence Tests", () => {
     vi.restoreAllMocks();
   });
 
-  describe("Catalog & Engine Parity", () => {
-    it("recognizes edit-pdf and pdf-forms as online verified and mobile offline", () => {
-      expect(ONLINE_VERIFIED_TOOLS.has("edit-pdf")).toBe(true);
-      expect(ONLINE_VERIFIED_TOOLS.has("pdf-forms")).toBe(true);
-      expect(MOBILE_OFFLINE_TOOLS.has("edit-pdf")).toBe(true);
-      expect(MOBILE_OFFLINE_TOOLS.has("pdf-forms")).toBe(true);
-
-      const editTool = getToolById("edit-pdf");
-      expect(editTool).toBeDefined();
-      expect(editTool?.isOnlineSupported).toBe(true);
-      expect(editTool?.isMobileSupported).toBe(true);
-
-      const formTool = getToolById("pdf-forms");
-      expect(formTool).toBeDefined();
-      expect(formTool?.isOnlineSupported).toBe(true);
-      expect(formTool?.isMobileSupported).toBe(true);
+  describe("Catalog entries", () => {
+    it("lists edit-pdf and pdf-forms", () => {
+      expect(getToolById("edit-pdf")?.category).toBe("edit");
+      expect(getToolById("pdf-forms")?.category).toBe("edit");
     });
   });
 

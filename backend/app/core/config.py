@@ -50,6 +50,10 @@ class Settings(BaseSettings):
                     "Invalid production configuration: AUTH_SECRET_KEY must be explicitly set "
                     "to a strong secret of at least 32 characters."
                 )
+            if self.ALLOW_UNVERIFIED_TOOLS:
+                raise ValueError(
+                    "Invalid production configuration: ALLOW_UNVERIFIED_TOOLS must be false."
+                )
         elif not self.AUTH_SECRET_KEY:
             self.AUTH_SECRET_KEY = secrets.token_urlsafe(32)
         return self
@@ -70,6 +74,9 @@ class Settings(BaseSettings):
 
     # Engine status flags
     PDF_ENGINE_ACTIVE: bool = True
+    CATALOG_PATH: str = ""  # Defaults to contracts/tool-catalog.json in the repository
+    # Development and tests only: run tools that are still in development
+    ALLOW_UNVERIFIED_TOOLS: bool = False
     OCR_ENGINE_ACTIVE: bool = False
 
     # Security & CORS

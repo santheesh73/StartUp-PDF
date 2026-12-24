@@ -1,0 +1,13 @@
+{
+  "description": "Evidence that a tool works on a platform. A tool may be 'available' on a platform only if every test listed here exists and passes. The website runs its tools on the server, so its evidence includes the server tests.",
+  "tools": {
+    "organize-pages": {
+      "server": [
+        "backend/tests/real/test_organize.py::test_organize_pages_real_files"
+      ],
+      "website": [
+        "backend/tests/real/test_organize.py::test_organize_pages_real_files"
+      ]
+    }
+  }
+}

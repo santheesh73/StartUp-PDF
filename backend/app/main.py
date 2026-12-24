@@ -8,13 +8,15 @@ from fastapi.responses import JSONResponse
 
 from app.api.deps import get_storage
 from app.api.v1.api import api_router
+from app.core.catalog import load_catalog
 from app.core.config import settings
 from app.core.logging import logger
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    """Run startup retention cleanup and graceful shutdown logging."""
+    """Check the catalog, run startup retention cleanup and log a graceful shutdown."""
+    load_catalog()  # Refuse to start without the real catalog
     try:
         purged = get_storage().purge_expired()
         logger.info("Startup retention cleanup complete (purged %d expired items).", purged)

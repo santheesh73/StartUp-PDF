@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { Laptop, Clock, ArrowRight, ShieldCheck, FileSearch, Sparkles } from "lucide-react";
-import { getAllTools, getToolById, isConversionTool, EnrichedToolItem } from "@/lib/catalog";
+import { getAllTools, getToolById, EnrichedToolItem } from "@/lib/catalog";
 import { apiClient } from "@/lib/api/client";
 import { JobResponse } from "@/lib/schemas/job";
 import { FormField } from "@/lib/schemas/document";
@@ -252,7 +252,7 @@ export function WorkspaceView({
   };
 
   const isOnlineSupported = React.useMemo(() => {
-    return selectedTool.isOnlineSupported || isConversionTool(selectedTool.id);
+    return selectedTool.isOnlineSupported;
   }, [selectedTool]);
 
   const isSettingsValid = React.useMemo(() => {
@@ -604,49 +604,21 @@ export function WorkspaceView({
             disabled={isSubmitting || Boolean(activeJob && !activeJob.completedAt)}
             className="w-full sm:w-64 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
           >
-            <optgroup label="Verified Online Engine (Page Tools)">
+            <optgroup label="Available Online">
               {allTools
                 .filter((t) => t.isOnlineSupported)
                 .map((t) => (
                   <option key={t.id} value={t.id}>
-                    {t.name} (Online Ready)
+                    {t.name}
                   </option>
                 ))}
             </optgroup>
-            <optgroup label="Verified Online Engine (Conversions)">
+            <optgroup label="Not Available Online">
               {allTools
-                .filter((t) => isConversionTool(t.id))
+                .filter((t) => !t.isOnlineSupported)
                 .map((t) => (
                   <option key={t.id} value={t.id}>
-                    {t.name} (Online Ready)
-                  </option>
-                ))}
-            </optgroup>
-            <optgroup label="Mobile Offline Available">
-              {allTools
-                .filter(
-                  (t) =>
-                    t.isMobileSupported &&
-                    !t.isOnlineSupported &&
-                    !isConversionTool(t.id)
-                )
-                .map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name} (Mobile App)
-                  </option>
-                ))}
-            </optgroup>
-            <optgroup label="Planned Tools">
-              {allTools
-                .filter(
-                  (t) =>
-                    !t.isMobileSupported &&
-                    !t.isOnlineSupported &&
-                    !isConversionTool(t.id)
-                )
-                .map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name} (Planned)
+                    {t.name} ({t.capabilityBadgeText})
                   </option>
                 ))}
             </optgroup>
@@ -888,8 +860,8 @@ export function WorkspaceView({
             </h2>
             <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
               {selectedTool.isMobileSupported
-                ? "This tool is fully implemented and verified for 100% offline local execution on your mobile device. Online server processing is currently under evaluation."
-                : "This tool specification is officially cataloged in our canonical product contract. Processing engine integration is planned on the technical roadmap."}
+                ? "This tool runs on your device in the mobile app. It is not available on the website."
+                : "We are still working on this tool. It will be offered here once it has passed our tests on real files."}
             </p>
           </div>
 
@@ -928,10 +900,10 @@ export function WorkspaceView({
 
             <Button
               variant="outline"
-              onClick={() => handleToolChange("rotate-pdf")}
+              onClick={() => handleToolChange("organize-pages")}
               className="flex items-center gap-2"
             >
-              <span>Try Online Rotate PDF</span>
+              <span>Try Organize Pages</span>
               <ArrowRight className="w-4 h-4" />
             </Button>
           </div>

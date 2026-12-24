@@ -12,6 +12,7 @@ from uuid import UUID, uuid4
 
 from fastapi import HTTPException, status
 
+from app.core.catalog import server_status
 from app.core.config import settings
 from app.core.logging import logger
 from app.db.job_repository import JobRepository
@@ -80,7 +81,10 @@ class JobService:
                 )
                 return persisted_idem
 
-        # 2. Check maximum input files constraint
+        # 2. Refuse tools that are not proven to work here. No job is stored.
+        self._require_available_tool(request.toolId)
+
+        # 3. Check maximum input files constraint
         if len(request.files) > settings.MAX_FILES_PER_JOB:
             raise HTTPException(
                 status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
@@ -104,69 +108,57 @@ class JobService:
             createdAt=now,
         )
 
-        # 3. Verify whether backend engine or conversion manager supports tool
-        is_supported = self.engine.supports_tool(
-            request.toolId
-        ) or conversion_manager.supports_tool(request.toolId)
-
-        if is_supported:
-            for file_desc in request.files:
-                meta = self.storage.get_metadata(file_desc.fileId)
-                if not meta:
-                    raise HTTPException(
-                        status_code=status.HTTP_400_BAD_REQUEST,
-                        detail={
-                            "code": "INVALID_FILE_REFERENCE",
-                            "message": (
-                                f"Referenced file ID '{file_desc.fileId}' was not found "
-                                "in storage or has expired. Files must be uploaded via "
-                                "/api/v1/files/upload before job creation."
-                            ),
-                            "details": {"fileId": str(file_desc.fileId)},
-                        },
-                    )
-
-            self._job_store[job_id] = job
-            self._job_requests[job_id] = request
-            if effective_idempotency_key:
-                self._idempotency_store[(owner_id or "", effective_idempotency_key)] = job_id
-
-            self.repo.save_job(
-                job=job,
-                request=request,
-                owner_id=owner_id,
-                idempotency_key=effective_idempotency_key,
-            )
-
-            if enqueue_local_task:
-                task = asyncio.create_task(
-                    self._execute_job(job_id=job_id, correlation_id=effective_correlation_id)
+        for file_desc in request.files:
+            meta = self.storage.get_metadata(file_desc.fileId)
+            if not meta:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail={
+                        "code": "INVALID_FILE_REFERENCE",
+                        "message": (
+                            f"Referenced file ID '{file_desc.fileId}' was not found "
+                            "in storage or has expired. Files must be uploaded via "
+                            "/api/v1/files/upload before job creation."
+                        ),
+                        "details": {"fileId": str(file_desc.fileId)},
+                    },
                 )
-                self._running_tasks[job_id] = task
-            logger.info("Enqueued job %s for tool %s", job_id, request.toolId)
-        else:
-            job.error = JobErrorDetail(
-                code="ENGINE_UNDER_EVALUATION",
-                message=(
-                    f"Tool '{request.toolId}' is valid but underlying processing engine "
-                    "is under evaluation."
-                ),
-                details={"candidateEngines": ["pikepdf", "qpdf", "PDFium"]},
-                retryable=False,
-                correlationId=effective_correlation_id,
+
+        self._job_store[job_id] = job
+        self._job_requests[job_id] = request
+        if effective_idempotency_key:
+            self._idempotency_store[(owner_id or "", effective_idempotency_key)] = job_id
+
+        self.repo.save_job(
+            job=job,
+            request=request,
+            owner_id=owner_id,
+            idempotency_key=effective_idempotency_key,
+        )
+
+        if enqueue_local_task:
+            task = asyncio.create_task(
+                self._execute_job(job_id=job_id, correlation_id=effective_correlation_id)
             )
-            self._job_store[job_id] = job
-            self._job_requests[job_id] = request
-            if effective_idempotency_key:
-                self._idempotency_store[(owner_id or "", effective_idempotency_key)] = job_id
-            self.repo.save_job(
-                job=job,
-                request=request,
-                owner_id=owner_id,
-                idempotency_key=effective_idempotency_key,
-            )
+            self._running_tasks[job_id] = task
+        logger.info("Enqueued job %s for tool %s", job_id, request.toolId)
 
         return job
+
+    def _require_available_tool(self, tool_id: str) -> None:
+        supported = self.engine.supports_tool(tool_id) or conversion_manager.supports_tool(tool_id)
+        available = server_status(tool_id) == "available" or (
+            settings.ALLOW_UNVERIFIED_TOOLS and server_status(tool_id) is not None
+        )
+        if not (supported and available):
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "code": "TOOL_NOT_AVAILABLE",
+                    "message": f"The tool '{tool_id}' is not available on this server.",
+                    "details": {"toolId": tool_id},
+                },
+            )
 
     async def run_worker_once(self, worker_id: str | None = None) -> bool:
         """Claim and execute one queued job from persistent storage (multi-worker safe)."""

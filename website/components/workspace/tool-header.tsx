@@ -57,11 +57,11 @@ export function ToolHeader({ tool, showBackLink = true }: ToolHeaderProps) {
             </span>
           ) : (
             <span
-              title="Tool specification cataloged; engine under evaluation"
+              title="This tool is not available yet"
               className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 border border-amber-200 dark:border-amber-900"
             >
               <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-              Planned Roadmap
+              {tool.capabilityBadgeText}
             </span>
           )}
 
