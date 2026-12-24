@@ -24,11 +24,10 @@ sys.path.insert(0, str(BACKEND))
 
 import pikepdf  # noqa: E402
 import pypdfium2 as pdfium  # noqa: E402
-from PIL import Image, ImageDraw  # noqa: E402
-
 from app.engines.isolation import run_isolated, run_tool  # noqa: E402
 from app.engines.pdf.document import ToolError  # noqa: E402
 from app.engines.pdf.registry import TOOLS  # noqa: E402
+from PIL import Image, ImageDraw  # noqa: E402
 from tests.fixtures.real import ENCRYPTED, FILES, PASSWORD  # noqa: E402
 
 HOSTILE = {"freeze.pdf", "bomb.pdf"}  # Each gets a process of its own

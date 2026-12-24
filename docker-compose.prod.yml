@@ -11,6 +11,7 @@ x-backend: &backend
     TRUSTED_PROXIES: ${TRUSTED_PROXIES:-[]}
     STORAGE_DIR: /app/storage
     DB_PATH: /app/storage/startup_pdf.db
+    METRICS_TOKEN: ${METRICS_TOKEN:-}
     AI_PROVIDER: ${AI_PROVIDER:-none}
     AI_API_KEY: ${AI_API_KEY:-}
     AI_MODEL: ${AI_MODEL:-}

@@ -138,6 +138,29 @@ def check_evidence(root: Path) -> list[str]:
     return problems
 
 
+def inventory(catalog: dict) -> str:
+    """The list of tools for people, made from the catalog."""
+    names = {"available": "Yes", "in_development": "In development", "planned": "No"}
+    lines = [
+        "# Tools", "",
+        "Made from `contracts/tool-catalog.json` by "
+        "`python scripts/validate_catalog.py --write-inventory`. Do not edit.", "",
+        '"Yes" means that tests with real files prove it. '
+        "`contracts/verified-tools.json` names them.",
+    ]
+    for category in CANONICAL_CATEGORIES:
+        lines += ["", f"## {category}", "", "| Tool | Server | Website | Mobile | Limits |",
+                  "| --- | --- | --- | --- | --- |"]
+        for tool in catalog["tools"]:
+            if tool["category"] == category:
+                shown = " | ".join(
+                    names[tool["platformStatus"][p]] for p in ("server", "website", "mobile")
+                )
+                lines.append(f"| {tool['name']} (`{tool['id']}`) | {shown} | "
+                             f"{' '.join(tool['limitations'])} |")
+    return "\n".join(lines) + "\n"
+
+
 def validate_catalog() -> int:
     root = find_repo_root()
     catalog_path = root / "contracts" / "tool-catalog.json"
@@ -234,15 +257,13 @@ def validate_catalog() -> int:
         return 1
     print("[+] Every available tool has evidence in contracts/verified-tools.json")
 
-    # Verify documentation consistency
     inventory_doc = root / "docs" / "product" / "tool-inventory.md"
-    if inventory_doc.is_file():
-        doc_content = inventory_doc.read_text(encoding="utf-8")
-        for tid in REQUIRED_TOOL_IDS:
-            if tid not in doc_content:
-                print(f"[!] FAILED: Tool '{tid}' missing from docs/product/tool-inventory.md")
-                return 1
-        print("[+] docs/product/tool-inventory.md verified consistent with catalog")
+    if "--write-inventory" in sys.argv:
+        inventory_doc.write_text(inventory(data), encoding="utf-8")
+    if inventory_doc.read_text(encoding="utf-8") != inventory(data):
+        print("[!] FAILED: docs/product/tool-inventory.md is old. Add --write-inventory")
+        return 1
+    print("[+] docs/product/tool-inventory.md verified consistent with catalog")
 
     # Verify mobile catalog consistency
     mobile_catalog = root / "mobile" / "lib" / "data" / "local" / "tool_catalog_data.dart"

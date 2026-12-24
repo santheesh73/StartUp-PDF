@@ -40,11 +40,10 @@
       ],
       "status": "available",
       "candidateEngines": [
-        "PDFium native bindings",
-        "Dart pdf",
-        "pikepdf (backend)"
+        "pikepdf (server)",
+        "PDFium (mobile)"
       ],
-      "licensingAndSecurityNotes": "Requires memory-efficient streaming to prevent OOM when combining large files. BSD/Apache preferred.",
+      "licensingAndSecurityNotes": "pikepdf is MPL-2.0 and PDFium BSD-3-Clause.",
       "acceptanceCriteria": [
         "Preserve outlines and bookmarks from source documents where non-conflicting",
         "Produce standard ISO 32000 compliant PDF output",
@@ -95,11 +94,10 @@
       ],
       "status": "available",
       "candidateEngines": [
-        "PDFium",
-        "pikepdf",
-        "Dart pdf"
+        "pikepdf (server)",
+        "PDFium (mobile)"
       ],
-      "licensingAndSecurityNotes": "Output packaging into ZIP archives must prevent directory traversal (ZipSlip).",
+      "licensingAndSecurityNotes": "pikepdf is MPL-2.0 and PDFium BSD-3-Clause.",
       "acceptanceCriteria": [
         "Support custom ranges (e.g., 1-3, 5, 8-12)",
         "Retain font descriptors and embedded assets for split slices",
@@ -148,11 +146,10 @@
       ],
       "status": "available",
       "candidateEngines": [
-        "PDFium",
-        "pikepdf",
-        "Dart pdf"
+        "pikepdf (server)",
+        "PDFium (mobile)"
       ],
-      "licensingAndSecurityNotes": "Re-index internal page dictionaries and references to prevent orphan objects.",
+      "licensingAndSecurityNotes": "pikepdf is MPL-2.0 and PDFium BSD-3-Clause.",
       "acceptanceCriteria": [
         "Prevent deletion of all pages (must keep at least 1 valid page)",
         "Accurately update page count and metadata in PDF header/trailer"
@@ -201,11 +198,10 @@
       ],
       "status": "available",
       "candidateEngines": [
-        "PDFium",
-        "pikepdf",
-        "Dart pdf"
+        "pikepdf (server)",
+        "PDFium (mobile)"
       ],
-      "licensingAndSecurityNotes": "Safe handling of shared resources (fonts/xobjects) across extracted pages.",
+      "licensingAndSecurityNotes": "pikepdf is MPL-2.0 and PDFium BSD-3-Clause.",
       "acceptanceCriteria": [
         "Extract arbitrary page lists (contiguous and non-contiguous)",
         "Cleanly decouple unused font subsets to minimize output file size"
@@ -251,9 +247,10 @@
       ],
       "status": "available",
       "candidateEngines": [
-        "PDFium UI render + pikepdf/pdf manipulation"
+        "pikepdf (server)",
+        "PDFium (mobile)"
       ],
-      "licensingAndSecurityNotes": "High memory consumption during thumbnail rendering; requires thumbnail caching with strict limits.",
+      "licensingAndSecurityNotes": "pikepdf is MPL-2.0 and PDFium BSD-3-Clause.",
       "acceptanceCriteria": [
         "Allow interactive thumbnail reordering before saving",
         "Generate immutable copy on export"
@@ -302,10 +299,10 @@
       ],
       "status": "available",
       "candidateEngines": [
-        "pikepdf / qpdf",
-        "PDFium"
+        "pikepdf and Pillow (server)",
+        "PDFium (mobile)"
       ],
-      "licensingAndSecurityNotes": "QPDF (Apache 2.0) preferred over Ghostscript (AGPL) to avoid viral copyleft licensing.",
+      "licensingAndSecurityNotes": "pikepdf is MPL-2.0, Pillow MIT-CMU and PDFium BSD-3-Clause.",
       "acceptanceCriteria": [
         "Provide selectable compression levels (Low, Medium, High)",
         "Preserve text layer and vector line art fidelity"
@@ -351,11 +348,9 @@
       ],
       "status": "available",
       "candidateEngines": [
-        "StandardPdfEngine (salvage & xref reconstruction)",
-        "qpdf / pikepdf",
-        "pdfcpu"
+        "pikepdf"
       ],
-      "licensingAndSecurityNotes": "Untrusted/malformed inputs must not cause buffer overflows or infinite loops.",
+      "licensingAndSecurityNotes": "pikepdf is MPL-2.0 and PDFium BSD-3-Clause.",
       "acceptanceCriteria": [
         "Reconstruct broken XRef stream headers",
         "Gracefully report unrecoverable corrupted files without crashing"
@@ -412,11 +407,10 @@
       ],
       "status": "available",
       "candidateEngines": [
-        "Dart pdf / image",
-        "Pillow + pikepdf",
-        "pdf-lib"
+        "Pillow and pikepdf (server)",
+        "PDFium (mobile)"
       ],
-      "licensingAndSecurityNotes": "Preserve EXIF rotation orientation; mitigate memory spikes with massive megapixel inputs.",
+      "licensingAndSecurityNotes": "pikepdf is MPL-2.0, Pillow MIT-CMU and PDFium BSD-3-Clause.",
       "acceptanceCriteria": [
         "Support multi-image batch conversion into a single PDF",
         "Configurable page orientation (Auto, Portrait, Landscape)"
@@ -670,10 +664,9 @@
       ],
       "status": "available",
       "candidateEngines": [
-        "PDFium (pdfx)",
-        "pdf2image + pdftoppm"
+        "PDFium"
       ],
-      "licensingAndSecurityNotes": "PDFium Apache 2.0 engine handles rendering without copyleft issues.",
+      "licensingAndSecurityNotes": "PDFium is BSD-3-Clause.",
       "acceptanceCriteria": [
         "Configurable DPI (72, 150, 300 DPI)",
         "Export individual images packaged into a single ZIP archive"
@@ -919,11 +912,10 @@
       ],
       "status": "available",
       "candidateEngines": [
-        "PDFium",
-        "pikepdf",
-        "Dart syncfusion_flutter_pdf"
+        "pikepdf (server)",
+        "PDFium (mobile)"
       ],
-      "licensingAndSecurityNotes": "Modifies internal /Rotate attribute without full document re-encoding.",
+      "licensingAndSecurityNotes": "pikepdf is MPL-2.0 and PDFium BSD-3-Clause.",
       "acceptanceCriteria": [
         "Permit 90, 180, and 270 degree rotation angles",
         "Update bounding box and annotation coordinate transformations"
@@ -971,11 +963,10 @@
       ],
       "status": "available",
       "candidateEngines": [
-        "Dart pdf",
-        "pikepdf / reportlab",
-        "pdf-lib"
+        "pikepdf, ReportLab and HarfBuzz (server)",
+        "PDFium (mobile)"
       ],
-      "licensingAndSecurityNotes": "Ensure stamped content overlays the existing content stream without overwriting underlying vectors.",
+      "licensingAndSecurityNotes": "pikepdf is MPL-2.0, ReportLab BSD, HarfBuzz MIT and PDFium BSD-3-Clause. The fonts are OFL.",
       "acceptanceCriteria": [
         "Configurable position (Header/Footer, Left, Center, Right)",
         "Configurable font size, color, margin, and numbering format"
@@ -1025,11 +1016,10 @@
       ],
       "status": "available",
       "candidateEngines": [
-        "pikepdf",
-        "pdf-lib",
-        "Dart pdf"
+        "pikepdf, ReportLab and HarfBuzz (server)",
+        "PDFium (mobile)"
       ],
-      "licensingAndSecurityNotes": "Must support transparency (alpha channels) and diagonal rotation angles.",
+      "licensingAndSecurityNotes": "pikepdf is MPL-2.0, ReportLab BSD, HarfBuzz MIT and PDFium BSD-3-Clause. The fonts are OFL.",
       "acceptanceCriteria": [
         "Support text watermarks with customizable opacity and rotation",
         "Support image watermarks with scale and position controls"
@@ -1076,10 +1066,10 @@
       ],
       "status": "available",
       "candidateEngines": [
-        "PDFium",
-        "pikepdf / qpdf"
+        "pikepdf (server)",
+        "PDFium (mobile)"
       ],
-      "licensingAndSecurityNotes": "Adjusts /CropBox and /MediaBox keys; note that data outside CropBox remains in file unless sanitized.",
+      "licensingAndSecurityNotes": "pikepdf is MPL-2.0 and PDFium BSD-3-Clause.",
       "acceptanceCriteria": [
         "Visual box crop interface",
         "Option to apply crop uniformly or to selected pages"
@@ -1129,11 +1119,10 @@
       ],
       "status": "available",
       "candidateEngines": [
-        "PDFium annotation APIs",
-        "pdf-lib",
-        "Flutter canvas overlay"
+        "pikepdf, ReportLab and HarfBuzz (server)",
+        "PDFium (mobile)"
       ],
-      "licensingAndSecurityNotes": "Annotations must be written into compliant PDF annotation streams (/Annots).",
+      "licensingAndSecurityNotes": "pikepdf is MPL-2.0, ReportLab BSD, HarfBuzz MIT and PDFium BSD-3-Clause. The fonts are OFL.",
       "acceptanceCriteria": [
         "Support text, freehand drawing, highlighter, and rectangle shapes",
         "Maintain undo/redo history prior to document finalization"
@@ -1180,11 +1169,10 @@
       ],
       "status": "available",
       "candidateEngines": [
-        "PDFium form fill",
-        "pikepdf",
-        "pdf-lib"
+        "pikepdf (server)",
+        "PDFium (mobile)"
       ],
-      "licensingAndSecurityNotes": "AcroForm support standard; XFA requires caution due to proprietary Adobe specs.",
+      "licensingAndSecurityNotes": "pikepdf is MPL-2.0 and PDFium BSD-3-Clause.",
       "acceptanceCriteria": [
         "Detect and populate text fields, checkboxes, and radio buttons",
         "Option to flatten forms to render them read-only"
@@ -1230,11 +1218,10 @@
       ],
       "status": "available",
       "candidateEngines": [
-        "StandardPdfEngine (ISO 32000-1 §7.6)",
-        "pikepdf / qpdf",
-        "PDFium"
+        "pikepdf (server)",
+        "PDFium (mobile)"
       ],
-      "licensingAndSecurityNotes": "Passphrases must NEVER be logged or cached to disk in plaintext.",
+      "licensingAndSecurityNotes": "pikepdf is MPL-2.0 and PDFium BSD-3-Clause.",
       "acceptanceCriteria": [
         "Prompt user securely for decryption passphrase",
         "Strip encryption dictionary upon verified authorization"
@@ -1284,11 +1271,9 @@
       ],
       "status": "available",
       "candidateEngines": [
-        "StandardPdfEngine (ISO 32000-1 §7.6)",
-        "pikepdf / qpdf",
-        "Dart syncfusion_flutter_pdf"
+        "pikepdf"
       ],
-      "licensingAndSecurityNotes": "Must use AES-256 standard; avoid legacy RC4 40/128-bit ciphers.",
+      "licensingAndSecurityNotes": "pikepdf is MPL-2.0 and PDFium BSD-3-Clause.",
       "acceptanceCriteria": [
         "Support separate User (read) and Owner (permissions) passwords",
         "Configure flags for printing, copying text, and modifying content"
@@ -1337,11 +1322,10 @@
       ],
       "status": "available",
       "candidateEngines": [
-        "pyHanko (backend)",
-        "Dart cryptography + pdf",
-        "PDFium visual stamps"
+        "pyHanko (server)",
+        "PDFium (mobile, pictures only)"
       ],
-      "licensingAndSecurityNotes": "Cryptographic private keys must never leave local keystore or client control.",
+      "licensingAndSecurityNotes": "pyHanko is MIT. A private key is encrypted while the job waits and deleted when it ends.",
       "acceptanceCriteria": [
         "Visual signature drawing and placement",
         "Cryptographic digital certificate timestamping (PAdES B-B to B-LT)"
@@ -1391,12 +1375,9 @@
       ],
       "status": "available",
       "candidateEngines": [
-        "StandardPdfEngine (content stream purge)",
-        "pikepdf",
-        "qpdf",
-        "PDFium redaction"
+        "pikepdf and PDFium"
       ],
-      "licensingAndSecurityNotes": "CRITICAL: Must genuinely delete underlying vector text and raster data; overlaying a black box is a severe vulnerability.",
+      "licensingAndSecurityNotes": "Pages with redactions become images, and the result is searched for the removed text before it is delivered.",
       "acceptanceCriteria": [
         "Deep structural purge of underlying text stream and glyphs",
         "Sanitize PDF metadata and document change history"
@@ -1444,11 +1425,10 @@
       ],
       "status": "available",
       "candidateEngines": [
-        "PDFium pixel diff",
-        "diff-match-patch",
-        "pdfplumber"
+        "PDFium and ReportLab (server)",
+        "PDFium (mobile)"
       ],
-      "licensingAndSecurityNotes": "Dual file processing increases memory usage proportionally.",
+      "licensingAndSecurityNotes": "PDFium is BSD-3-Clause and ReportLab BSD.",
       "acceptanceCriteria": [
         "Generate color-coded diff highlights (Green = Added, Red = Deleted)",
         "Provide side-by-side synchronized view"
@@ -1494,10 +1474,10 @@
       ],
       "status": "available",
       "candidateEngines": [
-        "Ghostscript / QPDF",
-        "VeraPDF validator"
+        "pikepdf",
+        "veraPDF (validator)"
       ],
-      "licensingAndSecurityNotes": "Compliance must be formally verified against ISO 19005 specifications.",
+      "licensingAndSecurityNotes": "veraPDF is used as a separate program under MPL-2.0. Results that it rejects are not delivered.",
       "acceptanceCriteria": [
         "Embed all missing font glyphs and color profiles (ICC)",
         "Pass VeraPDF standard validation profile"
@@ -1552,11 +1532,10 @@
       ],
       "status": "available",
       "candidateEngines": [
-        "ML Kit Document Scanner (mobile)",
-        "Tesseract OCR",
-        "PDFium"
+        "Pillow, pikepdf and Tesseract (server)",
+        "PDFium (mobile)"
       ],
-      "licensingAndSecurityNotes": "Mobile camera permissions must be scoped; temporary frames wiped immediately from disk.",
+      "licensingAndSecurityNotes": "Tesseract is Apache-2.0 and runs as a separate program on the same server.",
       "acceptanceCriteria": [
         "Automatic edge detection and perspective correction",
         "Clean contrast and compression optimization"
@@ -1604,11 +1583,9 @@
       ],
       "status": "available",
       "candidateEngines": [
-        "StandardPdfEngine (invisible text layer overlay)",
-        "Tesseract OCR",
-        "ocrmypdf (backend)"
+        "PDFium, Tesseract and pikepdf"
       ],
-      "licensingAndSecurityNotes": "Tesseract is Apache 2.0. Large language traineddata files must be downloaded on demand.",
+      "licensingAndSecurityNotes": "Tesseract is Apache-2.0 and runs as a separate program on the same server.",
       "acceptanceCriteria": [
         "Produce searchable, selectable PDF text layer",
         "Maintain coordinate alignment with original scanned glyphs"
