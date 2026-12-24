@@ -54,7 +54,7 @@ paths:
       tags:
       - Health
       summary: Readiness probe
-      description: Readiness probe verifying storage writability and core PDF engine availability.
+      description: Ready only if jobs can be accepted, stored and processed.
       operationId: get_readiness_api_v1_health_ready_get
       responses:
         '200':
@@ -71,6 +71,34 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /metrics:
+    get:
+      tags:
+      - Health
+      summary: Numbers for monitoring
+      description: Totals in the text format of Prometheus. Needs `METRICS_TOKEN` as a bearer token.
+      operationId: get_metrics_api_v1_metrics_get
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          type: string
+          default: ''
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            text/plain:
+              schema:
+                type: string
+        '422':
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unprocessable Content
   /auth/register:
     post:
       tags:

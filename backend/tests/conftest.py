@@ -79,6 +79,7 @@ def client(request: pytest.FixtureRequest) -> Iterator[TestClient]:
         return
     worker = Worker(poll_seconds=0.02)
     thread = threading.Thread(target=worker.run)
+    worker.repo.heartbeat(worker.id)  # It is running before the first request
     thread.start()
     try:
         yield TestClient(app)

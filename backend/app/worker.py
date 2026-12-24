@@ -72,6 +72,10 @@ class Worker:
                     running.add(pool.submit(self.process, claim))
                 else:
                     self.stopping.wait(self.poll_seconds)
+        try:
+            self.repo.forget_worker(self.id)
+        except Exception as err:
+            logger.error("Worker could not sign off: %s", type(err).__name__)
         logger.info("Worker %s stopped", self.id)
 
     def clean_up(self) -> None:

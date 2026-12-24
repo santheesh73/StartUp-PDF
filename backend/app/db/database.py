@@ -73,7 +73,16 @@ def _second(conn: sqlite3.Connection) -> None:
     conn.execute("UPDATE jobs SET parameters_json = '{}'")
 
 
-MIGRATIONS: list[Callable[[sqlite3.Connection], None]] = [_first, _second]
+def _third(conn: sqlite3.Connection) -> None:
+    """Totals that outlive the jobs. They name the tool and the outcome, never a person or file."""
+    conn.execute(
+        """CREATE TABLE job_stats (
+            tool_id TEXT NOT NULL, outcome TEXT NOT NULL, count INTEGER NOT NULL,
+            seconds REAL NOT NULL, PRIMARY KEY (tool_id, outcome))"""
+    )
+
+
+MIGRATIONS: list[Callable[[sqlite3.Connection], None]] = [_first, _second, _third]
 
 
 class DatabaseManager:
@@ -136,8 +145,8 @@ class DatabaseManager:
     def migrate_down_v1(self) -> None:
         """Remove every table. For tests of a fresh start."""
         with self.transaction() as conn:
-            for table in ("workers", "job_secrets", "rate_limits", "jobs", "file_ownership",
-                          "sessions", "users", "schema_migrations"):
+            for table in ("job_stats", "workers", "job_secrets", "rate_limits", "jobs",
+                          "file_ownership", "sessions", "users", "schema_migrations"):
                 conn.execute(f"DROP TABLE IF EXISTS {table}")
 
 

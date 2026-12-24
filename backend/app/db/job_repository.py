@@ -137,6 +137,7 @@ class JobRepository:
     def cancel(self, job_id: UUID) -> bool:
         """Cancel a job that has not ended. The worker sees this and stops its process."""
         with self.db.transaction() as conn:
+            row = conn.execute("SELECT * FROM jobs WHERE job_id = ?", (str(job_id),)).fetchone()
             changed = conn.execute(
                 "UPDATE jobs SET status = 'cancelled', cancelled = 1, completed_at = ? "
                 f"WHERE job_id = ? AND status IN {ACTIVE}", (_iso(), str(job_id)),
@@ -145,6 +146,8 @@ class JobRepository:
                 "DELETE FROM job_secrets WHERE job_id = ? AND NOT EXISTS (SELECT 1 FROM jobs "
                 f"WHERE job_id = ? AND status IN {ACTIVE})", (str(job_id), str(job_id)),
             )
+            if changed:
+                _count(conn, row["tool_id"], "cancelled", row["started_at"])
         return bool(changed)
 
     def expire(self, job_id: UUID) -> None:
@@ -162,7 +165,7 @@ class JobRepository:
         now = _iso()
         with self.db.transaction() as conn:
             for row in conn.execute(
-                "SELECT job_id, correlation_id FROM jobs WHERE status = 'processing' "
+                "SELECT * FROM jobs WHERE status = 'processing' "
                 "AND COALESCE(heartbeat_at, started_at) < ? AND retry_count >= ?",
                 (lost, settings.JOB_MAX_RETRIES),
             ).fetchall():
@@ -175,6 +178,7 @@ class JobRepository:
                     "WHERE job_id = ?", (error.model_dump_json(), now, row["job_id"]),
                 )
                 conn.execute("DELETE FROM job_secrets WHERE job_id = ?", (row["job_id"],))
+                _count(conn, row["tool_id"], "WORKER_LOST", row["started_at"])
             row = conn.execute(
                 "SELECT * FROM jobs WHERE status = 'queued' OR (status = 'processing' "
                 "AND COALESCE(heartbeat_at, started_at) < ?) ORDER BY created_at LIMIT 1",
@@ -224,6 +228,10 @@ class JobRepository:
             ).rowcount
             if changed:
                 conn.execute("DELETE FROM job_secrets WHERE job_id = ?", (str(claim.job_id),))
+                started = conn.execute(
+                    "SELECT started_at FROM jobs WHERE job_id = ?", (str(claim.job_id),)
+                ).fetchone()[0]
+                _count(conn, claim.tool_id, error.code if error else "succeeded", started)
         return bool(changed)
 
     def release(self, claim: Claim) -> None:
@@ -243,6 +251,41 @@ class JobRepository:
                 (_iso(), worker_id),
             )
 
+    def forget_worker(self, worker_id: str) -> None:
+        with self.db.connection() as conn:
+            conn.execute("DELETE FROM workers WHERE worker_id = ?", (worker_id,))
+
+    # Operation
+
+    def workers_running(self) -> int:
+        with self.db.connection() as conn:
+            return int(conn.execute(
+                "SELECT COUNT(*) FROM workers WHERE last_seen > ?",
+                (_ago(settings.WORKER_LOST_SECONDS),),
+            ).fetchone()[0])
+
+    def totals(self) -> dict[str, Any]:
+        """Numbers for monitoring. None of them leads to a person or a file."""
+        with self.db.connection() as conn:
+            waiting, oldest = conn.execute(
+                "SELECT COUNT(*), MIN(created_at) FROM jobs WHERE status = 'queued'"
+            ).fetchone()
+            return {
+                "ended": [tuple(row) for row in conn.execute(
+                    "SELECT tool_id, outcome, count, seconds FROM job_stats ORDER BY 1, 2"
+                )],
+                "queued": waiting,
+                "oldest_seconds": _seconds_since(oldest) if oldest else 0.0,
+                "processing": conn.execute(
+                    "SELECT COUNT(*) FROM jobs WHERE status = 'processing'"
+                ).fetchone()[0],
+                "stored_bytes": conn.execute(
+                    "SELECT COALESCE(SUM(size_bytes), 0) FROM file_ownership WHERE expires_at > ?",
+                    (_iso(),),
+                ).fetchone()[0],
+                "heartbeat": conn.execute("SELECT MAX(last_seen) FROM workers").fetchone()[0],
+            }
+
     def purge(self) -> int:
         """Delete every row that has expired."""
         now = _iso()
@@ -259,6 +302,18 @@ class JobRepository:
                 ("DELETE FROM rate_limits WHERE window_start < ?", (minute - 1,)),
                 ("DELETE FROM workers WHERE last_seen <= ?", (_ago(3600),)),
             ))
+
+
+def _seconds_since(when: str) -> float:
+    return max(0.0, (datetime.now(UTC) - datetime.fromisoformat(when)).total_seconds())
+
+
+def _count(conn: sqlite3.Connection, tool_id: str, outcome: str, started: str | None) -> None:
+    conn.execute(
+        "INSERT INTO job_stats VALUES (?, ?, 1, ?) ON CONFLICT DO UPDATE SET "
+        "count = count + 1, seconds = seconds + excluded.seconds",
+        (tool_id, outcome, _seconds_since(started) if started else 0.0),
+    )
 
 
 def _job(row: sqlite3.Row) -> JobResponse:

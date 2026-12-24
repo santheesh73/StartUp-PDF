@@ -81,3 +81,4 @@ storage/
 # Playwright
 website/test-results/
 website/playwright-report/
+check-results/

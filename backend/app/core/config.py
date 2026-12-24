@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     VERSION: str = "0.1.0"
     ENVIRONMENT: str = "development"
     LOG_LEVEL: str = "INFO"
+    METRICS_TOKEN: str = ""  # Lets a monitoring system read /metrics. Empty: no metrics
 
     # Server binding
     HOST: str = "127.0.0.1"
@@ -64,6 +65,11 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "Invalid production configuration: AUTH_SECRET_KEY and JOB_SECRETS_KEY "
                     "must be different."
+                )
+            if self.METRICS_TOKEN and len(self.METRICS_TOKEN) < 32:
+                raise ValueError(
+                    "Invalid production configuration: METRICS_TOKEN must have at least "
+                    "32 characters."
                 )
             if not self.AUTH_REQUIRED:
                 raise ValueError("Invalid production configuration: AUTH_REQUIRED must be true.")
