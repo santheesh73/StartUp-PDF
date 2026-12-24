@@ -1,12 +1,18 @@
 """The published API contract, contracts/openapi.yaml."""
 
+from typing import Any
+
 import yaml
 
 from app.core.config import settings
 from app.main import app
 
 
-def contract() -> dict[str, object]:
+# Python 3.13 renamed this status. The contract must not depend on the version of Python.
+_OLD_NAME, _NAME = "Unprocessable Entity", "Unprocessable Content"
+
+
+def contract() -> dict[str, Any]:
     """FastAPI's schema, with paths relative to the base URL of version 1."""
     schema = dict(app.openapi())
     prefix = settings.API_V1_STR
@@ -16,6 +22,11 @@ def contract() -> dict[str, object]:
         for path, item in schema["paths"].items()
         if path.startswith(f"{prefix}/")
     }
+    for item in schema["paths"].values():
+        for operation in item.values():
+            answer = operation["responses"].get("422", {})
+            if answer.get("description") == _OLD_NAME:
+                answer["description"] = _NAME
     return schema
 
 

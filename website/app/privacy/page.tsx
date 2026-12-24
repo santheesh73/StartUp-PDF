@@ -22,6 +22,7 @@ export default function PrivacyPage() {
             <li>Files can no longer be downloaded 60 minutes after they were stored. They are removed from the disk within about five minutes after that. If you cancel a job, its unfinished result is deleted at once; the uploaded file stays until it expires.</li>
             <li>The server also stores each job&apos;s file name, tool, status and result details in its database for 120 minutes.</li>
             <li>To limit abuse, the server briefly stores your network address, or your account if you are signed in, with the number of your recent requests. It also stores an unreadable fingerprint of your address with your files, to limit how much storage one person can use.</li>
+            <li>The server counts how many jobs each tool ran, how many failed and how long they took. These totals are kept, and contain nothing about you or your files.</li>
           </ul>
         </section>
 
