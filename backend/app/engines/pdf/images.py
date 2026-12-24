@@ -17,11 +17,12 @@ FORMATS = ("JPEG", "PNG", "WEBP", "BMP")
 Image.MAX_IMAGE_PIXELS = settings.MAX_IMAGE_PIXELS
 
 
-def decode_image(data: bytes) -> tuple[Image.Image, bool]:
+def decode_image(data: bytes, keep_transparency: bool = False) -> tuple[Image.Image, bool]:
     """Decode an image the way it is meant to be seen: upright and on white.
 
     Returns the image (mode L or RGB) and whether it is unchanged from a JPEG file, so the
-    original compressed data can be used as it is.
+    original compressed data can be used as it is. With `keep_transparency` an image that has
+    transparent parts comes back as RGBA instead.
     """
     try:
         image = Image.open(io.BytesIO(data), formats=FORMATS)
@@ -44,6 +45,8 @@ def decode_image(data: bytes) -> tuple[Image.Image, bool]:
         original = False
     if image.mode in ("RGBA", "LA", "PA", "La", "RGBa") or "transparency" in image.info:
         rgba = image.convert("RGBA")
+        if keep_transparency:
+            return rgba, False
         image = Image.new("RGB", rgba.size, "white")
         image.paste(rgba, mask=rgba.getchannel("A"))
     elif image.mode.startswith("I") or image.mode == "F":

@@ -102,3 +102,30 @@ def fit_size(text: str, size: float, width: float, bold: bool = False) -> float:
     """The largest size up to `size` at which the text fits the width."""
     needed = text_width(text, size, bold)
     return size if needed <= width or needed == 0 else size * width / needed
+
+
+def wrap_text(
+    text: str, size: float, width: float, bold: bool = False, replacement: str | None = None
+) -> list[str]:
+    """Break one paragraph into lines that fit the width."""
+
+    def fits(part: str) -> bool:
+        return text_width(part, size, bold, replacement) <= width
+
+    lines: list[str] = []
+    current = ""
+    for word in text.split():
+        candidate = f"{current} {word}".strip()
+        if fits(candidate):
+            current = candidate
+            continue
+        if current:
+            lines.append(current)
+        while len(word) > 1 and not fits(word):
+            cut = len(word) - 1
+            while cut > 1 and not fits(word[:cut]):
+                cut -= max(1, cut // 10)
+            lines.append(word[:cut])
+            word = word[cut:]
+        current = word
+    return [*lines, current] if current else lines

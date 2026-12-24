@@ -7,6 +7,7 @@ from typing import Any
 from app.engines.pdf.tools import (
     compare,
     compress,
+    edit,
     geometry,
     images,
     merge,
@@ -40,6 +41,8 @@ TOOLS: dict[str, ToolFunction] = {
     "compress-pdf": compress.compress,
     "sign-pdf": sign.sign,
     "compare-pdf": compare.compare,
+    "edit-pdf": edit.edit,
+    "pdf-forms": edit.fill_form,
     "repair-pdf": repair.repair,
     "redact-pdf": redact.redact,
 }

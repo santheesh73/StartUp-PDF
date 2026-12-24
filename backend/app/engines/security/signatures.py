@@ -266,7 +266,8 @@ def _draw_signature(
     canvas: Canvas, options: VisualSignatureOptions, width: float, height: float
 ) -> None:
     if options.imageBytes:
-        image = _signature_image(options.imageBytes)
+        # Transparent parts stay clear, so that the text under a signature stays readable
+        image = ImageReader(decode_image(options.imageBytes, keep_transparency=True)[0])
         canvas.drawImage(image, 0, 0, width, height, mask="auto", preserveAspectRatio=True)
         return
     if options.signatureType == "image":
@@ -280,15 +281,6 @@ def _draw_signature(
     canvas.setStrokeColorRGB(0.4, 0.4, 0.4)
     canvas.setLineWidth(0.6)
     canvas.line(2, height * 0.2, width - 2, height * 0.2)
-
-
-def _signature_image(data: bytes) -> ImageReader:
-    """Keep transparency, so that the text under a signature stays readable."""
-    from PIL import Image
-
-    decode_image(data)  # Checks the format and the size
-    image = Image.open(io.BytesIO(data))
-    return ImageReader(image.convert("RGBA"))
 
 
 def _appearance(

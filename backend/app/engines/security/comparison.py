@@ -13,7 +13,7 @@ from reportlab.pdfgen.canvas import Canvas
 from app.engines.intelligence.inspector import PdfDocumentInspectionService, PdfPageAnalysis
 from app.engines.pdf.document import ToolError
 from app.engines.pdf.images import Renderer
-from app.engines.pdf.text import UNKNOWN, draw_text, text_width
+from app.engines.pdf.text import UNKNOWN, draw_text, wrap_text
 
 DPI = 72
 CELL = 12  # Changed areas are marked in squares of this many points
@@ -305,31 +305,12 @@ class _Writer:
         self, text: str, size: float = 10, bold: bool = False,
         colour: tuple[float, float, float] = (0, 0, 0),
     ) -> None:
-        for part in _wrap(text, size, self.RIGHT - self.LEFT, bold):
+        for part in wrap_text(text, size, self.RIGHT - self.LEFT, bold, UNKNOWN):
             self.need(size * 1.4)
             self.y -= size * 1.4
             self.canvas.setFillColorRGB(*colour)
             draw_text(self.canvas, self.LEFT, self.y, part, size, bold=bold,
                       replacement=UNKNOWN)
-
-
-def _wrap(text: str, size: float, width: float, bold: bool) -> list[str]:
-    lines, current = [], ""
-    for word in text.split():
-        while text_width(word, size, bold, UNKNOWN) > width:
-            cut = len(word)
-            while cut > 1 and text_width(word[:cut], size, bold, UNKNOWN) > width:
-                cut -= max(1, cut // 10)
-            lines += [current] if current else []
-            current = ""
-            lines.append(word[:cut])
-            word = word[cut:]
-        candidate = f"{current} {word}".strip()
-        if current and text_width(candidate, size, bold, UNKNOWN) > width:
-            lines.append(current)
-            candidate = word
-        current = candidate
-    return [*lines, current] if current else lines
 
 
 COLOURS = {"removed": (0.72, 0.1, 0.1), "added": (0.05, 0.45, 0.15)}
