@@ -46,7 +46,7 @@ flutter analyze
 flutter test
 flutter run
 ```
-See [mobile/README.md](file:///d:/Projects/Startup-PDF/mobile/README.md) for details.
+See [mobile/README.md](mobile/README.md) for details.
 
 ### 2. Website (Next.js)
 ```bash
@@ -56,7 +56,7 @@ npm run lint
 npm run build
 npm run dev
 ```
-See [website/README.md](file:///d:/Projects/Startup-PDF/website/README.md) for details.
+See [website/README.md](website/README.md) for details.
 
 ### 3. Backend (FastAPI)
 ```bash
@@ -71,25 +71,25 @@ pip install -e .
 pytest
 uvicorn app.main:app --reload --port 8000
 ```
-See [backend/README.md](file:///d:/Projects/Startup-PDF/backend/README.md) for details.
+See [backend/README.md](backend/README.md) for details.
 
 ---
 
 ## Documentation Index
 
-- **Architecture:** [docs/architecture/overview.md](file:///d:/Projects/Startup-PDF/docs/architecture/overview.md)
-- **Data Flows:** [docs/architecture/data-flow.md](file:///d:/Projects/Startup-PDF/docs/architecture/data-flow.md)
-- **Security Boundaries:** [docs/architecture/security-boundaries.md](file:///d:/Projects/Startup-PDF/docs/architecture/security-boundaries.md)
-- **Environment Audit:** [docs/engineering/environment-audit.md](file:///d:/Projects/Startup-PDF/docs/engineering/environment-audit.md)
-- **PDF Engine Evaluation:** [docs/engineering/pdf-engine-decision.md](file:///d:/Projects/Startup-PDF/docs/engineering/pdf-engine-decision.md)
-- **33-Tool Feasibility Matrix:** [docs/engineering/tool-feasibility-matrix.md](file:///d:/Projects/Startup-PDF/docs/engineering/tool-feasibility-matrix.md)
-- **Privacy Model:** [docs/security/privacy-model.md](file:///d:/Projects/Startup-PDF/docs/security/privacy-model.md)
-- **Dependency & Licensing:** [docs/security/dependency-licensing.md](file:///d:/Projects/Startup-PDF/docs/security/dependency-licensing.md)
-- **Tool Inventory:** [docs/product/tool-inventory.md](file:///d:/Projects/Startup-PDF/docs/product/tool-inventory.md)
-- **Phase 1 Completion Report:** [docs/milestones/phase-1-report.md](file:///d:/Projects/Startup-PDF/docs/milestones/phase-1-report.md)
+- **Architecture:** [docs/architecture/overview.md](docs/architecture/overview.md)
+- **Data Flows:** [docs/architecture/data-flow.md](docs/architecture/data-flow.md)
+- **Security Boundaries:** [docs/architecture/security-boundaries.md](docs/architecture/security-boundaries.md)
+- **Environment Audit:** [docs/engineering/environment-audit.md](docs/engineering/environment-audit.md)
+- **PDF Engine Evaluation:** [docs/engineering/pdf-engine-decision.md](docs/engineering/pdf-engine-decision.md)
+- **33-Tool Feasibility Matrix:** [docs/engineering/tool-feasibility-matrix.md](docs/engineering/tool-feasibility-matrix.md)
+- **Privacy Model:** [docs/security/privacy-model.md](docs/security/privacy-model.md)
+- **Dependency & Licensing:** [docs/security/dependency-licensing.md](docs/security/dependency-licensing.md)
+- **Tool Inventory:** [docs/product/tool-inventory.md](docs/product/tool-inventory.md)
+- **Phase 1 Completion Report:** [docs/milestones/phase-1-report.md](docs/milestones/phase-1-report.md)
 
 ---
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](file:///d:/Projects/Startup-PDF/LICENSE) file for details.
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.

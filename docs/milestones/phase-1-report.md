@@ -31,7 +31,7 @@ All Phase 1 architectural, structural, and code deliverables have been implement
   - **Docker:** Optional for Phase 1; recommended for Phase 4 LibreOffice containerization.
 - **Findings & Blockers:**
   - Interactive terminal command execution timed out during permission prompt in the sandbox. All code, configuration, and unit tests have been created with strict static compliance.
-  - Full audit details: [docs/engineering/environment-audit.md](file:///d:/Projects/Startup-PDF/docs/engineering/environment-audit.md).
+  - Full audit details: [docs/engineering/environment-audit.md](../../docs/engineering/environment-audit.md).
 
 ---
 
@@ -148,7 +148,7 @@ Startup-PDF/
 - **Mobile Selection:** **PDFium** (Apache 2.0 / BSD 3-Clause) via Dart FFI (`pdfx` / custom bindings) for rendering, page manipulation, and forms; combined with pure Dart `pdf` for generation and Google **ML Kit** for on-device OCR and document camera scanning.
 - **Backend Selection:** **`pikepdf`** (backed by C++ QPDF) for linear optimization, AES-256 encryption, and repair; **Tesseract 5 / `ocrmypdf`** for OCR; and containerized headless **LibreOffice** (Docker) for Office format conversions.
 - **Rejected Engines:** **MuPDF** and **Ghostscript** are rejected due to their viral **GNU AGPLv3** copyleft licensing, which presents legal risks for commercial redistribution.
-- **Full Analysis:** [docs/engineering/pdf-engine-decision.md](file:///d:/Projects/Startup-PDF/docs/engineering/pdf-engine-decision.md).
+- **Full Analysis:** [docs/engineering/pdf-engine-decision.md](../../docs/engineering/pdf-engine-decision.md).
 
 ---
 
@@ -171,7 +171,7 @@ Startup-PDF/
   - 4 tools (12.1%) are feasible on-device with ML bundles.
   - 5 tools (15.2%) require cloud processing (LibreOffice conversions).
   - 3 tools (9.1%) are under parser investigation.
-- **Full Catalog:** [contracts/tool-catalog.json](file:///d:/Projects/Startup-PDF/contracts/tool-catalog.json) and [docs/product/tool-inventory.md](file:///d:/Projects/Startup-PDF/docs/product/tool-inventory.md).
+- **Full Catalog:** [contracts/tool-catalog.json](../../contracts/tool-catalog.json) and [docs/product/tool-inventory.md](../../docs/product/tool-inventory.md).
 
 ---
 
