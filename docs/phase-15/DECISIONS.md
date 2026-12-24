@@ -38,3 +38,9 @@
 | 34 | The contact page is removed. The footer links to the issues of the repository. | There is no support address to publish. |
 | 35 | The website image is built from the repository root, because it needs `contracts/`. | One catalog without copies. |
 | 36 | The button that made a test certificate is gone. Without a certificate, the server creates a self-signed one and says that the identity is not verified. | A private key does not need to travel to the browser. |
+| 37 | LibreOffice and Chromium run as separate programs for every job, with a new profile, a small environment, no network and a time limit. Files with macros are refused. | Office and HTML files can contain active content. |
+| 38 | Everything an HTML page wants to load is refused and reported as a warning, except `data:`. A ZIP with a page and its images is no longer accepted. | The brief allows only `data:`. |
+| 39 | PDF to PowerPoint makes one picture per page, with the text in the notes. PDF to Word and Markdown rebuild the text and say that the layout is approximate. | The brief asks for this, and an exact copy is not possible. |
+| 40 | Text of a PDF is read with `/ActualText` where a file has it. | Otherwise Tamil text from LibreOffice and browsers is unreadable. |
+| 41 | AI Summarizer and Translate PDF stay `in_development`, and return 503 without a key. | The brief asks for this. They were tried once with a real provider, but a deployment has no key. |
+| 42 | We place the glyphs of HarfBuzz ourselves instead of using the shaping of ReportLab. | ReportLab drew vowel signs such as the one in கை on the wrong side. `test_text_drawing.py` compares nine scripts with a browser. |
