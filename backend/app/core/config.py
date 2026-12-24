@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     MAX_PAGES_PER_JOB: int = 500
     MAX_IMAGE_PIXELS: int = 60_000_000  # An A3 page at 400 DPI has about 31 million
     VERAPDF_PATH: str = ""  # The verapdf program or its .jar file. Empty: search the PATH
+    SOFFICE_PATH: str = ""  # LibreOffice. Empty: search the PATH
+    CHROMIUM_PATH: str = ""  # Empty: the browser that Playwright has installed
     ALLOWED_EXTENSIONS: list[str] = [".pdf"]
 
     # Concurrency and execution limits
@@ -85,8 +87,9 @@ class Settings(BaseSettings):
     AI_API_KEY: str = ""
     AI_MODEL: str = ""
     AI_BASE_URL: str = ""
-    AI_TIMEOUT_SECONDS: int = 30
-    AI_MAX_INPUT_CHARS: int = 50000
+    AI_TIMEOUT_SECONDS: int = 60
+    AI_MAX_INPUT_CHARS: int = 24_000  # In one request. Longer documents are split
+    AI_MAX_DOCUMENT_CHARS: int = 600_000
 
     # Engine status flags
     PDF_ENGINE_ACTIVE: bool = True

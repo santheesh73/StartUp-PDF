@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException, status
 
 from app.core.config import settings
 from app.engines.adapters.standard_engine import StandardPdfEngine
-from app.engines.conversion.manager import conversion_manager
+from app.engines.office.libreoffice import find_soffice
 from app.engines.pdf import recognition
 from app.schemas.health import HealthResponse
 
@@ -31,12 +31,12 @@ def get_health() -> HealthResponse:
     storage_ok = _check_storage_writable()
     std_engine = StandardPdfEngine()
     ocr_installed = bool(recognition.languages())
-    converters_ok = conversion_manager.supports_tool("word-to-pdf")
+    converters_ok = find_soffice() is not None
 
     engines = {
         "pdf_core": "available" if std_engine.is_available else "unavailable",
         "ocr": "available" if ocr_installed else "not_configured",
-        "converters": "available" if converters_ok else "unavailable",
+        "converters": "available" if converters_ok else "not_configured",
         "storage": "available" if storage_ok else "unavailable",
     }
 

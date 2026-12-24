@@ -4,11 +4,12 @@ from pathlib import Path
 from typing import Any
 
 from app.engines.interfaces.engine import BackendPdfEngine
-from app.engines.pdf.document import InvalidPdf, open_document
+from app.engines.pdf.document import InvalidPdf, ToolError, open_document
 from app.engines.pdf.pages import parse_pages, rotation
 from app.engines.pdf.registry import TOOLS
 
 PdfParsingError = InvalidPdf
+SEVERAL_FILES = {"merge-pdf", "compare-pdf", "jpg-to-pdf", "scan-to-pdf"}
 # These tools keep signatures or report on them themselves
 SIGNATURE_AWARE = {"sign-pdf", "compare-pdf", "compress-pdf", "pdf-to-pdfa", "redact-pdf"}
 
@@ -35,8 +36,14 @@ class StandardPdfEngine(BackendPdfEngine):
             raise ValueError(f"Unsupported tool operation: {tool_id}")
         if not inputs:
             raise ValueError("At least one input file is required.")
+        if len(inputs) > 1 and tool_id not in SEVERAL_FILES:
+            raise ToolError("This tool takes exactly one file.", "TOO_MANY_FILES")
         result = TOOLS[tool_id](inputs, output, parameters)
-        if tool_id not in SIGNATURE_AWARE and any(b"/ByteRange" in p.read_bytes() for p in inputs):
+        if (
+            result.get("outputFormat", "pdf") == "pdf"
+            and tool_id not in SIGNATURE_AWARE
+            and any(b"/ByteRange" in path.read_bytes() for path in inputs)
+        ):
             result["warnings"] = [
                 *result.get("warnings", []),
                 "The digital signature of the original does not apply to the new file.",

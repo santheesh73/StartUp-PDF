@@ -1,6 +1,5 @@
 """Shared checks for tool results on real files."""
 
-import asyncio
 import io
 import os
 import subprocess
@@ -25,14 +24,7 @@ def run_tool(
 ) -> dict[str, Any]:
     paths = inputs if isinstance(inputs, list) else [inputs]
     before = [p.read_bytes() for p in paths]
-    result = asyncio.run(
-        StandardPdfEngine().process_job(
-            tool_id=tool_id,
-            input_paths=[str(p) for p in paths],
-            output_path=str(output),
-            parameters=parameters,
-        )
-    )
+    result = StandardPdfEngine().run(tool_id, paths, output, parameters)
     assert [p.read_bytes() for p in paths] == before, "The original file was changed"
     return result
 

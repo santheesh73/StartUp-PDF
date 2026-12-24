@@ -7,6 +7,7 @@ from typing import Any
 
 import pikepdf
 import pypdfium2 as pdfium
+import pypdfium2.raw as pdfium_c
 from pikepdf import Name, Pdf
 from PIL import Image, ImageCms, ImageOps, UnidentifiedImageError
 
@@ -126,6 +127,20 @@ class Renderer:
             raise ToolError(f"Page {index + 1} cannot be displayed.", "INVALID_PDF") from err
         finally:
             page.close()
+
+    def size(self, index: int) -> tuple[float, float]:
+        page: Any = self.pdf[index]
+        try:
+            width, height = page.get_size()
+            return float(width), float(height)
+        finally:
+            page.close()
+
+    def has_images(self) -> bool:
+        kinds = [pdfium_c.FPDF_PAGEOBJ_IMAGE]
+        return any(
+            any(True for _ in page.get_objects(filter=kinds, max_depth=5)) for page in self.pdf
+        )
 
     def text(self, index: int) -> str:
         page: Any = self.pdf[index]

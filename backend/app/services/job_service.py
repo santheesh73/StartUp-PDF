@@ -10,7 +10,7 @@ from app.core.config import settings
 from app.core.logging import logger
 from app.db.job_repository import IdempotencyConflict, JobRepository
 from app.engines.adapters.standard_engine import StandardPdfEngine
-from app.engines.conversion.manager import conversion_manager
+from app.engines.intelligence.ai_provider import AI_TOOLS, check_request
 from app.engines.interfaces.engine import BackendPdfEngine
 from app.schemas.job import JobRequest, JobResponse, JobStatus
 from app.storage.interface import FileStorage
@@ -42,6 +42,8 @@ class JobService:
         owner_id: str | None = None,
     ) -> JobResponse:
         """Check a request and save it for a worker."""
+        if request.toolId in AI_TOOLS:
+            check_request(request.parameters)
         self._require_available_tool(request.toolId)
         if len(request.files) > settings.MAX_FILES_PER_JOB:
             raise _error(
@@ -76,7 +78,7 @@ class JobService:
         return stored
 
     def _require_available_tool(self, tool_id: str) -> None:
-        supported = self.engine.supports_tool(tool_id) or conversion_manager.supports_tool(tool_id)
+        supported = self.engine.supports_tool(tool_id)
         available = server_status(tool_id) == "available" or (
             settings.ALLOW_UNVERIFIED_TOOLS and server_status(tool_id) is not None
         )

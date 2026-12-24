@@ -25,6 +25,7 @@ OUTPUT_TYPES = {
     "pdf": "application/pdf",
     "zip": "application/zip",
     "jpg": "image/jpeg",
+    "txt": "text/plain; charset=utf-8",
     "md": "text/markdown; charset=utf-8",
     "docx": f"{_OFFICE}wordprocessingml.document",
     "xlsx": f"{_OFFICE}spreadsheetml.sheet",

@@ -131,20 +131,5 @@ def run_tool(
 ) -> dict[str, Any]:
     """The work of a job. It is imported in the new process, not in the server."""
     from app.engines.adapters.standard_engine import StandardPdfEngine
-    from app.engines.conversion.manager import conversion_manager
 
-    if conversion_manager.supports_tool(tool_id):
-        import asyncio
-
-        done = asyncio.run(
-            conversion_manager.execute_conversion(tool_id, inputs, output, parameters)
-        )
-        return {
-            "toolId": tool_id,
-            "outputFormat": done.output_format,
-            "pageCount": done.page_count,
-            "warnings": done.warnings,
-            "metadata": done.metadata,
-            "fidelityCapabilities": done.fidelity_capabilities,
-        }
     return StandardPdfEngine().run(tool_id, inputs, output, parameters)

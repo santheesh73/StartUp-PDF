@@ -5,9 +5,11 @@ from pathlib import Path
 from typing import Any
 
 from app.engines.pdf.tools import (
+    ai,
     compare,
     compress,
     edit,
+    from_pdf,
     geometry,
     images,
     merge,
@@ -19,6 +21,7 @@ from app.engines.pdf.tools import (
     select_pages,
     sign,
     stamp,
+    to_pdf,
 )
 
 ToolFunction = Callable[[list[Path], Path, dict[str, Any]], dict[str, Any]]
@@ -47,4 +50,14 @@ TOOLS: dict[str, ToolFunction] = {
     "pdf-to-pdfa": pdfa.to_pdfa,
     "repair-pdf": repair.repair,
     "redact-pdf": redact.redact,
+    "word-to-pdf": to_pdf.word_to_pdf,
+    "powerpoint-to-pdf": to_pdf.powerpoint_to_pdf,
+    "excel-to-pdf": to_pdf.excel_to_pdf,
+    "html-to-pdf": to_pdf.html_to_pdf,
+    "pdf-to-word": from_pdf.pdf_to_word,
+    "pdf-to-excel": from_pdf.pdf_to_excel,
+    "pdf-to-powerpoint": from_pdf.pdf_to_powerpoint,
+    "pdf-to-markdown": from_pdf.pdf_to_markdown,
+    "ai-summarizer": ai.summarize,
+    "translate-pdf": ai.translate,
 }

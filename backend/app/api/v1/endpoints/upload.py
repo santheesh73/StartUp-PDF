@@ -21,6 +21,7 @@ from app.api.deps import (
 from app.core.config import settings
 from app.core.rate_limiter import RateLimiter, client_rate_key
 from app.db.job_repository import JobRepository
+from app.engines.office.package import OLE_MAGIC
 from app.schemas.error import ErrorResponse
 from app.schemas.upload import FileUploadResponse
 from app.storage.interface import FileStorage
@@ -45,6 +46,9 @@ TYPES = {
     ".docx": f"{OFFICE}wordprocessingml.document",
     ".pptx": f"{OFFICE}presentationml.presentation",
     ".xlsx": f"{OFFICE}spreadsheetml.sheet",
+    ".doc": "application/msword",
+    ".ppt": "application/vnd.ms-powerpoint",
+    ".xls": "application/vnd.ms-excel",
     ".html": "text/html", ".htm": "text/html",
     ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png",
     ".webp": "image/webp", ".bmp": "image/bmp",
@@ -106,6 +110,7 @@ def _content_type(file: BinaryIO, name: str) -> str:
         "image/webp": start[:4] == b"RIFF" and start[8:12] == b"WEBP",
         "image/bmp": start.startswith(b"BM"),
         "text/html": b"\x00" not in start,
+        **{TYPES[old]: start.startswith(OLE_MAGIC) for old in (".doc", ".ppt", ".xls")},
     }
     if not (signatures[kind] if kind in signatures else zipfile.is_zipfile(file)):
         raise _error(
