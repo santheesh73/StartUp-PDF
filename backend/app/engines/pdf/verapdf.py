@@ -34,7 +34,8 @@ def check(path: Path, level: str) -> tuple[bool, list[dict[str, Any]]]:
         )
     try:
         done = run_program(
-            [*start, "-f", level, "--format", "json", "--maxfailuresdisplayed", "1", str(path)],
+            [*start, "-f", level, "--format", "json", "--maxfailuresdisplayed", "1",
+             "--nonpdfext", str(path)],
             timeout=TIMEOUT,
         )
         job = json.loads(done.stdout)["report"]["jobs"][0]

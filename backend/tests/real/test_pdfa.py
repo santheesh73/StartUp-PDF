@@ -115,3 +115,9 @@ def test_validator_reports_ordinary_files_as_failed() -> None:
     assert verdict.isCompliant and PdfAValidator.validate(converted).isCompliant
     with pikepdf.open(io.BytesIO(converted)) as pdf:
         assert len(pdf.pages) == 3
+
+
+def test_pdfa_result_without_pdf_extension(tmp_path: Path) -> None:
+    """The worker writes results to files that end in .out, which veraPDF skips by default."""
+    out = tmp_path / "job.out"
+    assert run("pdf-to-pdfa", real("report.pdf"), out)["isCompliant"] is True

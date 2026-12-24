@@ -27,7 +27,7 @@ backend/
 │   │   └── logging.py           # Privacy-safe logging formatter
 │   ├── engines/
 │   │   ├── interfaces/          # Abstract engine definitions
-│   │   └── adapters/            # Phase 1 baseline engine adapter
+│   │   ├── adapters/            # Runs the tools for jobs
 │   └── schemas/                 # Pydantic schemas (Health, Job, Tool, Error)
 ├── tests/                       # Pytest test suite
 └── pyproject.toml               # Python package and dependency configuration
