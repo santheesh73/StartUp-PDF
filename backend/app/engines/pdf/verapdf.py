@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from app.core.config import settings
+from app.engines.external import run_program
 from app.engines.pdf.document import ToolError
 
 TIMEOUT = 120
@@ -32,9 +33,9 @@ def check(path: Path, level: str) -> tuple[bool, list[dict[str, Any]]]:
             "PDFA_VALIDATOR_UNAVAILABLE",
         )
     try:
-        done = subprocess.run(
+        done = run_program(
             [*start, "-f", level, "--format", "json", "--maxfailuresdisplayed", "1", str(path)],
-            capture_output=True, timeout=TIMEOUT,
+            timeout=TIMEOUT,
         )
         job = json.loads(done.stdout)["report"]["jobs"][0]
         if "validationResult" not in job:

@@ -9,6 +9,8 @@ from app.engines.pdf.pages import parse_pages, rotation
 from app.engines.pdf.registry import TOOLS
 
 PdfParsingError = InvalidPdf
+# These tools keep signatures or report on them themselves
+SIGNATURE_AWARE = {"sign-pdf", "compare-pdf", "compress-pdf", "pdf-to-pdfa", "redact-pdf"}
 
 
 class StandardPdfEngine(BackendPdfEngine):
@@ -34,6 +36,11 @@ class StandardPdfEngine(BackendPdfEngine):
         if not inputs:
             raise ValueError("At least one input file is required.")
         result = TOOLS[tool_id](inputs, output, parameters)
+        if tool_id not in SIGNATURE_AWARE and any(b"/ByteRange" in p.read_bytes() for p in inputs):
+            result["warnings"] = [
+                *result.get("warnings", []),
+                "The digital signature of the original does not apply to the new file.",
+            ]
         return {
             "toolId": tool_id, "outputFormat": "pdf", "engine": self.name,
             "outputSizeBytes": output.stat().st_size, **result,
@@ -49,7 +56,7 @@ class StandardPdfEngine(BackendPdfEngine):
         return self.run(tool_id, [Path(p) for p in input_paths], Path(output_path), parameters)
 
     def inspect_pdf(self, content: bytes) -> dict[str, Any]:
-        with open_document(content, allow_encrypted=True) as pdf:
+        with open_document(content, allow_encrypted=True, allow_damaged=True) as pdf:
             return {
                 "version": f"%PDF-{pdf.pdf_version}",
                 "pageCount": len(pdf.pages),

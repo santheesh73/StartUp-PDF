@@ -268,3 +268,27 @@ def test_shared_resources_do_not_keep_images_of_deleted_pages(tmp_path: Path) ->
 def test_page_text_helper_reads_the_fixture() -> None:
     assert marker(1) in page_text(real("report.pdf"), 1)
     assert io.BytesIO(real("report.pdf").read_bytes()).read(5) == b"%PDF-"
+
+
+@pytest.mark.parametrize("tool", sorted(set(TOOLS) - {"repair-pdf", "jpg-to-pdf", "scan-to-pdf"}))
+@pytest.mark.parametrize("missing", ["part of page 3", "all of page 3"])
+def test_lost_pages_are_never_returned_as_blank_pages(
+    tool: str, missing: str, tmp_path: Path
+) -> None:
+    data = real("truncated.pdf").read_bytes()
+    if missing == "all of page 3":
+        data = data[: data.index(b"12 0 obj")]
+    source = tmp_path / "in.pdf"
+    source.write_bytes(data)
+    out = tmp_path / "out.pdf"
+    with pytest.raises(ToolError) as error:
+        TOOLS[tool]([source, source], out, {
+            "order": [3, 2, 1], "pages": "1", "ranges": "1; 2-3", "angle": 90, "text": "DRAFT",
+            "password": "secret-42", "signerName": "Asha", "terms": ["SECRET"],
+            "margins": {"top": 10}, "fieldValues": {"a": "b"},
+            "operations": [
+                {"type": "text", "pageNumber": 1, "text": "Added", "x": 60, "y": 60}
+            ],
+        })
+    assert error.value.code == "INVALID_PDF"
+    assert not out.exists()

@@ -9,7 +9,13 @@ from pikepdf import Array, Dictionary, Name, Pdf
 from pikepdf.models.metadata import decode_pdf_date, encode_pdf_date
 
 from app.engines.pdf import verapdf
-from app.engines.pdf.document import InvalidParameters, ToolError, dictionaries, open_document
+from app.engines.pdf.document import (
+    InvalidParameters,
+    ToolError,
+    complete_trailer,
+    dictionaries,
+    open_document,
+)
 from app.engines.pdf.icc import srgb_profile
 from app.engines.pdf.substitute import embed_missing_fonts
 from app.engines.pdf.tools.compress import has_signatures
@@ -55,6 +61,7 @@ def to_pdfa(inputs: list[Path], output: Path, parameters: dict[str, Any]) -> dic
         _metadata(pdf, level)
         output.parent.mkdir(parents=True, exist_ok=True)
         old = level == "PDF/A-1b"
+        complete_trailer(pdf)
         pdf.save(
             output,
             min_version="1.4" if old else "1.7",

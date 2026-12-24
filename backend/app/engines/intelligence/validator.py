@@ -72,7 +72,7 @@ class PdfValidationService:
         except ToolError as err:
             check("structure_parse", False, "", err.message)
         if info is not None:
-            with open_document(content, allow_encrypted=True) as pdf:
+            with open_document(content, allow_encrypted=True, allow_damaged=True) as pdf:
                 problems = len(pdf.check_pdf_syntax()) + len(pdf.get_warnings())
             check("syntax", not problems, "The structure has no errors.",
                   f"The structure has {problems} error(s). Repair the file.")

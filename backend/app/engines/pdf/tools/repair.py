@@ -10,6 +10,7 @@ from app.engines.pdf.document import (
     InvalidPdf,
     ToolError,
     document_bytes,
+    names_page_contents,
     open_document,
 )
 from app.engines.pdf.images import Renderer
@@ -17,7 +18,7 @@ from app.engines.pdf.images import Renderer
 
 def _open(source: Path, output: Path) -> pikepdf.Pdf:
     try:
-        return open_document(source)
+        return open_document(source, allow_damaged=True)
     except InvalidPdf:
         pass
     # PDFium rebuilds some files that qpdf gives up on
@@ -31,7 +32,7 @@ def _open(source: Path, output: Path) -> pikepdf.Pdf:
         finally:
             document.close()
             copy.unlink(missing_ok=True)
-        return open_document(data)
+        return open_document(data, allow_damaged=True)
     except (pdfium.PdfiumError, InvalidPdf, OSError) as err:
         raise ToolError(
             "The file is damaged too badly. No pages could be recovered.", "REPAIR_FAILED"
@@ -55,7 +56,7 @@ def repair(inputs: list[Path], output: Path, parameters: dict[str, Any]) -> dict
                 page.obj.MediaBox = pikepdf.Array([0, 0, 612, 792])
         data = document_bytes(pdf)
     empty = []
-    with open_document(data) as fixed:
+    with open_document(data, allow_damaged=True) as fixed:
         if fixed.check_pdf_syntax():
             raise ToolError("The file could not be repaired completely.", "REPAIR_FAILED")
         count = len(fixed.pages)
@@ -63,7 +64,7 @@ def repair(inputs: list[Path], output: Path, parameters: dict[str, Any]) -> dict
             if not _content(page) and not page.obj.get("/Annots"):
                 empty.append(index + 1)
     # Without this entry the pages were already empty before the damage
-    had_content = any(word in inputs[0].read_bytes() for word in (b"/Contents", b"/ObjStm"))
+    had_content = names_page_contents(inputs[0])
     if len(empty) == count and problems and had_content:
         raise ToolError(
             "The file is damaged too badly. The pages have no content.", "REPAIR_FAILED"

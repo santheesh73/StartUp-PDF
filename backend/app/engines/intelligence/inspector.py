@@ -82,7 +82,10 @@ class PdfDocumentInspectionService:
 
     @classmethod
     def inspect(cls, content: bytes) -> PdfDocumentInspection:
-        with open_document(content, allow_encrypted=True) as pdf, Renderer(content) as renderer:
+        with (
+            open_document(content, allow_encrypted=True, allow_damaged=True) as pdf,
+            Renderer(content) as renderer,
+        ):
             fonts: set[str] = set()
             annotations: list[dict[str, Any]] = []
             pages = []

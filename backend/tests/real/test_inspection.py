@@ -30,7 +30,8 @@ def test_inspection_agrees_with_pikepdf(name: str) -> None:
         assert found.hasAcroForm == ("/AcroForm" in pdf.Root)
         for page, info in zip(pdf.pages, found.pages, strict=True):
             box = [float(v) for v in page.cropbox]
-            assert (info.width, info.height) == pytest.approx((box[2] - box[0], box[3] - box[1]), abs=0.01)
+            size = (box[2] - box[0], box[3] - box[1])
+            assert (info.width, info.height) == pytest.approx(size, abs=0.01)
     assert PdfValidationService.validate(content).isValid
 
 

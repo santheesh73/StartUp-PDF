@@ -8,3 +8,17 @@
 | 4 | The six Office converters built on `claude/eager-knuth-ksxqcv` before this brief will be brought in during Phase 5. | They must meet the stricter rules here first. |
 | 5 | Noto Sans fonts for Latin and nine Indian scripts are bundled (OFL 1.1). | Added text must render without fonts installed on the server. |
 | 6 | veraPDF 1.30.4 (command line) is used from Maven Central. It runs as a separate program. | It is dual-licensed GPL-3.0 / MPL-2.0. We use it under MPL-2.0 and do not link to it. |
+| 7 | A tool becomes available on the server after its real-file tests pass, and on the website only after a browser test has run it (Phase 4). Organize Pages keeps its earlier website status until then. | A page can still send wrong settings. Compare, for example, submits only one file today. |
+| 8 | All tools except Repair refuse a file whose page contents were cut off (`INVALID_PDF`). | The result would hold blank pages. Repair names the pages without content. |
+| 9 | Compress returns the rewritten file if the original was damaged, even if it is not smaller, and says so. | Returning the original would return a damaged file. |
+| 10 | Text is searched with PDFium and with our own normalised search. | PDFium alone misses text that is split or spelled with ligatures. |
+| 11 | Redaction also removes bookmarks and links that lead to redacted pages. | Their titles and names can repeat the hidden text. |
+| 12 | Protect creates a random owner password if none is given. Unlock accepts the user or the owner password and refuses files without protection. | An empty owner password would allow anyone to remove the restrictions. An unchanged file must not count as success. |
+| 13 | Images become pages at 150 pixels per inch. | Usual for phone photos. The page size can be chosen instead. |
+| 14 | Crop hides the margin and says that the content is still in the file. | That is what the PDF crop box does. Redact is the tool for removal. |
+| 15 | OCR skips pages that already have at least 50 characters. | A second text layer would double the text in searches. |
+| 16 | Highlights and notes are real annotations. Replace Text fails if it cannot replace the text. | No partial success. |
+| 17 | Saving a form removes XFA data. | Otherwise some programs would show the old values. |
+| 18 | PDF/A defaults to level 2b. The result is returned only if veraPDF accepts it. Missing standard fonts are replaced with Liberation fonts (OFL). Attachments stay only in 3b. | These are the rules of the standard. |
+| 19 | Accessibility repair refuses alternative texts for images. | The old code accepted them and did nothing. |
+| 20 | One job may use 2 GB of memory and 300 seconds. Both are settings. | Recognising text on a long scan takes minutes. |

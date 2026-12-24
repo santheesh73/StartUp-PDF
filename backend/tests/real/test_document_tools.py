@@ -399,3 +399,14 @@ def test_sign_outside_of_the_page_is_refused(tmp_path: Path) -> None:
             run("sign-pdf", real("report.pdf"), tmp_path / "out.pdf",
                 visualSignature={"signerName": "A", **visual})
 
+
+
+@pytest.mark.parametrize("name", ["truncated.pdf", "damaged_xref.pdf"])
+def test_compress_never_returns_a_damaged_file(tmp_path: Path, name: str) -> None:
+    out = tmp_path / "out.pdf"
+    try:
+        pages = run("compress-pdf", real(name), out)["pageCount"]
+    except ToolError as err:
+        assert err.code == "INVALID_PDF" and not out.exists()
+    else:
+        assert_valid_output(out, pages)

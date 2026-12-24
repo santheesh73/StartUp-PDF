@@ -29,7 +29,8 @@ class Settings(BaseSettings):
 
     # Concurrency and execution limits
     MAX_CONCURRENT_JOBS: int = 4
-    PROCESSING_TIMEOUT_SECONDS: int = 60
+    PROCESSING_TIMEOUT_SECONDS: int = 300
+    JOB_MEMORY_LIMIT_MB: int = 2048  # For one job process, on Linux
     JOB_RETENTION_MINUTES: int = 120
 
     # Authentication & Multi-Tenancy

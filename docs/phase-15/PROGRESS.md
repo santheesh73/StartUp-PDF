@@ -8,8 +8,8 @@ Brief: [MASTER-PROMPT.md](MASTER-PROMPT.md). Decisions: [DECISIONS.md](DECISIONS
 | --- | --- |
 | 0 Environment | Done |
 | 1 Stop the harm | Done |
-| 2 PDF engine | In progress |
-| 3 Jobs and safety | Not started |
+| 2 PDF engine | Done: 23 tools pass on the server (`scripts/real_file_matrix.py`: 414 combinations, 0 unexpected) |
+| 3 Jobs and safety | In progress |
 | 4 Contracts and website | Not started |
 | 5 Unfinished tools | Not started |
 | 6 Mobile | Not started |
@@ -45,9 +45,13 @@ Brief: [MASTER-PROMPT.md](MASTER-PROMPT.md). Decisions: [DECISIONS.md](DECISIONS
 ## Resume
 
 ```bash
-cd backend && python -m venv .venv && . .venv/bin/activate && pip install -e ".[dev]"
+cd backend && python -m venv .venv && . .venv/bin/activate && pip install -r requirements.lock -e ".[dev]"
 ```
 
 ```bash
-python -m pytest
+VERAPDF_PATH=/path/to/verapdf.jar python -m pytest -n 4
+```
+
+```bash
+VERAPDF_PATH=/path/to/verapdf.jar python ../scripts/real_file_matrix.py --images /tmp/matrix
 ```

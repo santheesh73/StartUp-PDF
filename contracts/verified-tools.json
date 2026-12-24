@@ -1,12 +1,177 @@
 {
   "description": "Evidence that a tool works on a platform. A tool may be 'available' on a platform only if every test listed here exists and passes. The website runs its tools on the server, so its evidence includes the server tests.",
   "tools": {
+    "merge-pdf": {
+      "server": [
+        "backend/tests/real/test_page_tools.py::test_merge_real_files",
+        "backend/tests/real/test_page_tools.py::test_merge_keeps_bookmarks_and_links_real_files",
+        "backend/tests/real/test_page_tools.py::test_merge_two_forms_with_equal_names_real_files",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ]
+    },
+    "split-pdf": {
+      "server": [
+        "backend/tests/real/test_page_tools.py::test_deleted_pages_leave_no_trace_real_files",
+        "backend/tests/real/test_page_tools.py::test_remaining_bookmarks_still_work_real_files",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ]
+    },
+    "extract-pages": {
+      "server": [
+        "backend/tests/real/test_page_tools.py::test_deleted_pages_leave_no_trace_real_files",
+        "backend/tests/real/test_page_tools.py::test_remaining_bookmarks_still_work_real_files",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ]
+    },
+    "remove-pages": {
+      "server": [
+        "backend/tests/real/test_page_tools.py::test_deleted_pages_leave_no_trace_real_files",
+        "backend/tests/real/test_page_tools.py::test_removing_the_form_page_removes_its_values_real_files",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ]
+    },
     "organize-pages": {
       "server": [
-        "backend/tests/real/test_organize.py::test_organize_pages_real_files"
+        "backend/tests/real/test_page_tools.py::test_organize_real_files",
+        "backend/tests/real/test_organize.py::test_organize_pages_real_files",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
       ],
       "website": [
-        "backend/tests/real/test_organize.py::test_organize_pages_real_files"
+        "backend/tests/real/test_page_tools.py::test_organize_real_files",
+        "backend/tests/real/test_organize.py::test_organize_pages_real_files",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ]
+    },
+    "rotate-pdf": {
+      "server": [
+        "backend/tests/real/test_page_tools.py::test_rotate_real_files",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ]
+    },
+    "crop-pdf": {
+      "server": [
+        "backend/tests/real/test_page_tools.py::test_crop_real_files",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ]
+    },
+    "page-numbers": {
+      "server": [
+        "backend/tests/real/test_page_tools.py::test_page_numbers_real_files",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ]
+    },
+    "watermark": {
+      "server": [
+        "backend/tests/real/test_page_tools.py::test_watermark_real_files",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ]
+    },
+    "compress-pdf": {
+      "server": [
+        "backend/tests/real/test_document_tools.py::test_compress_real_files",
+        "backend/tests/real/test_document_tools.py::test_compress_large_photo_real_files",
+        "backend/tests/real/test_document_tools.py::test_compress_never_returns_a_damaged_file",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ]
+    },
+    "repair-pdf": {
+      "server": [
+        "backend/tests/real/test_security_tools.py::test_repair_damaged_real_files",
+        "backend/tests/real/test_security_tools.py::test_repair_keeps_good_real_files",
+        "backend/tests/real/test_security_tools.py::test_repair_hopeless_files"
+      ]
+    },
+    "protect-pdf": {
+      "server": [
+        "backend/tests/real/test_security_tools.py::test_protect_and_unlock_real_files",
+        "backend/tests/real/test_security_tools.py::test_protect_title_is_unreadable_real_files",
+        "backend/tests/real/test_security_tools.py::test_protect_permissions_real_files",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ]
+    },
+    "unlock-pdf": {
+      "server": [
+        "backend/tests/real/test_security_tools.py::test_unlock_real_files",
+        "backend/tests/real/test_security_tools.py::test_unlock_wrong_password_real_files",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ]
+    },
+    "redact-pdf": {
+      "server": [
+        "backend/tests/real/test_security_tools.py::test_redact_text_real_files",
+        "backend/tests/real/test_security_tools.py::test_redact_covers_the_right_place_real_files",
+        "backend/tests/real/test_security_tools.py::test_redact_regions_real_files",
+        "backend/tests/real/test_security_tools.py::test_redact_nothing_found_real_files",
+        "backend/tests/real/test_security_tools.py::test_redact_form_values_real_files",
+        "backend/tests/real/test_security_tools.py::test_redact_only_hidden_text_real_files",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ]
+    },
+    "sign-pdf": {
+      "server": [
+        "backend/tests/real/test_document_tools.py::test_sign_digitally_real_files",
+        "backend/tests/real/test_document_tools.py::test_sign_visually_real_files",
+        "backend/tests/real/test_document_tools.py::test_sign_with_own_certificate_real_files",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ]
+    },
+    "compare-pdf": {
+      "server": [
+        "backend/tests/real/test_document_tools.py::test_compare_same_file_real_files",
+        "backend/tests/real/test_document_tools.py::test_compare_changes_real_files",
+        "backend/tests/real/test_document_tools.py::test_compare_inserted_page_real_files",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ]
+    },
+    "pdf-to-jpg": {
+      "server": [
+        "backend/tests/real/test_document_tools.py::test_pdf_to_jpg_real_files",
+        "backend/tests/real/test_document_tools.py::test_pdf_to_jpg_selected_page_real_files",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ]
+    },
+    "jpg-to-pdf": {
+      "server": [
+        "backend/tests/real/test_document_tools.py::test_images_to_pdf_match_the_source_real_files",
+        "backend/tests/real/test_document_tools.py::test_images_with_margin_and_page_size_real_files"
+      ]
+    },
+    "scan-to-pdf": {
+      "server": [
+        "backend/tests/real/test_document_tools.py::test_images_to_pdf_match_the_source_real_files",
+        "backend/tests/real/test_document_tools.py::test_scan_to_pdf_with_ocr_real_files"
+      ]
+    },
+    "ocr-pdf": {
+      "server": [
+        "backend/tests/real/test_document_tools.py::test_ocr_scan_real_files",
+        "backend/tests/real/test_document_tools.py::test_ocr_text_lies_on_the_words_real_files",
+        "backend/tests/real/test_document_tools.py::test_ocr_tamil_real_files",
+        "backend/tests/real/test_document_tools.py::test_ocr_refuses_real_files",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ]
+    },
+    "pdf-to-pdfa": {
+      "server": [
+        "backend/tests/real/test_pdfa.py::test_result_is_pdfa_and_looks_the_same",
+        "backend/tests/real/test_pdfa.py::test_nothing_is_claimed_without_the_validator",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ]
+    },
+    "edit-pdf": {
+      "server": [
+        "backend/tests/real/test_edit_tools.py::test_edit_text_and_shapes_real_files",
+        "backend/tests/real/test_edit_tools.py::test_every_shape_is_visible_at_its_place_real_files",
+        "backend/tests/real/test_edit_tools.py::test_insert_picture_real_files",
+        "backend/tests/real/test_edit_tools.py::test_replace_text_real_files",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ]
+    },
+    "pdf-forms": {
+      "server": [
+        "backend/tests/real/test_edit_tools.py::test_pdf_forms_real_files",
+        "backend/tests/real/test_edit_tools.py::test_all_field_types_real_files",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
       ]
     }
   }

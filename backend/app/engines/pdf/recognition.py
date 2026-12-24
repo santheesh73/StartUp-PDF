@@ -8,6 +8,7 @@ from pathlib import Path
 
 from PIL import Image
 
+from app.engines.external import run_program
 from app.engines.pdf.document import InvalidParameters, ToolError
 
 DPI = 300
@@ -27,7 +28,7 @@ def languages() -> list[str]:
     found = shutil.which("tesseract")
     if not found:
         return []
-    done = subprocess.run([found, "--list-langs"], capture_output=True, text=True, timeout=30)
+    done = run_program([found, "--list-langs"], timeout=30, text=True)
     names = [line.strip() for line in done.stdout.splitlines()[1:]]
     return sorted(n for n in names if n and n != "osd")
 
@@ -54,11 +55,10 @@ def text_layer(image: Image.Image, language: str, folder: Path, dpi: int = DPI) 
     source, target = folder / "page.png", folder / "page"
     image.save(source)
     try:
-        subprocess.run(
+        run_program(
             [_program(), str(source), str(target), "-l", language, "--dpi", str(dpi),
              "-c", "textonly_pdf=1", "pdf"],
-            capture_output=True, check=True, timeout=PAGE_TIMEOUT,
-            env={**os.environ, "OMP_THREAD_LIMIT": "1"},
+            check=True, timeout=PAGE_TIMEOUT, env={**os.environ, "OMP_THREAD_LIMIT": "1"},
         )
         return target.with_suffix(".pdf").read_bytes()
     except subprocess.TimeoutExpired as err:

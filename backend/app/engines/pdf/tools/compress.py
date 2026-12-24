@@ -10,12 +10,24 @@ from pikepdf import Array, Dictionary, Name, Pdf
 from PIL import Image
 
 from app.core.config import settings
-from app.engines.pdf.document import InvalidParameters, dictionaries, number, open_document
+from app.engines.pdf.document import (
+    InvalidParameters,
+    complete_trailer,
+    dictionaries,
+    number,
+    open_document,
+)
 from app.engines.pdf.images import jpeg_bytes
 from app.engines.pdf.pages import visible_box
 
 # Profile -> (resolution limit for images, JPEG quality)
 PROFILES = {"high_quality": (300, 88), "recommended": (150, 75), "maximum": (100, 50)}
+
+
+def _is_damaged(source: Path) -> bool:
+    with open_document(source, allow_damaged=True) as pdf:
+        problems = pdf.check_pdf_syntax()
+        return bool(problems or pdf.get_warnings())
 
 
 def compress(inputs: list[Path], output: Path, parameters: dict[str, Any]) -> dict[str, Any]:
@@ -50,6 +62,7 @@ def compress(inputs: list[Path], output: Path, parameters: dict[str, Any]) -> di
         pdf.remove_unreferenced_resources()
         output.parent.mkdir(parents=True, exist_ok=True)
         pikepdf.settings.set_flate_compression_level(9)
+        complete_trailer(pdf)
         pdf.save(
             output,
             compress_streams=True,
@@ -59,7 +72,11 @@ def compress(inputs: list[Path], output: Path, parameters: dict[str, Any]) -> di
     after = output.stat().st_size
     warnings = []
     reduced = after < before
-    if not reduced:
+    if not reduced and _is_damaged(source):
+        # Never return a damaged file, so keep the rewritten one
+        applied = ["Rewrote the damaged file"]
+        warnings.append("The file was damaged and has been rewritten. It did not become smaller.")
+    elif not reduced:
         shutil.copyfile(source, output)
         after, applied = before, []
         warnings.append("This file cannot be made smaller. The result is the original file.")

@@ -85,7 +85,9 @@ class PdfSecurityInspectionEngine:
         scripts = launches = files = 0
         links: list[str] = []
         link_count = 0
-        with open_document(pdf_bytes, allow_encrypted=True, check_pages=False) as pdf:
+        with open_document(
+            pdf_bytes, allow_encrypted=True, check_pages=False, allow_damaged=True
+        ) as pdf:
             encrypted = pdf.is_encrypted
             algorithm, bits, mask = None, None, -4
             if encrypted:

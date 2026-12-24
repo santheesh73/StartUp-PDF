@@ -51,12 +51,16 @@ def open_document(
     *,
     allow_encrypted: bool = False,
     check_pages: bool = True,
+    allow_damaged: bool = False,
 ) -> Pdf:
     """Open a PDF for processing.
 
     Encrypted files are refused, even if they open without a password, because saving
     them would silently drop their protection. Unlock and the inspection pages ask for
     them with `allow_encrypted`.
+
+    Files that lost page contents are refused too, because the result would have blank
+    pages. Repair and the inspection pages use `allow_damaged`.
     """
     stream = io.BytesIO(source) if isinstance(source, bytes) else source
     try:
@@ -72,10 +76,31 @@ def open_document(
             raise PasswordProblem("This PDF is protected. Unlock it first.")
         if check_pages:
             check_page_count(pdf)
+            if not allow_damaged and has_lost_contents(pdf, source):
+                raise InvalidPdf("The file is damaged and parts are missing. Repair it first.")
     except Exception:
         pdf.close()
         raise
     return pdf
+
+
+def names_page_contents(source: Path | str | bytes) -> bool:
+    """Whether any page of the file had contents, even if damage has cut them off."""
+    data = source if isinstance(source, bytes) else Path(source).read_bytes()
+    return b"/Contents" in data or b"/ObjStm" in data
+
+
+def has_lost_contents(pdf: Pdf, source: Path | str | bytes) -> bool:
+    """Whether damage has made a page or a part of it disappear."""
+    empty = 0
+    for page in pdf.pages:
+        contents = page.obj.get("/Contents")  # Reading it also finds damage
+        parts = list(contents) if isinstance(contents, Array) else [contents]
+        empty += not any(isinstance(part, pikepdf.Stream) for part in parts)
+    warnings = pdf.get_warnings()
+    if any("treating stream as empty" in str(w) for w in warnings):
+        return True
+    return bool(warnings) and empty > 0 and names_page_contents(source)
 
 
 def dictionaries(pdf: Pdf) -> list[Any]:
@@ -119,11 +144,11 @@ def check_page_count(pdf: Pdf) -> int:
 
 def save_document(pdf: Pdf, output: Path, encryption: pikepdf.Encryption | None = None) -> None:
     output.parent.mkdir(parents=True, exist_ok=True)
-    _complete_trailer(pdf)
+    complete_trailer(pdf)
     pdf.save(output, encryption=encryption or False)
 
 
-def _complete_trailer(pdf: Pdf) -> None:
+def complete_trailer(pdf: Pdf) -> None:
     """qpdf writes the size only if the file had one, which damaged files may lack."""
     if "/Size" not in pdf.trailer:
         pdf.trailer["/Size"] = 1
@@ -131,7 +156,7 @@ def _complete_trailer(pdf: Pdf) -> None:
 
 def document_bytes(pdf: Pdf, encryption: pikepdf.Encryption | None = None) -> bytes:
     buffer = io.BytesIO()
-    _complete_trailer(pdf)
+    complete_trailer(pdf)
     pdf.save(buffer, encryption=encryption or False)
     return buffer.getvalue()
 
