@@ -16,6 +16,7 @@ dependencies = [
     "python-multipart>=0.0.12",
     "cryptography>=42.0.0",
     "pillow==13.0.0",
+    "pyyaml>=6.0",
     "pikepdf>=10.19.0,<11",
     "pypdfium2>=5.16.0,<6",
     "pyhanko>=0.38.2,<0.39",
@@ -36,6 +37,7 @@ dev = [
     "ruff>=0.6.0",
     "mypy>=1.11.0",
     "types-pillow>=10.0.0",
+    "types-PyYAML>=6.0",
     "types-reportlab>=5.0.0",
 ]
 

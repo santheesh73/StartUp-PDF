@@ -125,7 +125,9 @@ python-dotenv==1.2.4
 python-multipart==0.0.37
     # via startup-pdf-backend (pyproject.toml)
 pyyaml==6.0.5
-    # via uvicorn
+    # via
+    #   startup-pdf-backend (pyproject.toml)
+    #   uvicorn
 reportlab==5.2.0
     # via startup-pdf-backend (pyproject.toml)
 starlette==1.11.2

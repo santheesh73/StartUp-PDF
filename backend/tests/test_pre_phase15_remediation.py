@@ -7,6 +7,7 @@ from uuid import uuid4
 
 from fastapi.testclient import TestClient
 
+from app.core.config import settings
 from app.core.rate_limiter import RateLimiter
 from app.db.database import DatabaseManager
 from app.db.job_repository import JobRepository
@@ -169,7 +170,7 @@ def test_auth_lifecycle_and_multi_tenant_isolation(client: TestClient) -> None:
     login_a = client.post("/api/v1/auth/login", json={"email": u_a, "password": "Password123!"})
     assert login_a.status_code == 200
     tok_a = login_a.json()["accessToken"]
-    ref_a = login_a.json()["refreshToken"]
+    ref_a = login_a.cookies["refresh_token"]
     hdr_a = {"Authorization": f"Bearer {tok_a}"}
 
     login_b = client.post("/api/v1/auth/login", json={"email": u_b, "password": "Password123!"})
@@ -187,7 +188,10 @@ def test_auth_lifecycle_and_multi_tenant_isolation(client: TestClient) -> None:
     assert client.get(f"/api/v1/jobs/{job_a}").status_code == 403
 
     # Refresh token rotation
-    ref_res = client.post("/api/v1/auth/refresh", json={"refreshToken": ref_a})
+    ref_res = client.post(
+        "/api/v1/auth/refresh",
+        headers={"Cookie": f"refresh_token={ref_a}", "Origin": settings.CORS_ORIGINS[0]},
+    )
     assert ref_res.status_code == 200
     new_tok_a = ref_res.json()["accessToken"]
     me_res = client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {new_tok_a}"})

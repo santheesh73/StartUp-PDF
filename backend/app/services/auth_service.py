@@ -220,23 +220,17 @@ class AuthService:
         email = str(payload["email"])
         refresh_hash = hashlib.sha256(refresh_token.encode("utf-8")).hexdigest()
 
-        with self.db.connection() as conn:
-            row = conn.execute(
-                "SELECT refresh_token_hash, revoked FROM sessions WHERE jti = ?;",
-                (old_jti,),
-            ).fetchone()
-            if (
-                not row
-                or int(row["revoked"]) != 0
-                or not hmac.compare_digest(str(row["refresh_token_hash"]), refresh_hash)
-            ):
-                raise HTTPException(
-                    status_code=status.HTTP_401_UNAUTHORIZED,
-                    detail={"code": "INVALID_REFRESH_TOKEN", "message": "Refresh token invalid."},
-                )
-            conn.execute("BEGIN IMMEDIATE;")
-            conn.execute("UPDATE sessions SET revoked = 1 WHERE jti = ?;", (old_jti,))
-            conn.execute("COMMIT;")
+        with self.db.connection() as conn:  # In one step, so that a token works only once
+            used = conn.execute(
+                "UPDATE sessions SET revoked = 1 "
+                "WHERE jti = ? AND revoked = 0 AND refresh_token_hash = ?;",
+                (old_jti, refresh_hash),
+            ).rowcount
+        if not used:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail={"code": "INVALID_REFRESH_TOKEN", "message": "Refresh token invalid."},
+            )
 
         return self._issue_session_tokens(user_id=user_id, email=email)
 

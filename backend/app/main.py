@@ -11,6 +11,7 @@ from app.core.catalog import load_catalog
 from app.core.config import settings
 from app.core.logging import logger
 from app.engines.pdf.document import ToolError
+from app.schemas.error import ErrorResponse
 
 
 @asynccontextmanager
@@ -136,7 +137,12 @@ async def validation_exception_handler(
             "code": "VALIDATION_ERROR",
             "error": "VALIDATION_ERROR",
             "message": "The submitted payload failed schema validation.",
-            "details": {"errors": exc.errors()},
+            "details": {
+                "errors": [  # Without the input, which can be a password
+                    {"type": e["type"], "loc": list(e["loc"]), "msg": e["msg"]}
+                    for e in exc.errors()
+                ]
+            },
             "correlationId": correlation_id,
             "retryable": False,
         },
@@ -163,10 +169,12 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
 
 
 # Attach Versioned API Router
-app.include_router(api_router, prefix=settings.API_V1_STR)
+app.include_router(
+    api_router, prefix=settings.API_V1_STR, responses={422: {"model": ErrorResponse}}
+)
 
 
-@app.get("/")
+@app.get("/", include_in_schema=False)
 async def root() -> dict[str, str]:
     return {
         "message": "Startup-PDF Processing Backend",
