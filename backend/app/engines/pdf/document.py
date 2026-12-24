@@ -95,11 +95,19 @@ def check_page_count(pdf: Pdf) -> int:
 
 def save_document(pdf: Pdf, output: Path, encryption: pikepdf.Encryption | None = None) -> None:
     output.parent.mkdir(parents=True, exist_ok=True)
+    _complete_trailer(pdf)
     pdf.save(output, encryption=encryption or False)
+
+
+def _complete_trailer(pdf: Pdf) -> None:
+    """qpdf writes the size only if the file had one, which damaged files may lack."""
+    if "/Size" not in pdf.trailer:
+        pdf.trailer["/Size"] = 1
 
 
 def document_bytes(pdf: Pdf, encryption: pikepdf.Encryption | None = None) -> bytes:
     buffer = io.BytesIO()
+    _complete_trailer(pdf)
     pdf.save(buffer, encryption=encryption or False)
     return buffer.getvalue()
 

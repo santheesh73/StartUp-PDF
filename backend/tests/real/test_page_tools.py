@@ -20,17 +20,10 @@ from tests.real.helpers import (
     page_text,
     pdfium_text,
     render,
+    run,
 )
 
 FILES = [f for f in THREE_PAGE_TEXT if f != "truncated.pdf"]
-
-
-def run(tool: str, inputs: Path | list[Path], output: Path, **parameters: Any) -> dict[str, Any]:
-    paths = inputs if isinstance(inputs, list) else [inputs]
-    before = [p.read_bytes() for p in paths]
-    result = TOOLS[tool](paths, output, parameters)
-    assert [p.read_bytes() for p in paths] == before, "The original file was changed"
-    return result
 
 
 def looks_like(a: Path, page_a: int, b: Path, page_b: int, limit: float = 0.001) -> None:

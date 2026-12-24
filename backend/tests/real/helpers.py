@@ -2,6 +2,8 @@
 
 import asyncio
 import io
+import os
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -15,6 +17,7 @@ from pdfminer.pdfpage import PDFPage
 from PIL import Image
 
 from app.engines.adapters.standard_engine import StandardPdfEngine
+from app.engines.pdf.registry import TOOLS
 
 
 def run_tool(
@@ -30,6 +33,14 @@ def run_tool(
             parameters=parameters,
         )
     )
+    assert [p.read_bytes() for p in paths] == before, "The original file was changed"
+    return result
+
+
+def run(tool: str, inputs: Path | list[Path], output: Path, **parameters: Any) -> dict[str, Any]:
+    paths = inputs if isinstance(inputs, list) else [inputs]
+    before = [p.read_bytes() for p in paths]
+    result = TOOLS[tool](paths, output, parameters)
     assert [p.read_bytes() for p in paths] == before, "The original file was changed"
     return result
 
@@ -141,3 +152,15 @@ def dark(image: Any, box: tuple[float, float, float, float], limit: int = 110) -
 
 def to_image(array: Any) -> Image.Image:
     return Image.fromarray(array)
+
+
+def read_image(array: Any) -> str:
+    """Read the words in a picture with Tesseract, as a person would."""
+    buffer = io.BytesIO()
+    to_image(array).save(buffer, "PNG")
+    done = subprocess.run(
+        ["tesseract", "stdin", "stdout", "--dpi", "216"], input=buffer.getvalue(),
+        capture_output=True, check=True, timeout=60,
+        env={**os.environ, "OMP_THREAD_LIMIT": "1"},  # Parallel tests fight for the cores
+    )
+    return done.stdout.decode()
