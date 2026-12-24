@@ -892,6 +892,29 @@ def test_excel_there_and_back(tmp_path: Path) -> None:
     assert sheet_rows(tmp_path / "b.xlsx") == [tuple(row) for row in rows]
 
 
+def test_markdown_keeps_the_marks_of_bold_text(tmp_path: Path) -> None:
+    source = make_pdf(
+        tmp_path / "a.pdf",
+        text_at(72, 700, "Plain text at the start of the page")
+        + "BT /F2 11 Tf 72 660 Td (Bold one) Tj 1 0 0 rg ( and red) Tj ET\n",
+    )
+    convert("pdf-to-markdown", source, tmp_path / "a.md")
+    lines = (tmp_path / "a.md").read_text("utf-8").split("\n")
+    assert "**Bold one and red**" in lines
+
+
+def test_a_title_above_a_table_is_a_heading(tmp_path: Path) -> None:
+    source = make_pdf(
+        tmp_path / "a.pdf",
+        "BT /F2 18 Tf 72 740 Td (Price list) Tj ET\n"
+        + grid([72, 172, 272], [700, 680, 660])
+        + text_at(76, 686, "Name") + text_at(176, 686, "Qty")
+        + text_at(76, 666, "Pear") + text_at(176, 666, "12"),
+    )
+    convert("pdf-to-markdown", source, tmp_path / "a.md")
+    assert (tmp_path / "a.md").read_text("utf-8").startswith("# Price list\n")
+
+
 def test_a_table_in_a_mostly_empty_grid_is_found(tmp_path: Path) -> None:
     source = make_pdf(
         tmp_path / "a.pdf",

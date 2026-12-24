@@ -887,6 +887,11 @@ def _mark_headings(pages: list[PageLayout]) -> None:
     for paragraph in paragraphs:
         for run in paragraph.runs:
             sizes[run.style.size] += len(run.text)
+    for page in pages:
+        for table in (b for b in page.blocks if isinstance(b, Table)):
+            for line in (line for cell in table.cells for line in cell.lines):
+                for word in line.words:
+                    sizes[word.style.size] += len(word.text)
     if not sizes:
         return
     body = sizes.most_common(1)[0][0]

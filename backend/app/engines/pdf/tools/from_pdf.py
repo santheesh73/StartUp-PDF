@@ -2,6 +2,7 @@
 
 import io
 import re
+from itertools import groupby
 from pathlib import Path
 from typing import Any
 
@@ -159,12 +160,12 @@ def _block(block: object) -> str:
 
 def _styled(runs: list[Run]) -> str:
     text = ""
-    for run in runs:
-        inner = _escape(run.text.replace("\t", " "))
+    # Neighbours that only differ in colour, size or font need no new marks
+    for mark, group in groupby(runs, lambda r: "**" * r.style.bold + "*" * r.style.italic):
+        inner = _escape("".join(run.text for run in group).replace("\t", " "))
         core = inner.strip()
-        mark = "**" * run.style.bold + "*" * run.style.italic
         text += inner.replace(core, f"{mark}{core}{mark}", 1) if core and mark else inner
-    return re.sub(r"(\*+)( ?)\1(?=\S)", r"\2", text).strip()
+    return text.strip()
 
 
 def _escape(text: str) -> str:
