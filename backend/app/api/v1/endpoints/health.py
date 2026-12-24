@@ -26,7 +26,7 @@ def _check_storage_writable() -> bool:
 
 
 @router.get("/health", response_model=HealthResponse)
-async def get_health() -> HealthResponse:
+def get_health() -> HealthResponse:
     """Return actual operational health of the FastAPI backend and connected subsystems."""
     storage_ok = _check_storage_writable()
     std_engine = StandardPdfEngine()
@@ -55,7 +55,7 @@ async def get_liveness() -> dict[str, str]:
 
 
 @router.get("/health/ready", summary="Readiness probe")
-async def get_readiness() -> dict[str, object]:
+def get_readiness() -> dict[str, object]:
     """Readiness probe verifying storage writability and core PDF engine availability."""
     storage_ok = _check_storage_writable()
     std_engine = StandardPdfEngine()

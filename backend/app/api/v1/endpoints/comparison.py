@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-from uuid import uuid4
 
 from fastapi import APIRouter, Depends, Request
 
@@ -14,13 +13,13 @@ from app.api.deps import (
     get_optional_user,
     get_rate_limiter,
     get_storage,
+    isolated,
+    store_output,
 )
 from app.core.config import settings
 from app.core.rate_limiter import RateLimiter
 from app.db.job_repository import JobRepository
-from app.engines.security.comparison import (
-    PdfComparisonEngine,
-)
+from app.engines.security.comparison import compare_with_report
 from app.schemas.error import ErrorResponse
 from app.schemas.security import (
     DimensionDiffSchema,
@@ -61,23 +60,13 @@ async def compare_documents(
     content1 = get_authorized_document_bytes(request.doc1FileId, storage, repo, current_user)
     content2 = get_authorized_document_bytes(request.doc2FileId, storage, repo, current_user)
 
-    report = PdfComparisonEngine.compare_documents(
-        content1,
-        content2,
-        doc1_filename=request.doc1Filename,
-        doc2_filename=request.doc2Filename,
+    report, report_pdf = await isolated(
+        compare_with_report, content1, content2, request.doc1Filename, request.doc2Filename
     )
-    report_pdf = PdfComparisonEngine.generate_report_pdf(report, content1, content2)
-
-    report_id = uuid4()
-    storage.save_output(
-        file_id=report_id,
-        filename=f"comparison_report_{report.doc1Filename}.pdf",
-        content=report_pdf,
-        content_type="application/pdf",
-        ttl_minutes=settings.FILE_RETENTION_MINUTES,
-    )
-    repo.record_file_owner(report_id, caller_id, "output")
+    report_id = store_output(
+        storage, repo, caller_id, request.doc1FileId,
+        f"comparison_report_{report.doc1Filename}.pdf", report_pdf,
+    ).file_id
 
     download_url = f"{settings.API_V1_STR}/jobs/{report_id}/download"
 

@@ -46,7 +46,7 @@ export function PreflightReview({
           <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0 mt-0.5" />
           <span>
             Processing takes place in isolated sandbox memory. Temporary files are automatically
-            purged within 60 minutes under retention policy.
+            deleted about 60 minutes after they were stored.
           </span>
         </div>
       </div>

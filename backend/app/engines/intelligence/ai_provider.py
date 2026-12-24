@@ -11,7 +11,7 @@ from typing import Any
 import httpx
 
 from app.core.config import settings
-from app.engines.pdf.document import open_document
+from app.engines.pdf.document import ToolError, open_document
 from app.engines.pdf.images import Renderer
 
 
@@ -64,13 +64,30 @@ class OpenAiCompatibleAiProvider(BaseAiProvider):
             ],
             "temperature": 0.2,
         }
-        async with httpx.AsyncClient(timeout=self._timeout) as client:
-            resp = await client.post(url, json=payload, headers=headers)
-            if resp.status_code == 429:
-                raise RuntimeError("AI provider rate limit exceeded; retry later.")
-            resp.raise_for_status()
-            data = resp.json()
-            return str(data["choices"][0]["message"]["content"]).strip()
+        try:
+            async with httpx.AsyncClient(timeout=self._timeout) as client:
+                resp = await client.post(url, json=payload, headers=headers)
+        except httpx.TimeoutException as err:
+            raise ToolError("The AI provider did not answer in time. Try again.",
+                            "AI_PROVIDER_TIMEOUT", retryable=True) from err
+        except httpx.HTTPError as err:
+            raise ToolError("The AI provider cannot be reached.",
+                            "AI_PROVIDER_ERROR", retryable=True) from err
+        if resp.status_code == 429:
+            raise ToolError("The AI provider is busy. Try again later.",
+                            "AI_PROVIDER_BUSY", retryable=True)
+        # The provider's own message is not passed on, because it can repeat document text
+        failed = ToolError("The AI provider returned an error.", "AI_PROVIDER_ERROR",
+                           {"providerStatus": resp.status_code}, retryable=resp.status_code >= 500)
+        if resp.status_code != 200:
+            raise failed
+        try:
+            answer = str(resp.json()["choices"][0]["message"]["content"] or "").strip()
+        except (ValueError, LookupError, TypeError) as err:
+            raise failed from err
+        if not answer:
+            raise failed
+        return answer
 
     async def summarize(self, text: str, max_words: int = 250) -> str:
         return await self._chat(
@@ -103,23 +120,22 @@ def get_ai_provider() -> BaseAiProvider:
     )
 
 
-async def extract_and_validate_ai_input(
-    pdf_bytes: bytes, user_consent: bool
-) -> tuple[str, int]:
-    """Verify explicit consent and extract bounded text for AI inference."""
+def require_consent(user_consent: bool) -> None:
     if not user_consent:
         raise AiConsentRequiredError(
             "Explicit userConsent=true is required before sending document text to an AI provider."
         )
+
+
+def extract_ai_input(pdf_bytes: bytes) -> tuple[str, int]:
+    """The text of a document, marked with page numbers, and its number of pages."""
     with open_document(pdf_bytes) as pdf, Renderer(pdf_bytes) as renderer:
         pages_text = [renderer.text(index) for index in range(len(pdf.pages))]
     joined = "\n\n".join(
         f"[Page {i + 1}]\n{txt.strip()}" for i, txt in enumerate(pages_text) if txt.strip()
     )
     if not joined:
-        raise ValueError(
-            "Document contains no extractable text layer; run OCR before AI processing."
-        )
+        raise ToolError("The document has no text. Use OCR first.", "NO_TEXT_FOUND")
     if len(joined) > settings.AI_MAX_INPUT_CHARS:
         joined = joined[: settings.AI_MAX_INPUT_CHARS]
     return joined, len(pages_text)

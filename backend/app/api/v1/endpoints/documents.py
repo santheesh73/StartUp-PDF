@@ -1,7 +1,8 @@
 """FastAPI Endpoints for Document Intelligence, AcroForm Inspection & Metadata Editing."""
 
+from functools import partial
 from typing import Any
-from uuid import UUID, uuid4
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request
 
@@ -12,6 +13,8 @@ from app.api.deps import (
     get_optional_user,
     get_rate_limiter,
     get_storage,
+    isolated,
+    store_output,
 )
 from app.core.config import settings
 from app.core.logging import logger
@@ -62,7 +65,7 @@ async def inspect_document(
 ) -> DocumentInspectionResponse:
     apply_processing_rate_limit(http_request, "documents", limiter, current_user)
     content = get_authorized_document_bytes(request.fileId, storage, repo, current_user)
-    insp = PdfDocumentInspectionService.inspect(content)
+    insp = await isolated(PdfDocumentInspectionService.inspect, content)
 
     pages = [
         PageAnalysisSchema(
@@ -131,7 +134,7 @@ async def validate_document(
 ) -> DocumentValidationResponse:
     apply_processing_rate_limit(http_request, "documents", limiter, current_user)
     content = get_authorized_document_bytes(request.fileId, storage, repo, current_user)
-    report = PdfValidationService.validate(content)
+    report = await isolated(PdfValidationService.validate, content)
 
     checks = [
         ValidationCheckSchema(name=c.name, passed=c.passed, message=c.message)
@@ -177,7 +180,7 @@ async def inspect_forms(
 ) -> FormInspectionResponse:
     apply_processing_rate_limit(http_request, "documents", limiter, current_user)
     content = get_authorized_document_bytes(request.fileId, storage, repo, current_user)
-    res = PdfFormEngine.inspect_forms(content)
+    res = await isolated(PdfFormEngine.inspect_forms, content)
 
     fields = [
         FormFieldSchema(
@@ -230,23 +233,16 @@ async def update_metadata(
 ) -> MetadataUpdateResponse:
     caller_id = apply_processing_rate_limit(http_request, "documents", limiter, current_user)
     content = get_authorized_document_bytes(request.fileId, storage, repo, current_user)
-    res = PdfMetadataService.update_metadata(
-        content,
-        title=request.title,
-        author=request.author,
-        subject=request.subject,
-        keywords=request.keywords,
+    res = await isolated(
+        partial(
+            PdfMetadataService.update_metadata, content, title=request.title,
+            author=request.author, subject=request.subject, keywords=request.keywords,
+        )
     )
 
-    out_id = uuid4()
-    storage.save_output(
-        file_id=out_id,
-        filename="metadata_updated.pdf",
-        content=res.outputBytes,
-        content_type="application/pdf",
-        ttl_minutes=settings.FILE_RETENTION_MINUTES,
-    )
-    repo.record_file_owner(out_id, caller_id, "output")
+    out_id = store_output(
+        storage, repo, caller_id, request.fileId, "metadata_updated.pdf", res.outputBytes
+    ).file_id
 
     download_url = f"{settings.API_V1_STR}/jobs/{out_id}/download"
     logger.info("Updated metadata for document %s -> output %s", request.fileId, out_id)
@@ -280,4 +276,4 @@ async def get_editing_capabilities(
 ) -> dict[str, Any]:
     apply_processing_rate_limit(http_request, "documents", limiter, current_user)
     content = get_authorized_document_bytes(file_id, storage, repo, current_user)
-    return PdfEditingEngine.assess_editability(content, page_number)
+    return await isolated(PdfEditingEngine.assess_editability, content, page_number)

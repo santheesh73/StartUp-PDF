@@ -1,7 +1,5 @@
 """FastAPI REST Endpoints for Advanced Optimization, Archiving & Accessibility."""
 
-from uuid import uuid4
-
 from fastapi import APIRouter, Depends, Request
 
 from app.api.deps import (
@@ -11,8 +9,9 @@ from app.api.deps import (
     get_optional_user,
     get_rate_limiter,
     get_storage,
+    isolated,
+    store_output,
 )
-from app.core.config import settings
 from app.core.rate_limiter import RateLimiter
 from app.db.job_repository import JobRepository
 from app.engines.optimization import (
@@ -62,7 +61,7 @@ async def analyze_optimization(
 ) -> OptimizationAnalysisResponse:
     apply_processing_rate_limit(http_request, "optimization", limiter, current_user)
     content = get_authorized_document_bytes(request.fileId, storage, repo, current_user)
-    res = PdfOptimizationAnalysisEngine.analyze(content)
+    res = await isolated(PdfOptimizationAnalysisEngine.analyze, content)
     res.fileId = request.fileId
     return res
 
@@ -93,18 +92,14 @@ async def compress_pdf(
     meta = storage.get_metadata(request.fileId)
     orig_name = meta.filename if meta else "document.pdf"
 
-    opt_bytes, report = PdfCompressionEngine.compress(content, request.parameters)
-
-    out_file_id = uuid4()
-    out_filename = f"{orig_name.rsplit('.', 1)[0]}_compressed.pdf"
-    storage.save_output(
-        file_id=out_file_id,
-        filename=out_filename,
-        content=opt_bytes,
-        content_type="application/pdf",
-        ttl_minutes=settings.FILE_RETENTION_MINUTES,
+    opt_bytes, report = await isolated(
+        PdfCompressionEngine.compress, content, request.parameters
     )
-    repo.record_file_owner(out_file_id, caller_id, "output")
+
+    out_filename = f"{orig_name.rsplit('.', 1)[0]}_compressed.pdf"
+    out_file_id = store_output(
+        storage, repo, caller_id, request.fileId, out_filename, opt_bytes
+    ).file_id
 
     return CompressionResponse(
         outputFileId=out_file_id,
@@ -138,20 +133,14 @@ async def convert_pdfa(
     meta = storage.get_metadata(request.fileId)
     orig_name = meta.filename if meta else "document.pdf"
 
-    pdfa_bytes, report, warnings = PdfArchivalEngine.convert_to_pdfa(
-        content, conformance_level=request.conformanceLevel
+    pdfa_bytes, report, warnings = await isolated(
+        PdfArchivalEngine.convert_to_pdfa, content, request.conformanceLevel
     )
 
-    out_file_id = uuid4()
     out_filename = f"{orig_name.rsplit('.', 1)[0]}_pdfa.pdf"
-    storage.save_output(
-        file_id=out_file_id,
-        filename=out_filename,
-        content=pdfa_bytes,
-        content_type="application/pdf",
-        ttl_minutes=settings.FILE_RETENTION_MINUTES,
-    )
-    repo.record_file_owner(out_file_id, caller_id, "output")
+    out_file_id = store_output(
+        storage, repo, caller_id, request.fileId, out_filename, pdfa_bytes
+    ).file_id
 
     return PdfAConversionResponse(
         outputFileId=out_file_id,
@@ -184,7 +173,7 @@ async def validate_pdfa(
 ) -> PdfAValidationReport:
     apply_processing_rate_limit(http_request, "optimization", limiter, current_user)
     content = get_authorized_document_bytes(request.fileId, storage, repo, current_user)
-    return PdfAValidator.validate(content, target_level=request.conformanceLevel)
+    return await isolated(PdfAValidator.validate, content, request.conformanceLevel)
 
 
 @router.post(
@@ -209,7 +198,7 @@ async def inspect_accessibility(
 ) -> AccessibilityInspectionResponse:
     apply_processing_rate_limit(http_request, "optimization", limiter, current_user)
     content = get_authorized_document_bytes(request.fileId, storage, repo, current_user)
-    res = PdfAccessibilityEngine.inspect(content)
+    res = await isolated(PdfAccessibilityEngine.inspect, content)
     res.fileId = request.fileId
     return res
 
@@ -239,24 +228,15 @@ async def remediate_accessibility(
     meta = storage.get_metadata(request.fileId)
     orig_name = meta.filename if meta else "document.pdf"
 
-    remediated_bytes, applied, updated = PdfAccessibilityEngine.remediate(
-        content,
-        title=request.title,
-        language=request.language,
-        form_field_labels=request.formFieldLabels,
-        image_alt_texts=request.imageAltTexts,
+    remediated_bytes, applied, updated = await isolated(
+        PdfAccessibilityEngine.remediate,
+        content, request.title, request.language, request.formFieldLabels, request.imageAltTexts,
     )
 
-    out_file_id = uuid4()
     out_filename = f"{orig_name.rsplit('.', 1)[0]}_accessible.pdf"
-    storage.save_output(
-        file_id=out_file_id,
-        filename=out_filename,
-        content=remediated_bytes,
-        content_type="application/pdf",
-        ttl_minutes=settings.FILE_RETENTION_MINUTES,
-    )
-    repo.record_file_owner(out_file_id, caller_id, "output")
+    out_file_id = store_output(
+        storage, repo, caller_id, request.fileId, out_filename, remediated_bytes
+    ).file_id
 
     return AccessibilityRemediationResponse(
         outputFileId=out_file_id,

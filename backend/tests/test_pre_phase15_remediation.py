@@ -1,6 +1,5 @@
 """Pre-Phase 15 Tests: 6 Backend Handlers, Persistence, Workers, Auth, Rate Limit, AI."""
 
-import asyncio
 import time
 from pathlib import Path
 from unittest.mock import patch
@@ -16,6 +15,7 @@ from app.engines.intelligence.ai_provider import BaseAiProvider
 from app.schemas.job import JobFileDescriptor, JobRequest
 from app.services.job_service import JobService
 from app.storage.local_storage import LocalStorage
+from app.worker import Worker
 from tests.fixtures.reading import text_of
 from tests.fixtures.sample_pdfs import SamplePdfFixtures
 
@@ -54,7 +54,7 @@ def _run_job(
     )
     assert res.status_code == 202, res.text
     job_id = str(res.json()["jobId"])
-    for _ in range(50):
+    for _ in range(600):
         st = client.get(f"/api/v1/jobs/{job_id}", headers=headers or {})
         assert st.status_code == 200
         status_val = st.json()["status"]
@@ -134,7 +134,7 @@ def test_db_migrations_persistence_and_multi_worker_claiming(tmp_path: Path) -> 
         files=[JobFileDescriptor(fileId=fid, filename="persist.pdf")],
         parameters={"angle": 90},
     )
-    created = svc_a.create_job(req, enqueue_local_task=False)
+    created = svc_a.create_job(req)
 
     # Simulate process restart with brand-new JobService instance B
     svc_b = JobService(storage=storage, engine=StandardPdfEngine(), repository=repo)
@@ -142,14 +142,12 @@ def test_db_migrations_persistence_and_multi_worker_claiming(tmp_path: Path) -> 
     assert loaded.jobId == created.jobId
     assert loaded.status.value == "queued"
 
-    # Two competing workers attempt to claim the same queued job
-    async def _compete() -> tuple[bool, bool]:
-        r1 = await svc_b.run_worker_once("worker-1")
-        r2 = await svc_b.run_worker_once("worker-2")
-        return r1, r2
-
-    c1, c2 = asyncio.run(_compete())
-    assert (c1, c2) == (True, False)
+    # Of two competing workers only one gets the job
+    first, second = Worker(storage, repo), Worker(storage, repo)
+    claim = first.repo.claim(first.id)
+    assert claim is not None
+    assert second.repo.claim(second.id) is None
+    first.process(claim)
     done = svc_b.get_job(created.jobId)
     assert done.status.value == "succeeded"
 

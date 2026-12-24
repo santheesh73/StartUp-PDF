@@ -19,17 +19,18 @@ export default function PrivacyPage() {
           <ul className="list-disc pl-6 mt-2 space-y-1">
             <li>Website tools run on our server, so the file you choose is uploaded to it.</li>
             <li>Uploads and results are stored on the server&apos;s disk. They are not encrypted by the application.</li>
-            <li>Files can no longer be downloaded 60 minutes after they were stored. In this version, expired files are removed from the disk when the server restarts, not at the moment they expire.</li>
-            <li>The server also stores each job&apos;s file name, settings and result details in its database.</li>
+            <li>Files can no longer be downloaded 60 minutes after they were stored. They are removed from the disk within about five minutes after that. If you cancel a job, its unfinished result is deleted at once; the uploaded file stays until it expires.</li>
+            <li>The server also stores each job&apos;s file name, tool, status and result details in its database for 120 minutes.</li>
+            <li>To limit abuse, the server briefly stores your network address, or your account if you are signed in, with the number of your recent requests. It also stores an unreadable fingerprint of your address with your files, to limit how much storage one person can use.</li>
           </ul>
         </section>
 
         <section>
           <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">3. Passwords and signing keys</h2>
           <p className="mt-2 leading-relaxed">
-            If you enter a PDF password or a private signing key, this version stores it in the job
-            database together with the job&apos;s other settings. Do not use this version with passwords or keys
-            that you use elsewhere.
+            A job&apos;s settings can contain a PDF password, a private signing key or text to redact. They are
+            encrypted before they are stored, in a separate table, and deleted as soon as the job succeeds,
+            fails, is cancelled or expires. They are never written to the server&apos;s logs.
           </p>
         </section>
 

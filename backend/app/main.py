@@ -6,7 +6,6 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.deps import get_storage
 from app.api.v1.api import api_router
 from app.core.catalog import load_catalog
 from app.core.config import settings
@@ -16,13 +15,8 @@ from app.engines.pdf.document import ToolError
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    """Check the catalog, run startup retention cleanup and log a graceful shutdown."""
-    load_catalog()  # Refuse to start without the real catalog
-    try:
-        purged = get_storage().purge_expired()
-        logger.info("Startup retention cleanup complete (purged %d expired items).", purged)
-    except Exception as err:
-        logger.warning("Startup retention cleanup failed: %s", err)
+    """Refuse to start without the catalog. Clean-up is the task of the worker."""
+    load_catalog()
     yield
     logger.info("Startup-PDF backend shutting down cleanly.")
 
@@ -68,19 +62,30 @@ app.add_middleware(
 )
 
 
+ERROR_STATUS = {
+    "SERVER_BUSY": 503,
+    "PROCESSING_TIMEOUT": 422,
+    "OUT_OF_MEMORY": 422,
+    "PROCESSING_CRASHED": 422,
+    "AI_PROVIDER_BUSY": 503,
+    "AI_PROVIDER_ERROR": 502,
+    "AI_PROVIDER_TIMEOUT": 504,
+}
+
+
 @app.exception_handler(ToolError)
 async def tool_error_handler(request: Request, exc: ToolError) -> JSONResponse:
     """A document or a parameter that a tool cannot work with is the caller's to fix."""
-    unavailable = exc.code.endswith("_UNAVAILABLE")
+    status = ERROR_STATUS.get(exc.code, 503 if exc.code.endswith("_UNAVAILABLE") else 400)
     return JSONResponse(
-        status_code=503 if unavailable else 400,
+        status_code=status,
         content={
             "code": exc.code,
             "error": exc.code,
             "message": str(exc),
             "details": exc.details or {},
             "correlationId": request.headers.get("x-correlation-id"),
-            "retryable": False,
+            "retryable": exc.retryable,
         },
     )
 
@@ -142,7 +147,8 @@ async def validation_exception_handler(
 async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
     """Format unhandled server exceptions into contract-compliant ErrorResponse safely."""
     correlation_id = request.headers.get("x-correlation-id")
-    logger.exception("Unhandled server exception: %s", exc)
+    # The message or the traceback could contain private data
+    logger.error("Unhandled server exception: %s", type(exc).__name__)
     return JSONResponse(
         status_code=500,
         content={

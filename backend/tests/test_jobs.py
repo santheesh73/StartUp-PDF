@@ -1,15 +1,13 @@
 import uuid
-from datetime import UTC, datetime
 
 import pytest
 from fastapi.testclient import TestClient
 
-from app.api.v1.endpoints.jobs import _job_store
 from app.core.catalog import load_catalog
 from app.core.config import settings
 from app.db.database import get_db_manager
-from app.schemas.job import JobResponse, JobResult, JobStatus
-from app.services.job_service import JobService
+from app.db.job_repository import JobRepository
+from app.schemas.job import JobResult
 from tests.fixtures.real import real
 
 
@@ -46,16 +44,6 @@ def test_create_job_missing_files_validation_error(client: TestClient) -> None:
     data = response.json()
     assert data["code"] == "VALIDATION_ERROR"
     assert "message" in data
-
-
-@pytest.fixture
-def no_worker(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Jobs stay queued because nothing processes them."""
-
-    async def idle(*_: object, **__: object) -> None:
-        return None
-
-    monkeypatch.setattr(JobService, "_execute_job", idle)
 
 
 def upload(client: TestClient) -> str:
@@ -125,22 +113,16 @@ def test_get_job_result_endpoint(client: TestClient, no_worker: None) -> None:
 
     # 3. Succeeded job -> 200 with JobResultResponse
     output_file_id = uuid.uuid4()
-    succeeded_job = JobResponse(
-        jobId=job_id,
-        toolId="rotate-pdf",
-        status=JobStatus.SUCCEEDED,
-        progressPercent=100,
-        createdAt=datetime.now(UTC),
-        completedAt=datetime.now(UTC),
-        result=JobResult(
-            outputFileId=output_file_id,
-            filename="rotated_page.pdf",
-            sizeBytes=2048,
-            downloadUrl=f"/api/v1/jobs/{job_id}/result",
-            mimeType="application/pdf",
-        ),
-    )
-    _job_store[job_id] = succeeded_job
+    repo = JobRepository()
+    claim = repo.claim("test")
+    assert claim is not None and claim.job_id == job_id
+    assert repo.finish(claim, result=JobResult(
+        outputFileId=output_file_id,
+        filename="rotated_page.pdf",
+        sizeBytes=2048,
+        downloadUrl=f"/api/v1/jobs/{job_id}/result",
+        mimeType="application/pdf",
+    ))
 
     success_res = client.get(f"/api/v1/jobs/{job_id}/result")
     assert success_res.status_code == 200

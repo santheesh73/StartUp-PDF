@@ -90,6 +90,14 @@ def _stop(child: Any) -> None:
     child.close()
 
 
+def end_with_parent() -> None:
+    """Ask Linux to stop this process if the one that started it is killed."""
+    if sys.platform == "linux":
+        import ctypes
+
+        ctypes.CDLL(None).prctl(1, signal.SIGKILL)  # PR_SET_PDEATHSIG
+
+
 def _child(
     sender: Connection, folder: str, memory: int, work: Callable[..., Any], arguments: tuple[Any]
 ) -> None:
@@ -97,6 +105,7 @@ def _child(
         import resource
 
         os.setsid()
+        end_with_parent()
         _, hard = resource.getrlimit(resource.RLIMIT_AS)
         resource.setrlimit(resource.RLIMIT_AS, (memory * 1024 * 1024, hard))
     warnings.simplefilter("ignore")  # Some libraries put document contents in warnings
@@ -122,5 +131,20 @@ def run_tool(
 ) -> dict[str, Any]:
     """The work of a job. It is imported in the new process, not in the server."""
     from app.engines.adapters.standard_engine import StandardPdfEngine
+    from app.engines.conversion.manager import conversion_manager
 
+    if conversion_manager.supports_tool(tool_id):
+        import asyncio
+
+        done = asyncio.run(
+            conversion_manager.execute_conversion(tool_id, inputs, output, parameters)
+        )
+        return {
+            "toolId": tool_id,
+            "outputFormat": done.output_format,
+            "pageCount": done.page_count,
+            "warnings": done.warnings,
+            "metadata": done.metadata,
+            "fidelityCapabilities": done.fidelity_capabilities,
+        }
     return StandardPdfEngine().run(tool_id, inputs, output, parameters)

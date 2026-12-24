@@ -11,6 +11,7 @@ from app.api.deps import (
     get_optional_user,
     get_rate_limiter,
     get_storage,
+    isolated,
 )
 from app.core.config import settings
 from app.core.rate_limiter import RateLimiter, client_rate_key
@@ -19,9 +20,11 @@ from app.engines.intelligence.ai_provider import (
     AiConsentRequiredError,
     AiProviderUnavailableError,
     BaseAiProvider,
-    extract_and_validate_ai_input,
+    extract_ai_input,
     get_ai_provider,
+    require_consent,
 )
+from app.engines.pdf.document import ToolError
 from app.schemas.error import ErrorResponse
 from app.storage.interface import FileStorage
 
@@ -38,6 +41,11 @@ class AiTranslateRequest(BaseModel):
     fileId: UUID
     userConsent: bool = Field(..., description="Explicit consent to transmit text to AI provider")
     targetLanguage: str = Field(..., min_length=2, max_length=64)
+
+
+async def _extract(pdf_bytes: bytes, consent: bool) -> tuple[str, int]:
+    require_consent(consent)
+    return await isolated(extract_ai_input, pdf_bytes)
 
 
 def _get_provider_dep() -> BaseAiProvider:
@@ -76,7 +84,7 @@ async def summarize_pdf(
     try:
         provider = _get_provider_dep()
         pdf_bytes = storage.read_bytes(payload.fileId)
-        text, page_count = await extract_and_validate_ai_input(pdf_bytes, payload.userConsent)
+        text, page_count = await _extract(pdf_bytes, payload.userConsent)
         summary = await provider.summarize(text, max_words=payload.maxWords)
         return {
             "toolId": "ai-summarizer",
@@ -95,6 +103,8 @@ async def summarize_pdf(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail={"code": "AI_PROVIDER_UNAVAILABLE", "message": str(err)},
         ) from err
+    except ToolError:
+        raise
     except ValueError as err:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -134,7 +144,7 @@ async def translate_pdf(
     try:
         provider = _get_provider_dep()
         pdf_bytes = storage.read_bytes(payload.fileId)
-        text, page_count = await extract_and_validate_ai_input(pdf_bytes, payload.userConsent)
+        text, page_count = await _extract(pdf_bytes, payload.userConsent)
         translated = await provider.translate(text, target_language=payload.targetLanguage)
         return {
             "toolId": "translate-pdf",
@@ -154,6 +164,8 @@ async def translate_pdf(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail={"code": "AI_PROVIDER_UNAVAILABLE", "message": str(err)},
         ) from err
+    except ToolError:
+        raise
     except ValueError as err:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

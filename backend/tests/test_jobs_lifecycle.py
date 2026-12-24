@@ -1,11 +1,8 @@
 import io
 import uuid
-from datetime import UTC, datetime
 
 from fastapi.testclient import TestClient
 
-from app.api.v1.endpoints.jobs import _job_store
-from app.schemas.job import JobResponse, JobStatus
 from tests.fixtures.sample_pdfs import SamplePdfFixtures
 
 
@@ -62,16 +59,17 @@ def test_job_invalid_file_reference_rejected(client: TestClient) -> None:
     assert data["code"] == "INVALID_FILE_REFERENCE"
 
 
-def test_download_endpoint_conflict_on_incomplete_job(client: TestClient) -> None:
-    job_id = uuid.uuid4()
-    queued_job = JobResponse(
-        jobId=job_id,
-        toolId="rotate-pdf",
-        status=JobStatus.QUEUED,
-        progressPercent=0,
-        createdAt=datetime.now(UTC),
+def test_download_endpoint_conflict_on_incomplete_job(
+    client: TestClient, no_worker: None
+) -> None:
+    upload = client.post(
+        "/api/v1/files/upload",
+        files={"file": ("a.pdf", SamplePdfFixtures.create_single_page_pdf(), "application/pdf")},
     )
-    _job_store[job_id] = queued_job
+    job_id = client.post("/api/v1/jobs", json={
+        "toolId": "rotate-pdf",
+        "files": [{"fileId": upload.json()["fileId"], "filename": "a.pdf"}],
+    }).json()["jobId"]
 
     res = client.get(f"/api/v1/jobs/{job_id}/download")
     assert res.status_code == 409

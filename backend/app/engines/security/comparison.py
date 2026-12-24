@@ -403,3 +403,10 @@ def _changed_cells(mask: Image.Image) -> list[tuple[int, int, int, int]]:
         else:
             joined.append(box)
     return joined
+
+
+def compare_with_report(
+    content1: bytes, content2: bytes, name1: str, name2: str
+) -> tuple[DocumentComparisonReport, bytes]:
+    report = PdfComparisonEngine.compare_documents(content1, content2, name1, name2)
+    return report, PdfComparisonEngine.generate_report_pdf(report, content1, content2)

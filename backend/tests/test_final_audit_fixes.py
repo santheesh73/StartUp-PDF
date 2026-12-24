@@ -168,7 +168,9 @@ def test_aud05_production_auth_secret_validation() -> None:
 
     prod_ok = Settings(
         ENVIRONMENT="production",
-        AUTH_SECRET_KEY="x" * 40,
+        AUTH_SECRET_KEY="kX9-vQ2_mB7-tR4_wZ8-pL5_hN3-dF6_",
+        JOB_SECRETS_KEY="aJ4_rT8-cV1_yG6-nS9_eK2-uM7_bH5-",
+        AUTH_REQUIRED=True,
         _env_file=None,  # type: ignore[call-arg]
     )
-    assert len(prod_ok.AUTH_SECRET_KEY) == 40
+    assert len(prod_ok.AUTH_SECRET_KEY) == 32

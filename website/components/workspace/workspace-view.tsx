@@ -837,7 +837,7 @@ export function WorkspaceView({
               <ul className="space-y-1.5 list-disc pl-4 text-zinc-500">
                 <li>No analytics or OCR data capture on document content</li>
                 <li>Intermediate memory purged immediately after processing</li>
-                <li>Outputs deleted automatically after 60 minutes</li>
+                <li>Files are deleted about 60 minutes after they were stored</li>
                 <li>For 100% offline local processing, use our mobile application</li>
               </ul>
             </div>

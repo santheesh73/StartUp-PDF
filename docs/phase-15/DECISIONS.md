@@ -22,3 +22,11 @@
 | 18 | PDF/A defaults to level 2b. The result is returned only if veraPDF accepts it. Missing standard fonts are replaced with Liberation fonts (OFL). Attachments stay only in 3b. | These are the rules of the standard. |
 | 19 | Accessibility repair refuses alternative texts for images. | The old code accepted them and did nothing. |
 | 20 | One job may use 2 GB of memory and 300 seconds. Both are settings. | Recognising text on a long scan takes minutes. |
+| 21 | All job settings are encrypted, not only passwords. | Text to redact or to add can be as private as a password. |
+| 22 | Jobs that were unfinished when the database is migrated fail with `JOB_INTERRUPTED`. | Their settings held secrets in plain text, which the migration removes. |
+| 23 | Callers without an account are told apart by the files they use, whose ids are random and secret. | An address can belong to many people, so it cannot scope an idempotency key. |
+| 24 | A lost worker is noticed after 30 seconds without a heartbeat. A job is retried twice. | Workers report every 5 seconds. |
+| 25 | A worker that is asked to stop gives its unfinished jobs back to the queue. | Updates then lose no work. |
+| 26 | 30 uploads each minute, and 500 MB of stored files for each user or address. | Both are settings. |
+| 27 | In development, a random key for job settings is created next to the database. Production requires `JOB_SECRETS_KEY`. | The API and the worker need the same key. |
+| 28 | A tool that does not need to unpack a decompression bomb may succeed on it. Tools that must unpack it stop at the memory limit. | Rotating such a file is harmless and correct. |

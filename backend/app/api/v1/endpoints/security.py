@@ -13,6 +13,7 @@ from app.api.deps import (
     get_optional_user,
     get_rate_limiter,
     get_storage,
+    isolated,
 )
 from app.core.rate_limiter import RateLimiter
 from app.db.job_repository import JobRepository
@@ -59,7 +60,7 @@ async def inspect_document_security(
     apply_processing_rate_limit(http_request, "security", limiter, current_user)
     content = get_authorized_document_bytes(request.fileId, storage, repo, current_user)
 
-    report = PdfSecurityInspectionEngine.inspect_security(content)
+    report = await isolated(PdfSecurityInspectionEngine.inspect_security, content)
 
     perms_schema = DecodedPermissionsSchema(
         canPrint=report.permissions.canPrint,
