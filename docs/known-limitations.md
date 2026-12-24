@@ -35,13 +35,13 @@ In adherence to Startup-PDF's core engineering principle of transparent capabili
   12. `sign-pdf`: Electronic visual stamps (drawn vectors, typed text, uploaded marks) and genuine ISO 32000-1 §12.8 detached PKCS#7 CMS digital signing with X.509 certificates and `/ByteRange` integrity verification.
   13. `compare-pdf`: Dual-document comparison auditing text line diffs (`difflib.SequenceMatcher`), page geometry changes, metadata differences, similarity scoring (0–100%), and downloadable summary PDF reports.
   14. `jpg-to-pdf`: Converts JPEG/PNG images into valid ISO 32000-1 PDF documents with proper dimensions and DPI scaling.
-  15. `word-to-pdf`: Converts Word documents (`.docx`) to clean ISO 32000-1 PDF documents preserving headings, paragraphs, and tables.
-  16. `powerpoint-to-pdf`: Converts PowerPoint presentations (`.pptx`) to landscape PDF slides preserving titles, body text, and slide order.
-  17. `excel-to-pdf`: Converts Excel workbooks (`.xlsx`) to tabular PDF pages with dynamic column auto-fitting and gridline rendering.
+  15. `word-to-pdf`: Converts Word documents (`.docx`, `.doc`) to PDF with LibreOffice, including fonts, images, tables and charts.
+  16. `powerpoint-to-pdf`: Converts PowerPoint presentations (`.pptx`, `.ppt`) to PDF with one page per slide in the slide's own size.
+  17. `excel-to-pdf`: Converts Excel workbooks (`.xlsx`, `.xls`) to PDF with sheet selection, column fitting and optional gridlines.
   18. `html-to-pdf`: Converts HTML markup and web pages to PDF with strict SSRF filtering and clean semantic block rendering.
-  19. `pdf-to-word`: Extracts text, headings, and tabular structures from PDF into cleanly formatted OpenXML (`.docx`) documents.
-  20. `pdf-to-powerpoint`: Converts PDF pages into standard 16:9 presentation slides (`.pptx`) preserving text content and flow.
-  21. `pdf-to-excel`: Extracts tabular grid data and columnar text from PDF into structured OpenXML (`.xlsx`) workbooks.
+  19. `pdf-to-word`: Rebuilds paragraphs, headings, lists, tables and images as an editable Word document (`.docx`).
+  20. `pdf-to-powerpoint`: Converts PDF pages into slides (`.pptx`) with editable text over a background picture.
+  21. `pdf-to-excel`: Extracts tables, with or without ruling lines, into Excel workbooks (`.xlsx`) with typed numbers.
   22. `pdf-to-markdown`: Converts PDF content into clean CommonMark markdown with structured headings and tables.
   23. `pdf-to-pdfa`: Converts standard PDF documents into ISO 19005-1 (PDF/A-1b) compliant archival documents with XMP metadata and sRGB OutputIntents.
 - **Other 10 Catalog Tools:** The backend accepts jobs for all canonical tools, but returns an explicit `ENGINE_UNDER_EVALUATION` status for unverified operations rather than producing mock or unverified outputs.
@@ -76,18 +76,18 @@ The remaining 10 tools are cataloged in `contracts/tool-catalog.json` with stric
 ## 3. Format Fidelity & Conversion Boundaries
 
 ### 3.1 Office to PDF Conversions (`word-to-pdf`, `powerpoint-to-pdf`, `excel-to-pdf`)
-- **Pure Python OpenXML Rendering:** Conversions parse raw OpenXML parts without external runtime dependencies (no Microsoft Office automation, no headless LibreOffice daemon).
-- **Typography & Flow Approximation:** Text font size, heading styles (Title, Heading 1–3), and paragraph margins are approximated using standard PDF core fonts (Helvetica, Times, Courier).
-- **Embedded Complex Graphics:** Complex SmartArt, WordArt, 3D charts, and embedded OLE objects are extracted as structured text labels; native vector re-rendering of complex SmartArt is planned for future engine tiers.
-- **Pagination Flow:** In `word-to-pdf`, page breaks occur naturally on paragraph line overflow or explicit OpenXML `<w:br w:type="page"/>` elements. Exact character-level hyphenation and kerning identical to Microsoft Word's proprietary layout engine is not claimed.
-- **Slide Dimensions:** In `powerpoint-to-pdf`, slides are rendered in standard landscape format (792x612 pt) centered and styled per slide XML content.
-- **Spreadsheet Grids:** In `excel-to-pdf`, tabular sheets are rendered with autospaced columns, gridlines, and numeric/string cell formatting. Multi-sheet workbooks produce separated page groups.
+- **Engine:** An isolated headless LibreOffice process per job. Line and page breaks can differ slightly from Microsoft Office, mostly when a font has to be substituted.
+- **Without LibreOffice:** The server falls back to a text-only conversion and marks the result with a `reduced_fidelity` warning. `GET /api/v1/health` then reports `office_to_pdf: not_configured`.
+- **Static Output:** Animations, transitions, audio and video are not part of a PDF.
+- **External Content:** Linked images, templates and workbooks are not loaded.
+- **Network Isolation:** The converter runs in an empty network namespace only where the kernel permits it, which Docker's default profile usually does not. Restrict the container's outbound network in production.
 
 ### 3.2 PDF to Office / Text Conversions (`pdf-to-word`, `pdf-to-powerpoint`, `pdf-to-excel`, `pdf-to-markdown`)
-- **Structural Text Extraction:** Reconstructs words, lines, headings, and paragraphs from PDF text drawing instructions and positional streams.
-- **Tabular Data Detection:** Columnar text and delimited tabular regions are detected and mapped to native `.docx` tables, `.xlsx` cells, and CommonMark markdown tables.
-- **Scanned Non-Searchable PDFs:** Documents consisting purely of scanned raster images contain no extractable text operators; these produce notification notes indicating image content. Full optical character recognition for scanned files is deferred to Phase 10 (OCR integration).
-- **Formatting Invariants:** Bold, italic, and heading hierarchies are mapped where font metrics or operator patterns indicate emphasis.
+- **Inferred Structure:** A PDF stores positioned glyphs, so paragraphs, headings, columns and tables are reconstructed by heuristics. Unusual layouts may need manual cleanup.
+- **Layout:** `pdf-to-word` turns multi-column pages into one column in reading order and drops decorative lines and boxes. `pdf-to-powerpoint` keeps shapes and charts as a background picture.
+- **Scanned PDFs:** Pages without a text layer produce an `ocr_required` warning; they are kept as images in Word and PowerPoint output.
+- **Large Documents:** Analysis takes roughly 0.15 to 0.3 seconds per page, so a few hundred pages can exceed the default 60-second `PROCESSING_TIMEOUT_SECONDS`.
+- **`pdf-to-markdown`** still uses the simpler text extractor and is in development.
 
 ### 3.3 Security & Safe Ingestion Boundaries
 - **Strict Macro Rejection:** Files containing VBA macros (e.g., `vbaProject.bin`, `.docm`, `.xlsm`, `.pptm`) are rejected immediately with a descriptive security error (`VBA macros are prohibited for security reasons`). This completely prevents macro malware and arbitrary code execution vectors.

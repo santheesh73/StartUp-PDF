@@ -32,9 +32,9 @@ describe("Catalog & Capability Resolution Tests", () => {
     const mobileTools = tools.filter((t) => t.isMobileSupported);
     expect(mobileTools).toHaveLength(17);
 
-    // Verify 11 planned tools (rest verified in mobile or online engine)
+    // Verify 5 planned tools (rest verified in mobile or online engine)
     const plannedTools = tools.filter((t) => t.capabilityStatus === "planned");
-    expect(plannedTools).toHaveLength(11);
+    expect(plannedTools).toHaveLength(5);
 
     for (const tool of plannedTools) {
       expect(tool.isOnlineSupported).toBe(false);
@@ -86,7 +86,7 @@ describe("Catalog & Capability Resolution Tests", () => {
 
     it("filters search results by capability mode", () => {
       const onlineResults = searchTools("", "all", "online");
-      expect(onlineResults).toHaveLength(13);
+      expect(onlineResults).toHaveLength(19);
       expect(onlineResults.some((t) => t.id === "rotate-pdf")).toBe(true);
       expect(onlineResults.some((t) => t.id === "organize-pages")).toBe(true);
       expect(onlineResults.some((t) => t.id === "remove-pages")).toBe(true);
@@ -100,12 +100,22 @@ describe("Catalog & Capability Resolution Tests", () => {
       expect(onlineResults.some((t) => t.id === "pdf-forms")).toBe(true);
       expect(onlineResults.some((t) => t.id === "sign-pdf")).toBe(true);
       expect(onlineResults.some((t) => t.id === "compare-pdf")).toBe(true);
+      for (const id of [
+        "word-to-pdf",
+        "powerpoint-to-pdf",
+        "excel-to-pdf",
+        "pdf-to-word",
+        "pdf-to-powerpoint",
+        "pdf-to-excel",
+      ]) {
+        expect(onlineResults.some((t) => t.id === id)).toBe(true);
+      }
 
       const mobileResults = searchTools("", "all", "mobile");
       expect(mobileResults).toHaveLength(17);
 
       const plannedResults = searchTools("", "all", "planned");
-      expect(plannedResults).toHaveLength(11);
+      expect(plannedResults).toHaveLength(5);
     });
 
     it("returns empty array when search query matches nothing", () => {

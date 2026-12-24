@@ -110,7 +110,7 @@ DEFAULT_TOOLS: list[dict[str, Any]] = [
         "route": "/tools/word-to-pdf",
         "executionModes": ["server"],
         "requiresNetwork": True,
-        "status": "planned",
+        "status": "available",
     },
     {
         "id": "powerpoint-to-pdf",
@@ -121,7 +121,7 @@ DEFAULT_TOOLS: list[dict[str, Any]] = [
         "route": "/tools/powerpoint-to-pdf",
         "executionModes": ["server"],
         "requiresNetwork": True,
-        "status": "planned",
+        "status": "available",
     },
     {
         "id": "excel-to-pdf",
@@ -132,7 +132,7 @@ DEFAULT_TOOLS: list[dict[str, Any]] = [
         "route": "/tools/excel-to-pdf",
         "executionModes": ["server"],
         "requiresNetwork": True,
-        "status": "planned",
+        "status": "available",
     },
     {
         "id": "html-to-pdf",
@@ -166,7 +166,7 @@ DEFAULT_TOOLS: list[dict[str, Any]] = [
         "route": "/tools/pdf-to-word",
         "executionModes": ["server"],
         "requiresNetwork": True,
-        "status": "planned",
+        "status": "available",
     },
     {
         "id": "pdf-to-powerpoint",
@@ -177,7 +177,7 @@ DEFAULT_TOOLS: list[dict[str, Any]] = [
         "route": "/tools/pdf-to-powerpoint",
         "executionModes": ["server"],
         "requiresNetwork": True,
-        "status": "planned",
+        "status": "available",
     },
     {
         "id": "pdf-to-excel",
@@ -188,7 +188,7 @@ DEFAULT_TOOLS: list[dict[str, Any]] = [
         "route": "/tools/pdf-to-excel",
         "executionModes": ["server"],
         "requiresNetwork": True,
-        "status": "planned",
+        "status": "available",
     },
     {
         "id": "pdf-to-markdown",

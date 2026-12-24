@@ -124,9 +124,9 @@ export function FileSelector({
           {(() => {
             const toolAccept: Record<string, string> = {
               "jpg-to-pdf": ".jpg,.jpeg,.png,.webp,.bmp,image/*",
-              "word-to-pdf": ".docx,.doc,application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-              "powerpoint-to-pdf": ".pptx,.ppt,application/vnd.openxmlformats-officedocument.presentationml.presentation",
-              "excel-to-pdf": ".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+              "word-to-pdf": ".docx,.doc,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword",
+              "powerpoint-to-pdf": ".pptx,.ppt,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.ms-powerpoint",
+              "excel-to-pdf": ".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel",
               "html-to-pdf": ".html,.htm,text/html",
             };
             const acceptStr = toolAccept[toolId] || ".pdf,application/pdf";

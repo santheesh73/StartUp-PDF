@@ -47,6 +47,10 @@ source .venv/bin/activate
 # 2. Install dependencies
 pip install -e ".[dev]"
 
+# Optional: install LibreOffice for full-quality Office to PDF conversion, for example
+# sudo apt-get install libreoffice-writer libreoffice-calc libreoffice-impress
+# Without it, the converters fall back to text only and their tests are skipped.
+
 # 3. Run lint checks
 ruff check .
 

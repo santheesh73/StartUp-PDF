@@ -34,14 +34,14 @@ The canonical catalog defines 33 tools across 8 categories:
 | 6 | `compress-pdf` | Compress PDF | Optimize | `mobile_offline` | Under Evaluation | **Verified (Phase 5)** |
 | 7 | `repair-pdf` | Repair PDF | Optimize | `planned` | Planned | Planned |
 | 8 | `jpg-to-pdf` | JPG to PDF | Convert to PDF | `mobile_offline` | Under Evaluation | **Verified (Phase 5)** |
-| 9 | `word-to-pdf` | Word to PDF | Convert to PDF | `planned` | Planned (Server Only) | Cloud Only |
-| 10 | `powerpoint-to-pdf` | PowerPoint to PDF | Convert to PDF | `planned` | Planned (Server Only) | Cloud Only |
-| 11 | `excel-to-pdf` | Excel to PDF | Convert to PDF | `planned` | Planned (Server Only) | Cloud Only |
+| 9 | `word-to-pdf` | Word to PDF | Convert to PDF | **`online_verified`** | **Verified (Office converters)** | Cloud Only |
+| 10 | `powerpoint-to-pdf` | PowerPoint to PDF | Convert to PDF | **`online_verified`** | **Verified (Office converters)** | Cloud Only |
+| 11 | `excel-to-pdf` | Excel to PDF | Convert to PDF | **`online_verified`** | **Verified (Office converters)** | Cloud Only |
 | 12 | `html-to-pdf` | HTML to PDF | Convert to PDF | `planned` | Planned (Server Only) | Under Investigation |
 | 13 | `pdf-to-jpg` | PDF to JPG | Convert from PDF | `mobile_offline` | Under Evaluation | **Verified (Phase 5)** |
-| 14 | `pdf-to-word` | PDF to Word | Convert from PDF | `planned` | Planned (Server Only) | Under Investigation |
-| 15 | `pdf-to-powerpoint` | PDF to PowerPoint | Convert from PDF | `planned` | Planned (Server Only) | Cloud Only |
-| 16 | `pdf-to-excel` | PDF to Excel | Convert from PDF | `planned` | Planned (Server Only) | Under Investigation |
+| 14 | `pdf-to-word` | PDF to Word | Convert from PDF | **`online_verified`** | **Verified (Office converters)** | Cloud Only |
+| 15 | `pdf-to-powerpoint` | PDF to PowerPoint | Convert from PDF | **`online_verified`** | **Verified (Office converters)** | Cloud Only |
+| 16 | `pdf-to-excel` | PDF to Excel | Convert from PDF | **`online_verified`** | **Verified (Office converters)** | Cloud Only |
 | 17 | `pdf-to-markdown` | PDF to Markdown | Convert from PDF | `planned` | Under Evaluation | Planned |
 | 18 | `rotate-pdf` | Rotate PDF | Edit | **`online_verified`** | **Verified (Phase 6)** | **Verified (Phase 5)** |
 | 19 | `page-numbers` | Page Numbers | Edit | `mobile_offline` | Under Evaluation | **Verified (Phase 5)** |
@@ -65,6 +65,6 @@ The canonical catalog defines 33 tools across 8 categories:
 ## 3. Summary Counts
 
 - **Total Canonical Tools:** 33
-- **Online Verified Tools:** 1 (`rotate-pdf`)
+- **Online Verified Tools:** 7 (`rotate-pdf`, `word-to-pdf`, `powerpoint-to-pdf`, `excel-to-pdf`, `pdf-to-word`, `pdf-to-powerpoint`, `pdf-to-excel`)
 - **Mobile Offline Verified Tools:** 13
-- **Planned Roadmap Tools:** 20
+- **Planned Roadmap Tools:** 14

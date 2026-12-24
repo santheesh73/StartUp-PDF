@@ -2,6 +2,24 @@
 
 All notable changes to **Startup-PDF** are documented in this file.
 
+## [Unreleased]
+
+### Added
+- **Office converters:** `word-to-pdf`, `powerpoint-to-pdf` and `excel-to-pdf` now render with an isolated headless LibreOffice, including images, charts, Unicode and the legacy `.doc`, `.ppt` and `.xls` formats. `pdf-to-word`, `pdf-to-powerpoint` and `pdf-to-excel` rebuild real paragraphs, headings, lists, tables and images. All six are marked `available` for online use.
+- Excel to PDF options `sheets`, `fitColumnsToPage` and `showGridlines`.
+- Conversion notes (for example, that OCR is needed) are shown on the website's result card.
+- `office_to_pdf` engine status in `GET /api/v1/health` and the `SOFFICE_PATH` setting.
+
+### Changed
+- The Office tools accept exactly one file per job and refuse several instead of ignoring the extra ones.
+- The backend image and CI install LibreOffice and metric-compatible fonts.
+
+### Fixed
+- Word, Excel and PowerPoint results could not be downloaded on the website, because every download was checked and named as a PDF.
+
+### Security
+- Office files with macros (including legacy formats), password protection or zip bombs are refused, and external references are removed before conversion.
+
 ## [0.1.0] — 2026-11-30 (Phase 14 Release Readiness Baseline)
 
 ### Added

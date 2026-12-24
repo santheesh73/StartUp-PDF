@@ -25,16 +25,16 @@ const tools: ToolSummary[] = [
 
   // Convert to PDF
   { id: "jpg-to-pdf", name: "JPG to PDF", category: "Convert to PDF", desc: "Convert images to standardized PDF files.", mobile: "Offline Feasible", status: "Under Evaluation" },
-  { id: "word-to-pdf", name: "Word to PDF", category: "Convert to PDF", desc: "Convert .docx/.doc to PDF.", mobile: "Cloud Only", status: "Planned" },
-  { id: "powerpoint-to-pdf", name: "PowerPoint to PDF", category: "Convert to PDF", desc: "Convert .pptx/.ppt presentations to PDF slides.", mobile: "Cloud Only", status: "Planned" },
-  { id: "excel-to-pdf", name: "Excel to PDF", category: "Convert to PDF", desc: "Convert .xlsx spreadsheets to formatted PDF.", mobile: "Cloud Only", status: "Planned" },
+  { id: "word-to-pdf", name: "Word to PDF", category: "Convert to PDF", desc: "Convert .docx/.doc to PDF.", mobile: "Cloud Only", status: "Available Online" },
+  { id: "powerpoint-to-pdf", name: "PowerPoint to PDF", category: "Convert to PDF", desc: "Convert .pptx/.ppt presentations to PDF slides.", mobile: "Cloud Only", status: "Available Online" },
+  { id: "excel-to-pdf", name: "Excel to PDF", category: "Convert to PDF", desc: "Convert .xlsx/.xls spreadsheets to formatted PDF.", mobile: "Cloud Only", status: "Available Online" },
   { id: "html-to-pdf", name: "HTML to PDF", category: "Convert to PDF", desc: "Render HTML documents to PDF with print styles.", mobile: "Under Investigation", status: "Planned" },
 
   // Convert from PDF
   { id: "pdf-to-jpg", name: "PDF to JPG", category: "Convert from PDF", desc: "Render PDF pages into high-res images.", mobile: "Offline Feasible", status: "Under Evaluation" },
-  { id: "pdf-to-word", name: "PDF to Word", category: "Convert from PDF", desc: "Reconstruct layout into editable .docx format.", mobile: "Under Investigation", status: "Planned" },
-  { id: "pdf-to-powerpoint", name: "PDF to PowerPoint", category: "Convert from PDF", desc: "Convert PDF slides to editable PowerPoint format.", mobile: "Cloud Only", status: "Planned" },
-  { id: "pdf-to-excel", name: "PDF to Excel", category: "Convert from PDF", desc: "Extract numerical tables into Excel spreadsheets.", mobile: "Under Investigation", status: "Planned" },
+  { id: "pdf-to-word", name: "PDF to Word", category: "Convert from PDF", desc: "Reconstruct layout into editable .docx format.", mobile: "Cloud Only", status: "Available Online" },
+  { id: "pdf-to-powerpoint", name: "PDF to PowerPoint", category: "Convert from PDF", desc: "Convert PDF slides to editable PowerPoint format.", mobile: "Cloud Only", status: "Available Online" },
+  { id: "pdf-to-excel", name: "PDF to Excel", category: "Convert from PDF", desc: "Extract numerical tables into Excel spreadsheets.", mobile: "Cloud Only", status: "Available Online" },
   { id: "pdf-to-pdfa", name: "PDF to PDF/A", category: "Convert from PDF", desc: "Transform into ISO-compliant long-term archive format.", mobile: "Offline Feasible", status: "Planned" },
 
   // Edit PDF

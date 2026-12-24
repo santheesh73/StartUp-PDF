@@ -1,14 +1,13 @@
-"""PowerPoint (PPTX) <-> PDF Bi-Directional Conversion Adapters.
+"""PowerPoint (PPTX/PPT) <-> PDF Conversion Adapters.
 
 Implements:
 1. PowerPointToPdfConverter ('powerpoint-to-pdf'):
-   - Pure-Python PPTX package inspection (PKZIP + XML)
-   - Slide text extraction and title mapping
-   - 1:1 slide-to-page compilation into widescreen 16:9 (960 x 540 pt) landscape PDF
-   - Static limitation reporting: animations and embedded media noted as unrendered
+   - Converts with isolated headless LibreOffice when it is installed
+   - Otherwise falls back to a text-only approximation, reported as a warning
 2. PdfToPowerPointConverter ('pdf-to-powerpoint'):
-   - Reconstructs PDF pages into editable ECMA-376 PPTX presentation slides
-   - Slide structure invariant validation via DocumentOutputValidator.validate_pptx
+   - One slide per PDF page, in the page's own proportions
+   - Text becomes editable text boxes at its original position; graphics and images
+     become the slide background
 """
 
 import io
@@ -17,16 +16,30 @@ import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 from typing import Any
-from xml.sax.saxutils import escape as xml_escape
 
+from pptx import Presentation
+from pptx.dml.color import RGBColor
+from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+from pptx.util import Emu, Pt
+
+from app.engines.conversion import libreoffice
 from app.engines.conversion.base import (
+    REDUCED_FIDELITY_WARNING,
     BaseConverter,
     ConversionResult,
     InputValidationError,
+    require_single_source,
+    run_cancellable,
 )
-from app.engines.conversion.pdf_extractor import (
-    escape_pdf_literal,
-    extract_all_text_from_pdf,
+from app.engines.conversion.office_input import POWERPOINT, inspect_office_file
+from app.engines.conversion.pdf_extractor import escape_pdf_literal
+from app.engines.conversion.pdf_layout import (
+    Box,
+    DocumentLayout,
+    Paragraph,
+    Run,
+    Table,
+    analyze_pdf,
 )
 from app.engines.conversion.validators import DocumentOutputValidator
 
@@ -60,24 +73,11 @@ class PowerPointToPdfConverter(BaseConverter):
         return "application/pdf"
 
     def validate_input(self, source_path: Path) -> None:
-        if not source_path.is_file():
-            raise InputValidationError(f"Input file not found: {source_path}")
-
-        if source_path.stat().st_size == 0:
+        if inspect_office_file(source_path, POWERPOINT) and not libreoffice.is_available():
             raise InputValidationError(
-                f"Input PowerPoint presentation {source_path.name} is empty (0 bytes)."
+                "Legacy .ppt files are not supported on this server. "
+                "Save the presentation as .pptx."
             )
-
-        if not zipfile.is_zipfile(source_path):
-            raise InputValidationError(
-                f"File '{source_path.name}' is not a valid OpenXML PPTX archive. "
-                "Legacy binary .ppt files must be saved as .pptx before conversion."
-            )
-
-        with zipfile.ZipFile(source_path, "r") as zf:
-            namelist = set(zf.namelist())
-            if "ppt/presentation.xml" not in namelist:
-                raise InputValidationError("Corrupt PPTX archive: missing 'ppt/presentation.xml'.")
 
     async def convert(
         self,
@@ -85,15 +85,18 @@ class PowerPointToPdfConverter(BaseConverter):
         output_path: Path,
         parameters: dict[str, Any],
     ) -> ConversionResult:
-        if not source_paths:
-            raise InputValidationError("No input files provided for powerpoint-to-pdf conversion.")
-
-        src = source_paths[0]
+        src = require_single_source(source_paths, self.tool_id)
         self.validate_input(src)
 
         warnings: list[str] = [
             "Animated slide transitions, embedded video, and audio are not preserved in static PDF."
         ]
+
+        if libreoffice.is_available():
+            return await libreoffice.convert_office_to_pdf(
+                source_paths, output_path, parameters, POWERPOINT, warnings
+            )
+        warnings.append(REDUCED_FIDELITY_WARNING)
 
         slides_data: list[list[str]] = []
 
@@ -281,120 +284,121 @@ class PdfToPowerPointConverter(BaseConverter):
         output_path: Path,
         parameters: dict[str, Any],
     ) -> ConversionResult:
-        if not source_paths:
-            raise InputValidationError("No input files provided for pdf-to-powerpoint conversion.")
-
-        src = source_paths[0]
+        src = require_single_source(source_paths, self.tool_id)
         self.validate_input(src)
 
-        raw_pdf = src.read_bytes()
-        warnings: list[str] = []
-
-        # Extract text strings (handling flate decompression and TJ arrays)
-        raw_lines = extract_all_text_from_pdf(raw_pdf)
-        if not raw_lines:
-            raw_lines = [f"Slide 1 Content ({src.name})"]
-            warnings.append(
-                "No text stream found in PDF; slide generated with document reference."
-            )
-
-        output_path.parent.mkdir(parents=True, exist_ok=True)
-
-        rels_type = "application/vnd.openxmlformats-package.relationships+xml"
-        pres_type = (
-            "application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"
-        )
-        slide_type = (
-            "application/vnd.openxmlformats-officedocument.presentationml.slide+xml"
-        )
-        content_types_xml = (
-            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
-            '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">\n'
-            f'  <Default Extension="rels" ContentType="{rels_type}"/>\n'
-            '  <Default Extension="xml" ContentType="application/xml"/>\n'
-            f'  <Override PartName="/ppt/presentation.xml" ContentType="{pres_type}"/>\n'
-            f'  <Override PartName="/ppt/slides/slide1.xml" ContentType="{slide_type}"/>\n'
-            "</Types>"
-        )
-
-        office_rel = (
-            "http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument"
-        )
-        root_rels_xml = (
-            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
-            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">\n'
-            f'  <Relationship Id="rId1" Type="{office_rel}" Target="ppt/presentation.xml"/>\n'
-            "</Relationships>"
-        )
-
-        presentation_xml = (
-            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
-            '<p:presentation xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" '
-            'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">\n'
-            '  <p:sldIdLst>\n'
-            '    <p:sldId id="256" r:id="rId1"/>\n'
-            '  </p:sldIdLst>\n'
-            '  <p:sldSz cx="9144000" cy="5143500" type="screen16x9"/>\n'
-            "</p:presentation>"
-        )
-
-        slide_rel = (
-            "http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide"
-        )
-        pres_rels_xml = (
-            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
-            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">\n'
-            f'  <Relationship Id="rId1" Type="{slide_rel}" Target="slides/slide1.xml"/>\n'
-            "</Relationships>"
-        )
-
-        # Slide 1 XML with safe XML entity escaping
-        slide1_text = xml_escape(" - ".join(raw_lines[:5]))
-        slide1_xml = (
-            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
-            '<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" '
-            'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">\n'
-            '  <p:cSld>\n'
-            '    <p:spTree>\n'
-            '      <p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>\n'
-            '      <p:grpSpPr/>\n'
-            '      <p:sp>\n'
-            '        <p:nvSpPr><p:cNvPr id="2" name="Title 1"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>\n'
-            '        <p:spPr/>\n'
-            '        <p:txBody>\n'
-            '          <a:bodyPr/>\n'
-            '          <a:p><a:r><a:t>' + slide1_text + '</a:t></a:r></a:p>\n'
-            '        </p:txBody>\n'
-            '      </p:sp>\n'
-            '    </p:spTree>\n'
-            '  </p:cSld>\n'
-            "</p:sld>"
-        )
-
-        with zipfile.ZipFile(output_path, "w", zipfile.ZIP_DEFLATED) as zf:
-            zf.writestr("[Content_Types].xml", content_types_xml)
-            zf.writestr("_rels/.rels", root_rels_xml)
-            zf.writestr("ppt/presentation.xml", presentation_xml)
-            zf.writestr("ppt/_rels/presentation.xml.rels", pres_rels_xml)
-            zf.writestr("ppt/slides/slide1.xml", slide1_xml)
-
+        layout = await run_cancellable(lambda stop: analyze_pdf(src, stop, mode="slides"))
+        await run_cancellable(lambda _: _write_pptx(layout, output_path))
         self.validate_output(output_path, {})
 
         return ConversionResult(
             output_path=output_path,
             output_format="pptx",
-            page_count=1,
-            warnings=warnings,
-            metadata={
-                "sourcePdf": src.name,
-                "slideCount": 1,
-            },
+            page_count=len(layout.pages),
+            warnings=layout.warnings,
+            metadata={"slideCount": len(layout.pages)},
             fidelity_capabilities=[
-                "slide_generation",
-                "editable_text_shapes",
-                "screen16x9_layout",
+                "page_to_slide_1to1",
+                "editable_text_boxes",
+                "graphics_as_background",
+                "ocr_status_reporting",
             ],
         )
 
     def validate_output(self, output_path: Path, expected: dict[str, Any]) -> None:
         DocumentOutputValidator.validate_pptx(output_path)
+
+
+_ALIGNMENTS = {"center": PP_ALIGN.CENTER, "right": PP_ALIGN.RIGHT}
+_MIN_SLIDE, _MAX_SLIDE = 72.0, 4032.0  # PowerPoint allows 1 to 56 inches
+
+
+def _add_text_box(
+    slide: Any,
+    box: Box,
+    lines: list[list[Run]],
+    scale: float,
+    *,
+    align: str = "left",
+    pitch: float = 0.0,
+    single_line: bool = True,
+) -> None:
+    # Substituted fonts can be slightly wider, so leave room before a line wraps.
+    slack = (0.12 if single_line else 0.03) * box.width + 4
+    # PDF text boxes start below the ascender space that PowerPoint adds above a line.
+    size = max((item.style.size for runs in lines for item in runs), default=0.0)
+    # Fixed line spacing adds its extra height above the first line.
+    top = max(0.0, box.top - 0.2 * size - max(0.0, pitch - 1.2 * size))
+    x0 = box.x0 - {"center": slack / 2, "right": slack}.get(align, 0.0)
+    shape = slide.shapes.add_textbox(
+        Pt(x0 * scale),
+        Pt(top * scale),
+        Pt((box.width + slack) * scale),
+        Pt(box.height * scale),
+    )
+    frame = shape.text_frame
+    frame.margin_left = frame.margin_right = frame.margin_top = frame.margin_bottom = 0
+    frame.vertical_anchor = MSO_ANCHOR.TOP
+    frame.word_wrap = True
+    for index, runs in enumerate(lines):
+        paragraph = frame.paragraphs[0] if index == 0 else frame.add_paragraph()
+        paragraph.alignment = _ALIGNMENTS.get(align)
+        if pitch:
+            paragraph.line_spacing = Pt(pitch * scale)
+        for item in runs:
+            run = paragraph.add_run()
+            run.text = item.text
+            run.font.name = item.style.font
+            run.font.size = Pt(max(1.0, item.style.size * scale))
+            run.font.bold = item.style.bold
+            run.font.italic = item.style.italic
+            run.font.color.rgb = RGBColor(*bytes.fromhex(item.style.color))  # type: ignore[no-untyped-call]
+
+
+def _write_pptx(layout: DocumentLayout, output_path: Path) -> None:
+    presentation = Presentation()
+    first = layout.pages[0]
+    fit = min(1.0, _MAX_SLIDE / max(first.width, first.height))
+    fit = max(fit, _MIN_SLIDE / min(first.width, first.height))
+    width, height = first.width * fit, first.height * fit
+    presentation.slide_width, presentation.slide_height = Pt(width), Pt(height)
+    blank = presentation.slide_layouts[6]
+
+    for page in layout.pages:
+        slide = presentation.slides.add_slide(blank)
+        scale = min(width / page.width, height / page.height)
+        if page.background is not None:
+            slide.shapes.add_picture(
+                io.BytesIO(page.background),
+                Emu(0),
+                Emu(0),
+                Pt(page.width * scale),
+                Pt(page.height * scale),
+            )
+        if page.invisible_text:
+            # The words are already visible in the scanned image, so keep them searchable
+            # in the notes instead of printing them twice.
+            slide.notes_slide.notes_text_frame.text = "\n".join(
+                block.text for block in page.blocks if isinstance(block, Paragraph)
+            )
+            continue
+        for block in page.blocks:
+            if isinstance(block, Paragraph):
+                runs = block.runs
+                if block.bullet:
+                    runs = [Run("\u2022 " + runs[0].text, runs[0].style), *runs[1:]]
+                _add_text_box(
+                    slide,
+                    block,
+                    [runs],
+                    scale,
+                    align=block.align,
+                    pitch=block.line_pitch,
+                    single_line=block.line_count == 1,
+                )
+            elif isinstance(block, Table):
+                for cell in block.cells:
+                    for line in cell.lines:
+                        _add_text_box(slide, line, [line.runs()], scale)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    presentation.save(str(output_path))

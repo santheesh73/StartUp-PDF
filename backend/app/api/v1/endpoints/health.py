@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException, status
 
 from app.core.config import settings
 from app.engines.adapters.standard_engine import StandardPdfEngine
+from app.engines.conversion import libreoffice
 from app.engines.conversion.manager import conversion_manager
 from app.engines.security.ocr import OcrEngineAdapter
 from app.schemas.health import HealthResponse
@@ -37,6 +38,8 @@ async def get_health() -> HealthResponse:
         "pdf_core": "available" if std_engine.is_available else "unavailable",
         "ocr": "available" if ocr_installed else "not_configured",
         "converters": "available" if converters_ok else "unavailable",
+        # Without LibreOffice, Office-to-PDF falls back to a text-only approximation.
+        "office_to_pdf": "available" if libreoffice.is_available() else "not_configured",
         "storage": "available" if storage_ok else "unavailable",
     }
 

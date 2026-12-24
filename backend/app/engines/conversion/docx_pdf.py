@@ -1,13 +1,12 @@
-"""Word (DOCX) <-> PDF Bi-Directional Conversion Adapters.
+"""Word (DOCX/DOC) <-> PDF Conversion Adapters.
 
 Implements:
 1. WordToPdfConverter ('word-to-pdf'):
-   - Pure-Python DOCX package inspection (PKZIP + XML)
-   - Macro security guard: strictly refuses execution if vbaProject.bin detected
-   - Flow layout compilation into ISO 32000-1 PDF with headings, paragraphs, and tables
+   - Converts with isolated headless LibreOffice when it is installed
+   - Otherwise falls back to a text-only approximation, reported as a warning
+   - Macro security guard: strictly refuses documents with embedded VBA
 2. PdfToWordConverter ('pdf-to-word'):
-   - Extracts structured text streams and tabular layouts from ISO 32000-1 PDF
-   - Packages extracted flow into a genuine ECMA-376 / ISO 29500 .docx archive
+   - Rebuilds paragraphs, headings, lists, tables and figures as an editable .docx
    - Warns when OCR is required for scanned image-only documents
 """
 
@@ -17,15 +16,35 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
+from docx import Document
+from docx.document import Document as DocxDocument
+from docx.enum.section import WD_ORIENT
+from docx.enum.table import WD_TABLE_ALIGNMENT
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK, WD_LINE_SPACING
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
+from docx.shared import Pt, RGBColor
+from docx.text.paragraph import Paragraph as DocxParagraph
+
+from app.engines.conversion import libreoffice
 from app.engines.conversion.base import (
+    REDUCED_FIDELITY_WARNING,
     BaseConverter,
     ConversionResult,
     InputValidationError,
-    SecurityViolationError,
+    require_single_source,
+    run_cancellable,
 )
-from app.engines.conversion.pdf_extractor import (
-    escape_pdf_literal,
-    extract_all_text_from_pdf,
+from app.engines.conversion.office_input import WORD, inspect_office_file
+from app.engines.conversion.pdf_extractor import escape_pdf_literal
+from app.engines.conversion.pdf_layout import (
+    DocumentLayout,
+    Figure,
+    PageLayout,
+    Paragraph,
+    Run,
+    Table,
+    analyze_pdf,
 )
 from app.engines.conversion.validators import DocumentOutputValidator
 
@@ -59,31 +78,10 @@ class WordToPdfConverter(BaseConverter):
         return "application/pdf"
 
     def validate_input(self, source_path: Path) -> None:
-        if not source_path.is_file():
-            raise InputValidationError(f"Input file not found: {source_path}")
-
-        if source_path.stat().st_size == 0:
+        if inspect_office_file(source_path, WORD) and not libreoffice.is_available():
             raise InputValidationError(
-                f"Input Word document {source_path.name} is empty (0 bytes)."
+                "Legacy .doc files are not supported on this server. Save the document as .docx."
             )
-
-        if not zipfile.is_zipfile(source_path):
-            raise InputValidationError(
-                f"File '{source_path.name}' is not a valid OpenXML DOCX archive. "
-                "Legacy binary .doc files must be saved as .docx before conversion."
-            )
-
-        with zipfile.ZipFile(source_path, "r") as zf:
-            namelist = set(zf.namelist())
-            if "word/document.xml" not in namelist:
-                raise InputValidationError("Corrupt DOCX archive: missing 'word/document.xml'.")
-
-            # Security Check: Reject documents containing executable VBA macros
-            if "word/vbaProject.bin" in namelist or any("vba" in n.lower() for n in namelist):
-                raise SecurityViolationError(
-                    "Security Violation: Embedded VBA macros detected in Word document. "
-                    "Macro execution is prohibited under Startup-PDF security contracts."
-                )
 
     async def convert(
         self,
@@ -91,19 +89,21 @@ class WordToPdfConverter(BaseConverter):
         output_path: Path,
         parameters: dict[str, Any],
     ) -> ConversionResult:
-        if not source_paths:
-            raise InputValidationError("No input files provided for word-to-pdf conversion.")
-
-        src = source_paths[0]
+        src = require_single_source(source_paths, self.tool_id)
         self.validate_input(src)
 
         warnings: list[str] = []
+        if libreoffice.is_available():
+            return await libreoffice.convert_office_to_pdf(
+                source_paths, output_path, parameters, WORD, warnings
+            )
+        warnings.append(REDUCED_FIDELITY_WARNING)
 
         # (style, text, [table_cells if table])
         paragraphs_data: list[tuple[str, str, list[str]]] = []
 
         with zipfile.ZipFile(src, "r") as zf:
-            doc_xml = zf.read("word/document.xml")
+            doc_xml = zf.read(next(n for n in zf.namelist() if WORD.main_part.fullmatch(n)))
             root = ET.fromstring(doc_xml)
 
             body = next((child for child in root if child.tag.endswith("body")), None)
@@ -342,88 +342,161 @@ class PdfToWordConverter(BaseConverter):
         output_path: Path,
         parameters: dict[str, Any],
     ) -> ConversionResult:
-        if not source_paths:
-            raise InputValidationError("No input files provided for pdf-to-word conversion.")
-
-        src = source_paths[0]
+        src = require_single_source(source_paths, self.tool_id)
         self.validate_input(src)
 
-        raw_pdf = src.read_bytes()
-        warnings: list[str] = []
-
-        # Extract text strings from PDF content streams (handling flate decompression and TJ arrays)
-        extracted_text_blocks = extract_all_text_from_pdf(raw_pdf)
-
-        if not extracted_text_blocks:
-            warnings.append(
-                "ocr_required: Scanned document contains no extractable text layer. "
-                "OCR preprocessing recommended."
-            )
-            extracted_text_blocks.append(
-                f"[Scanned Document: {src.name} - OCR required to extract text]"
-            )
-
-        # Assemble OpenXML DOCX Package
-        output_path.parent.mkdir(parents=True, exist_ok=True)
-
-        # XML Templates
-        rels_type = "application/vnd.openxmlformats-package.relationships+xml"
-        doc_type = (
-            "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"
-        )
-        content_types_xml = (
-            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
-            '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">\n'
-            f'  <Default Extension="rels" ContentType="{rels_type}"/>\n'
-            '  <Default Extension="xml" ContentType="application/xml"/>\n'
-            f'  <Override PartName="/word/document.xml" ContentType="{doc_type}"/>\n'
-            "</Types>"
-        )
-
-        office_rel = (
-            "http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument"
-        )
-        rels_xml = (
-            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
-            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">\n'
-            f'  <Relationship Id="rId1" Type="{office_rel}" Target="word/document.xml"/>\n'
-            "</Relationships>"
-        )
-
-        # Build document.xml with extracted paragraphs
-        doc_root = ET.Element(f"{{{W_NS}}}document")
-        doc_body = ET.SubElement(doc_root, f"{{{W_NS}}}body")
-
-        for block in extracted_text_blocks:
-            p_elem = ET.SubElement(doc_body, f"{{{W_NS}}}p")
-            r_elem = ET.SubElement(p_elem, f"{{{W_NS}}}r")
-            t_elem = ET.SubElement(r_elem, f"{{{W_NS}}}t")
-            t_elem.text = block
-
-        doc_xml_str = ET.tostring(doc_root, encoding="utf-8", xml_declaration=True)
-
-        with zipfile.ZipFile(output_path, "w", zipfile.ZIP_DEFLATED) as zf:
-            zf.writestr("[Content_Types].xml", content_types_xml)
-            zf.writestr("_rels/.rels", rels_xml)
-            zf.writestr("word/document.xml", doc_xml_str)
-
+        layout = await run_cancellable(lambda stop: analyze_pdf(src, stop))
+        await run_cancellable(lambda _: _write_docx(layout, output_path))
         self.validate_output(output_path, {})
 
+        blocks = [block for page in layout.pages for block in page.blocks]
         return ConversionResult(
             output_path=output_path,
             output_format="docx",
-            page_count=1,
-            warnings=warnings,
+            page_count=len(layout.pages),
+            warnings=layout.warnings,
             metadata={
-                "extractedBlockCount": len(extracted_text_blocks),
-                "sourcePdf": src.name,
+                "paragraphCount": sum(isinstance(b, Paragraph) for b in blocks),
+                "tableCount": sum(isinstance(b, Table) for b in blocks),
+                "figureCount": sum(isinstance(b, Figure) for b in blocks),
             },
             fidelity_capabilities=[
                 "editable_text",
-                "approximate_flow_reconstruction",
+                "flow_reconstruction",
+                "table_detection",
+                "image_extraction",
                 "ocr_status_reporting",
             ],
         )
 
     def validate_output(self, output_path: Path, expected: dict[str, Any]) -> None:
         DocumentOutputValidator.validate_docx(output_path)
+
+
+_ALIGNMENTS = {"center": WD_ALIGN_PARAGRAPH.CENTER, "right": WD_ALIGN_PARAGRAPH.RIGHT}
+
+
+def _add_runs(target: DocxParagraph, runs: list[Run]) -> None:
+    for item in runs:
+        run = target.add_run(item.text)
+        run.font.name = item.style.font
+        run._element.get_or_add_rPr().get_or_add_rFonts().set(qn("w:eastAsia"), item.style.font)
+        run.font.size = Pt(item.style.size)
+        run.font.bold = item.style.bold
+        run.font.italic = item.style.italic
+        run.font.color.rgb = RGBColor.from_string(item.style.color)
+
+
+def _add_table(document: DocxDocument, block: Table, available: float) -> None:
+    table = document.add_table(rows=block.row_count, cols=len(block.col_widths))
+    if block.ruled:
+        table.style = "Table Grid"
+    table.alignment = WD_TABLE_ALIGNMENT.LEFT
+    table.autofit = False
+    scale = min(1.0, available / max(1.0, sum(block.col_widths)))
+    for column, width in zip(table.columns, block.col_widths, strict=True):
+        column.width = Pt(width * scale)
+        for cell in column.cells:
+            cell.width = Pt(width * scale)
+    right_aligned = block.right_aligned_columns()
+    for item in block.cells:
+        cell = table.cell(item.row, item.col)
+        if item.row_span > 1 or item.col_span > 1:
+            cell = cell.merge(
+                table.cell(item.row + item.row_span - 1, item.col + item.col_span - 1)
+            )
+        for index, line in enumerate(item.lines):
+            target = cell.paragraphs[0] if index == 0 else cell.add_paragraph()
+            target.paragraph_format.space_after = Pt(0)
+            if item.col in right_aligned and item.col_span == 1:
+                target.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+            _add_runs(target, line.runs())
+
+
+def _add_page(
+    document: DocxDocument,
+    page: PageLayout,
+    left: float,
+    available: float,
+    available_height: float,
+) -> None:
+    previous: Paragraph | Table | Figure | None = None
+    for block in page.blocks:
+        gap = 0.0
+        if previous is not None:
+            # A block above the previous one starts a new column.
+            below = block.top >= previous.bottom - 6
+            gap = min(36.0, max(0.0, block.top - previous.bottom)) if below else 8.0
+        if isinstance(block, Table):
+            if isinstance(previous, Table):
+                # Word joins adjacent tables unless a paragraph separates them.
+                document.add_paragraph().paragraph_format.space_after = Pt(0)
+            _add_table(document, block, available)
+        elif isinstance(block, Figure):
+            paragraph = document.add_paragraph()
+            paragraph.paragraph_format.space_before = Pt(gap)
+            paragraph.paragraph_format.space_after = Pt(0)
+            offset = block.x0 - left
+            if abs(offset - (available - block.width) / 2) < 12 and offset > 12:
+                paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            # Leave room for the line around the picture so that it stays on its page.
+            scale = min(1.0, available / block.width, 0.95 * available_height / block.height)
+            paragraph.add_run().add_picture(
+                io.BytesIO(block.image), width=Pt(block.width * scale)
+            )
+        else:
+            style = f"Heading {block.heading}" if block.heading else None
+            if block.bullet:
+                style = "List Bullet"
+            paragraph = document.add_paragraph(style=style)
+            spacing = paragraph.paragraph_format
+            spacing.space_before = Pt(gap)
+            spacing.space_after = Pt(0)
+            if block.line_pitch >= block.size:
+                spacing.line_spacing_rule = WD_LINE_SPACING.EXACTLY
+                spacing.line_spacing = Pt(block.line_pitch)
+            else:
+                spacing.line_spacing = 1.0
+            if block.align in _ALIGNMENTS:
+                paragraph.alignment = _ALIGNMENTS[block.align]
+            _add_runs(paragraph, block.runs)
+            # The paragraph mark sets the size of the list bullet.
+            mark = OxmlElement("w:rPr")
+            size = OxmlElement("w:sz")
+            size.set(qn("w:val"), str(round(block.size * 2)))
+            mark.append(size)
+            paragraph._element.get_or_add_pPr().append(mark)
+        previous = block
+
+
+def _write_docx(layout: DocumentLayout, output_path: Path) -> None:
+    document = Document()
+    first = layout.pages[0]
+    section = document.sections[0]
+    section.page_width, section.page_height = Pt(first.width), Pt(first.height)
+    if first.width > first.height:
+        section.orientation = WD_ORIENT.LANDSCAPE
+
+    blocks = [block for page in layout.pages for block in page.blocks]
+    left = min([72.0, *(max(18.0, block.x0) for block in blocks)])
+    right = min([72.0, *(max(18.0, first.width - block.x1) for block in blocks)])
+    top = min([72.0, *(max(18.0, block.top) for block in blocks)])
+    section.left_margin, section.right_margin = Pt(left), Pt(right)
+    # A small bottom margin absorbs differences between the original and substituted fonts.
+    bottom = min(36.0, top)
+    section.top_margin, section.bottom_margin = Pt(top), Pt(bottom)
+
+    for index, page in enumerate(layout.pages):
+        if index:
+            paragraph = document.paragraphs[-1] if document.paragraphs else None
+            last = document.element.body[-2] if len(document.element.body) > 1 else None
+            if paragraph is None or paragraph._element is not last:
+                paragraph = document.add_paragraph()
+            paragraph.add_run().add_break(WD_BREAK.PAGE)
+        _add_page(
+            document, page, left, first.width - left - right, first.height - top - bottom
+        )
+    if not document.element.body.findall(qn("w:p")):
+        document.add_paragraph()
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    document.save(str(output_path))

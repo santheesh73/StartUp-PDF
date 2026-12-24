@@ -100,7 +100,7 @@ export function sanitizeFilename(name: string, fallback = "document_processed.pd
     sanitized = fallback;
   }
 
-  if (!sanitized.toLowerCase().endsWith(".pdf")) {
+  if (!/\.(pdf|docx|xlsx|pptx)$/i.test(sanitized)) {
     sanitized = `${sanitized}.pdf`;
   }
 

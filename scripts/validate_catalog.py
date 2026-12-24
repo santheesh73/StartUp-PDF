@@ -192,6 +192,12 @@ def validate_catalog() -> int:
             "sign-pdf",
             "compare-pdf",
             "pdf-to-pdfa",
+            "word-to-pdf",
+            "powerpoint-to-pdf",
+            "excel-to-pdf",
+            "pdf-to-word",
+            "pdf-to-powerpoint",
+            "pdf-to-excel",
         }
 
         if tid in verified_tools:

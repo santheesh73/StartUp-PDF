@@ -407,7 +407,7 @@
         "server"
       ],
       "requiresNetwork": true,
-      "supportsBatch": true,
+      "supportsBatch": false,
       "preservesOriginal": true,
       "requiresPassword": false,
       "requiresUserConfirmation": false,
@@ -416,15 +416,16 @@
         "typography-layout",
         "table-formatting"
       ],
-      "availability": "planned",
+      "availability": "available",
       "limitations": [
-        "Complex Word macros and proprietary fonts may fall back to standard equivalents."
+        "Documents with VBA macros are refused, and linked external content is not loaded.",
+        "Fonts that are not installed on the server are replaced by metric-compatible equivalents where available."
       ],
-      "status": "planned",
+      "status": "available",
       "candidateEngines": [
-        "LibreOffice headless in Docker"
+        "LibreOffice headless"
       ],
-      "licensingAndSecurityNotes": "LibreOffice binary execution requires isolated sandboxing in Docker; prevent macro execution.",
+      "licensingAndSecurityNotes": "LibreOffice (MPL-2.0) runs as a separate, isolated process per job; macros and external references are blocked.",
       "acceptanceCriteria": [
         "Faithful font matching and table layout rendering",
         "Strictly refuse execution of embedded VBA macros"
@@ -452,7 +453,7 @@
         "server"
       ],
       "requiresNetwork": true,
-      "supportsBatch": true,
+      "supportsBatch": false,
       "preservesOriginal": true,
       "requiresPassword": false,
       "requiresUserConfirmation": false,
@@ -461,15 +462,16 @@
         "aspect-ratio-preservation",
         "vector-shape-rendering"
       ],
-      "availability": "planned",
+      "availability": "available",
       "limitations": [
-        "Animated slide transitions and embedded audio/video are not rendered to static PDF."
+        "Animations, transitions, audio and video are not part of a static PDF.",
+        "Presentations with VBA macros are refused, and linked external content is not loaded."
       ],
-      "status": "planned",
+      "status": "available",
       "candidateEngines": [
-        "LibreOffice headless in Docker"
+        "LibreOffice headless"
       ],
-      "licensingAndSecurityNotes": "Server resource limits required (memory caps per conversion worker).",
+      "licensingAndSecurityNotes": "LibreOffice (MPL-2.0) runs as a separate, isolated process per job; macros and external references are blocked.",
       "acceptanceCriteria": [
         "Map slides 1:1 to PDF pages in landscape aspect ratio",
         "Render vector shapes and embedded slide media"
@@ -497,7 +499,7 @@
         "server"
       ],
       "requiresNetwork": true,
-      "supportsBatch": true,
+      "supportsBatch": false,
       "preservesOriginal": true,
       "requiresPassword": false,
       "requiresUserConfirmation": false,
@@ -506,15 +508,16 @@
         "fit-columns-to-page",
         "gridline-toggle"
       ],
-      "availability": "planned",
+      "availability": "available",
       "limitations": [
-        "External dynamic data exchange (DDE) and external live data queries are disabled."
+        "External dynamic data exchange (DDE) and external live data queries are disabled.",
+        "Very wide sheets continue on additional pages instead of shrinking until unreadable."
       ],
-      "status": "planned",
+      "status": "available",
       "candidateEngines": [
-        "LibreOffice headless in Docker"
+        "LibreOffice headless"
       ],
-      "licensingAndSecurityNotes": "Spreadsheet formula evaluation sandboxed; avoid external dynamic data exchange (DDE).",
+      "licensingAndSecurityNotes": "LibreOffice (MPL-2.0) runs as a separate, isolated process per job; macros, DDE and external references are blocked.",
       "acceptanceCriteria": [
         "Automatic print area pagination and column fitting",
         "Sheet-by-sheet or workbook-wide conversion options"
@@ -643,16 +646,17 @@
         "table-detection",
         "font-mapping"
       ],
-      "availability": "planned",
+      "availability": "available",
       "limitations": [
-        "Scanned PDFs require OCR preprocessing before layout reconstruction."
+        "Scanned PDFs require OCR preprocessing before layout reconstruction.",
+        "Multi-column pages become a single column in reading order."
       ],
-      "status": "planned",
+      "status": "available",
       "candidateEngines": [
-        "pdf2docx",
-        "LibreOffice"
+        "pdfplumber + pypdfium2",
+        "python-docx"
       ],
-      "licensingAndSecurityNotes": "PyMuPDF uses AGPL; pdf2docx therefore inherits copyleft restrictions. Review alternative parsers.",
+      "licensingAndSecurityNotes": "All libraries are permissively licensed (MIT, BSD-3-Clause, Apache-2.0). PyMuPDF and pdf2docx are not used because of AGPL.",
       "acceptanceCriteria": [
         "Reconstruct paragraph flow and tabular structures",
         "Retain embedded images in accurate document coordinates"
@@ -687,16 +691,17 @@
         "image-extraction",
         "textbox-creation"
       ],
-      "availability": "planned",
+      "availability": "available",
       "limitations": [
-        "Complex vector graphics may be placed as background slide rasters."
+        "Text becomes editable; shapes, charts and pictures become the slide background image.",
+        "Scanned PDFs require OCR preprocessing to get editable text."
       ],
-      "status": "planned",
+      "status": "available",
       "candidateEngines": [
-        "pdf2image + python-pptx",
-        "LibreOffice"
+        "pdfplumber + pypdfium2",
+        "python-pptx"
       ],
-      "licensingAndSecurityNotes": "Slide layouts may require OCR or vector rasterization fallback for complex graphics.",
+      "licensingAndSecurityNotes": "All libraries are permissively licensed (MIT, BSD-3-Clause, Apache-2.0).",
       "acceptanceCriteria": [
         "1:1 slide generation from PDF page sequence",
         "Include text boxes and slide graphics"
@@ -731,16 +736,17 @@
         "cell-boundary-parsing",
         "numeric-type-inference"
       ],
-      "availability": "planned",
+      "availability": "available",
       "limitations": [
-        "Borderless tables or overlapping data columns may require manual column hints."
+        "Tables are recognized from ruling lines or aligned columns; unusual layouts may need manual cleanup.",
+        "Scanned PDFs require OCR preprocessing before table extraction."
       ],
-      "status": "planned",
+      "status": "available",
       "candidateEngines": [
         "pdfplumber",
-        "camelot-py"
+        "openpyxl"
       ],
-      "licensingAndSecurityNotes": "Tabula requires Java runtime; pdfplumber (MIT) is preferred for pure Python lightweight execution.",
+      "licensingAndSecurityNotes": "All libraries are permissively licensed (MIT). Extracted text is never stored as a formula.",
       "acceptanceCriteria": [
         "Recognize table bounding boxes and borders",
         "Preserve numeric and decimal cell formatting"

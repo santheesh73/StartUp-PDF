@@ -16,6 +16,12 @@ dependencies = [
     "python-multipart>=0.0.12",
     "cryptography>=42.0.0",
     "pillow>=10.0.0",
+    "lxml>=5.3.0",
+    "openpyxl>=3.1.5",
+    "pdfplumber>=0.11.7",
+    "pypdfium2>=5.0.0",
+    "python-docx>=1.1.2",
+    "python-pptx>=1.0.2",
 ]
 
 [project.optional-dependencies]
@@ -25,8 +31,12 @@ dev = [
     "httpx>=0.27.0",
     "ruff>=0.6.0",
     "mypy>=1.11.0",
+    "types-openpyxl>=3.1.5",
     "types-pillow>=10.0.0",
 ]
+
+[tool.setuptools.packages.find]
+include = ["app*"]
 
 [tool.ruff]
 line-length = 100
@@ -53,5 +63,10 @@ disallow_incomplete_defs = true
 module = [
     "PIL.*",
     "cryptography.*",
+    "docx.*",
+    "lxml.*",
+    "pdfplumber.*",
+    "pptx.*",
+    "pypdfium2.*",
 ]
 ignore_missing_imports = true

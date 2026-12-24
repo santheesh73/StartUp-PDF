@@ -68,6 +68,9 @@ class Settings(BaseSettings):
     AI_TIMEOUT_SECONDS: int = 30
     AI_MAX_INPUT_CHARS: int = 50000
 
+    # Office conversion: LibreOffice executable name or path (empty = find it on PATH)
+    SOFFICE_PATH: str = ""
+
     # Engine status flags
     PDF_ENGINE_ACTIVE: bool = True
     OCR_ENGINE_ACTIVE: bool = False

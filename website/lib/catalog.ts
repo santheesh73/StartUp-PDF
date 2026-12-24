@@ -18,7 +18,7 @@ export interface EnrichedToolItem extends ToolItem {
 }
 
 /**
- * Tools genuinely supported by the Phase 6/8 backend StandardPdfEngine.
+ * Tools genuinely supported by the backend (StandardPdfEngine and the Office converters).
  */
 export const ONLINE_VERIFIED_TOOLS = new Set<string>([
   "rotate-pdf",
@@ -34,6 +34,12 @@ export const ONLINE_VERIFIED_TOOLS = new Set<string>([
   "pdf-forms",
   "sign-pdf",
   "compare-pdf",
+  "word-to-pdf",
+  "powerpoint-to-pdf",
+  "excel-to-pdf",
+  "pdf-to-word",
+  "pdf-to-powerpoint",
+  "pdf-to-excel",
 ]);
 
 /**

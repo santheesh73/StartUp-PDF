@@ -5,6 +5,15 @@ WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
+# LibreOffice converts Office documents to PDF. The fonts are metric-compatible replacements
+# for the usual Microsoft fonts, plus wide Unicode coverage.
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        libreoffice-writer-nogui libreoffice-calc-nogui libreoffice-impress-nogui \
+        fonts-liberation fonts-crosextra-carlito fonts-crosextra-caladea \
+        fonts-dejavu-core fonts-noto-core fonts-noto-cjk && \
+    rm -rf /var/lib/apt/lists/*
+
 COPY pyproject.toml README.md ./
 COPY app ./app
 

@@ -25,14 +25,14 @@
 | 6 | `compress-pdf` | Compress PDF | Optimize | **`verified`** | `local` | `planned` | `online` | `under_evaluation` | Yes (Mobile) |
 | 7 | `repair-pdf` | Repair PDF | Optimize | `planned` | `local` | `planned` | `online` | `under_evaluation` | Under Eval |
 | 8 | `jpg-to-pdf` | JPG to PDF | Convert to PDF | **`verified`** | `local` | `planned` | `online` | `under_evaluation` | Yes (Mobile) |
-| 9 | `word-to-pdf` | Word to PDF | Convert to PDF | `unavailable` | N/A | `planned` | `online` | `planned` | No (Cloud Only) |
-| 10 | `powerpoint-to-pdf` | PowerPoint to PDF | Convert to PDF | `unavailable` | N/A | `planned` | `online` | `planned` | No (Cloud Only) |
-| 11 | `excel-to-pdf` | Excel to PDF | Convert to PDF | `unavailable` | N/A | `planned` | `online` | `planned` | No (Cloud Only) |
+| 9 | `word-to-pdf` | Word to PDF | Convert to PDF | `unavailable` | N/A | **`verified`** | `online` | **`verified`** | No (Cloud Only) |
+| 10 | `powerpoint-to-pdf` | PowerPoint to PDF | Convert to PDF | `unavailable` | N/A | **`verified`** | `online` | **`verified`** | No (Cloud Only) |
+| 11 | `excel-to-pdf` | Excel to PDF | Convert to PDF | `unavailable` | N/A | **`verified`** | `online` | **`verified`** | No (Cloud Only) |
 | 12 | `html-to-pdf` | HTML to PDF | Convert to PDF | `planned` | `local` | `planned` | `online` | `planned` | Under Eval |
 | 13 | `pdf-to-jpg` | PDF to JPG | Convert from PDF | **`verified`** | `local` | `planned` | `online` | `under_evaluation` | Yes (Mobile) |
-| 14 | `pdf-to-word` | PDF to Word | Convert from PDF | `planned` | `local` | `planned` | `online` | `planned` | Under Eval |
-| 15 | `pdf-to-powerpoint` | PDF to PowerPoint | Convert from PDF | `unavailable` | N/A | `planned` | `online` | `planned` | No (Cloud Only) |
-| 16 | `pdf-to-excel` | PDF to Excel | Convert from PDF | `planned` | `local` | `planned` | `online` | `planned` | Under Eval |
+| 14 | `pdf-to-word` | PDF to Word | Convert from PDF | `unavailable` | N/A | **`verified`** | `online` | **`verified`** | No (Cloud Only) |
+| 15 | `pdf-to-powerpoint` | PDF to PowerPoint | Convert from PDF | `unavailable` | N/A | **`verified`** | `online` | **`verified`** | No (Cloud Only) |
+| 16 | `pdf-to-excel` | PDF to Excel | Convert from PDF | `unavailable` | N/A | **`verified`** | `online` | **`verified`** | No (Cloud Only) |
 | 17 | `pdf-to-markdown` | PDF to Markdown | Convert from PDF | `planned` | `local` | `planned` | `online` | `planned` | Under Eval |
 | 18 | `rotate-pdf` | Rotate PDF | Edit | **`verified`** | `local` | **`verified`** | `online` | **`verified`** | Yes (Mobile) |
 | 19 | `page-numbers` | Page Numbers | Edit | **`verified`** | `local` | `planned` | `online` | `under_evaluation` | Yes (Mobile) |
@@ -57,10 +57,10 @@
 
 - **Total Canonical Tools:** 33
 - **Verified Mobile Tools:** 13 (all 100% offline-first)
-- **Verified Backend Tools:** 4 (`rotate-pdf`, `organize-pages`, `remove-pages`, `extract-pages`)
-- **Verified Website Tools:** 4 (`rotate-pdf`, `organize-pages`, `remove-pages`, `extract-pages`)
+- **Verified Backend Tools:** 10 (`rotate-pdf`, `organize-pages`, `remove-pages`, `extract-pages`, `word-to-pdf`, `powerpoint-to-pdf`, `excel-to-pdf`, `pdf-to-word`, `pdf-to-powerpoint`, `pdf-to-excel`)
+- **Verified Website Tools:** 10 (`rotate-pdf`, `organize-pages`, `remove-pages`, `extract-pages`, `word-to-pdf`, `powerpoint-to-pdf`, `excel-to-pdf`, `pdf-to-word`, `pdf-to-powerpoint`, `pdf-to-excel`)
 - **Dual-Platform Verified Tools (Both Mobile & Web):** 4
-- **Planned / Under Evaluation Tools:** 20
+- **Planned / Under Evaluation Tools:** 14
 - **Platform-Exclusive Tools:**
   - `scan-to-pdf` is mobile-exclusive due to physical camera and document edge sensor requirements.
-  - Office conversions (`word-to-pdf`, `powerpoint-to-pdf`, `excel-to-pdf`) are server-only due to headless document engine dependencies.
+  - Office conversions (`word-to-pdf`, `powerpoint-to-pdf`, `excel-to-pdf`, `pdf-to-word`, `pdf-to-powerpoint`, `pdf-to-excel`) are server-only due to headless document engine dependencies.

@@ -173,6 +173,12 @@ describe("Cross-Platform Product Contracts Validation (Website)", () => {
         "sign-pdf",
         "compare-pdf",
         "pdf-to-pdfa",
+        "word-to-pdf",
+        "powerpoint-to-pdf",
+        "excel-to-pdf",
+        "pdf-to-word",
+        "pdf-to-powerpoint",
+        "pdf-to-excel",
       ]);
 
       for (const tool of toolCatalogData.tools) {

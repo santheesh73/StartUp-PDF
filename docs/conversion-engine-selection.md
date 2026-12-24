@@ -4,7 +4,7 @@
 **Document ID:** DOC-ENG-009  
 **Project:** Startup-PDF  
 **Subsystem:** Document Conversion Subsystem  
-**Date:** 2026-10-24  
+**Date:** 2026-10-24 (Office engines revised 2026-12-24)  
 **Status:** APPROVED & RATIFIED  
 
 ---
@@ -44,9 +44,10 @@ Candidate conversion engines were evaluated across nine rigorous dimensions:
 | **PyMuPDF (fitz)** | `pdf-to-word`, `pdf-to-image` | **AGPLv3** | High rendering fidelity, fast text extraction | **DISQUALIFIED.** AGPLv3 forces total proprietary source code disclosure when operated over a network service. | **REJECTED** |
 | **pdf2docx** | `pdf-to-word` | **GPLv3 / AGPLv3** | Table and font reconstruction | **DISQUALIFIED.** Relies directly on PyMuPDF (AGPLv3). Viral copyleft license conflicts with permissive distribution goals. | **REJECTED** |
 | **Ghostscript** | `pdf-to-pdfa`, `pdf-to-jpg` | **AGPLv3 / Commercial** | Standardized PDF/A conversion | **DISQUALIFIED.** Requires expensive commercial licensing or AGPLv3 source release; frequent CVEs in PostScript interpreter. | **REJECTED** |
-| **LibreOffice Headless (soffice)** | `word-to-pdf`, `pptx-to-pdf`, `excel-to-pdf` | **MPL 2.0 / LGPLv3** | Exact desktop visual parity | Requires 1.2GB container base, C++ native dependencies, unmanaged UNO sockets, 3–5s startup latency, high RAM (400MB+ per process). | **DEFERRED (Phase 10+ Enterprise Workers)** |
+| **LibreOffice Headless (soffice)** | `word-to-pdf`, `powerpoint-to-pdf`, `excel-to-pdf` | **MPL 2.0** | Real layout engine: fonts, images, charts, Unicode, legacy `.doc`/`.ppt`/`.xls` | Larger container image. The earlier concerns are addressed by one short-lived process per job (no UNO socket, no daemon, no Java); small documents convert in under a second. | **SELECTED (2026-12-24)** |
+| **pdfplumber + pypdfium2** with **python-docx / python-pptx / openpyxl** | `pdf-to-word`, `pdf-to-powerpoint`, `pdf-to-excel` | **MIT** / **BSD-3-Clause, Apache 2.0** | Exact word positions, fonts and ruling lines; real tables, headings, lists and images | Layout is inferred, because a PDF has no paragraphs or tables | **SELECTED (2026-12-24)** |
 | **Tesseract OCR / pytesseract** | `ocr-pdf`, scanned PDF | **Apache 2.0** | Industry standard optical character recognition | Requires external C++ binaries (`tesseract`) and language training data (~50MB per language). | **ASSIGNED TO PHASE 10 (OCR Focus)** |
-| **Permissive Pure Python OpenXML & ISO 32000-1 Engine** | All 10 Conversion Tools (`word-to-pdf`, `pptx-to-pdf`, `excel-to-pdf`, `html-to-pdf`, `pdf-to-word`, etc.) | **PSF / MIT (Standard Library)** | 100% permissive licensing, zero external binaries, instantaneous startup (<10ms), minimal memory footprint (<15MB), zero network dependencies, strict SSRF/macro security guards, completely portable. | Advanced desktop formatting (e.g. complex font kerning, nested smart shapes, 3D charts) is approximated into standard flow and grid structures. | **SELECTED & RATIFIED** |
+| **Permissive Pure Python OpenXML & ISO 32000-1 Engine** | `jpg-to-pdf`, `html-to-pdf`, `pdf-to-markdown`, `pdf-to-pdfa`; text-only fallback for Office to PDF when LibreOffice is missing | **PSF / MIT (Standard Library)** | 100% permissive licensing, zero external binaries, instantaneous startup (<10ms), minimal memory footprint (<15MB), zero network dependencies, strict SSRF/macro security guards, completely portable. | Advanced desktop formatting (e.g. complex font kerning, nested smart shapes, 3D charts) is approximated into standard flow and grid structures. | **SELECTED & RATIFIED** |
 | **DartPdfEngine (Flutter Mobile)** | `jpg-to-pdf`, `pdf-to-jpg` | **Apache 2.0 / MIT** | Runs 100% offline on device; zero network calls; lightweight APK overhead (<4MB). | Complex office conversions not feasible locally on device. | **SELECTED & RATIFIED** |
 
 ---
@@ -54,8 +55,9 @@ Candidate conversion engines were evaluated across nine rigorous dimensions:
 ## 4. Selected Engine Architecture
 
 ### 4.1 Backend Engine: `app.engines.conversion.*`
-The selected backend document conversion engine is built strictly on Python's robust, secure standard library:
-- **Office Document Inspection & Generation:** Implemented via `zipfile` (PKZIP container management) and `xml.etree.ElementTree` (ECMA-376 / ISO 29500 OpenXML schemas). Parses and produces compliant `.docx`, `.xlsx`, and `.pptx` archives that open natively in Microsoft Office, Apple Pages/Keynote/Numbers, Google Docs/Sheets/Slides, and LibreOffice.
+- **Office to PDF (`libreoffice.py`, `office_input.py`):** Each job starts its own headless LibreOffice process with a fresh profile, a private temporary directory and an empty environment. The process group is killed when the job is cancelled or times out. If LibreOffice is not installed, the previous text-only conversion runs instead and the result carries a `reduced_fidelity` warning. `GET /api/v1/health` reports this as `office_to_pdf: not_configured`.
+- **PDF to Office (`pdf_layout.py`):** Extracts words, rulings and images once, rebuilds lines, columns, paragraphs, headings, lists, tables and figures, and hands that model to a small writer per format.
+- **Office input security:** VBA macros, password-protected files and zip bombs are refused. External references (linked images, templates, workbooks, `aFChunk`) are removed before LibreOffice opens an OpenXML file; ordinary hyperlinks stay. The LibreOffice profile disables macros and link updates. Where the kernel permits unprivileged network namespaces, the process also runs without any network; Docker's default seccomp profile usually blocks this, so restrict the container's outbound network too.
 - **ISO 32000-1 PDF Compilation:** Implemented in pure Python byte stream generators. Directly constructs indirect objects, xref tables, trailers, catalog objects, and content streams with Type 1 font mappings (Helvetica, Helvetica-Bold).
 - **Security Sandboxing:**
   - `html_pdf.py` enforces a strict streaming parser (`SecureHtmlContentParser`). Disallows all outbound HTTP/HTTPS connections, local `file://` URIs, private subnets (RFC 1918), loopback (`127.0.0.1`), and cloud metadata (`169.254.169.254`).
@@ -71,9 +73,10 @@ The selected backend document conversion engine is built strictly on Python's ro
 
 ## 5. Licensing & Commercial Distribution Compliance
 
-All components adopted in Phase 9 document conversion comply with permissive commercial licensing standards:
-- **Backend Code:** 100% Python Standard Library (Python Software Foundation License).
-- **Dependencies:** FastAPI, Uvicorn, Pydantic, python-multipart (MIT / BSD-3-Clause).
+All components adopted for document conversion comply with permissive commercial licensing standards:
+- **Backend Dependencies:** FastAPI, Uvicorn, Pydantic, python-multipart, lxml (MIT / BSD-3-Clause).
+- **PDF to Office:** pdfplumber, pdfminer.six, python-docx, python-pptx, openpyxl (MIT); pypdfium2 with PDFium (BSD-3-Clause / Apache 2.0).
+- **Office to PDF:** LibreOffice (MPL 2.0), run unmodified as a separate program.
 - **Client Code:** Next.js, React, Tailwind CSS, Lucide (MIT).
 - **Mobile Code:** Flutter SDK, Dart packages (BSD-3-Clause / Apache 2.0).
 

@@ -134,7 +134,7 @@ This inventory is the product specification for all 33 tools supported by Startu
 - **Inputs:** `.docx`, `.doc`
 - **Outputs:** `application/pdf`, `.pdf`
 - **Network Required:** Yes (server LibreOffice container)
-- **Status:** `planned`
+- **Status:** `available`
 - **Capabilities:** DOCX parsing, typography layout, table formatting
 - **Limitations:** Macro execution strictly prohibited; proprietary font substitution fallback.
 
@@ -144,7 +144,7 @@ This inventory is the product specification for all 33 tools supported by Startu
 - **Inputs:** `.pptx`, `.ppt`
 - **Outputs:** `application/pdf`, `.pdf`
 - **Network Required:** Yes (server LibreOffice container)
-- **Status:** `planned`
+- **Status:** `available`
 - **Capabilities:** Slide-to-page 1:1 mapping, aspect ratio preservation, vector shape rendering
 - **Limitations:** Dynamic transitions and embedded audio/video omitted.
 
@@ -154,7 +154,7 @@ This inventory is the product specification for all 33 tools supported by Startu
 - **Inputs:** `.xlsx`, `.xls`
 - **Outputs:** `application/pdf`, `.pdf`
 - **Network Required:** Yes (server LibreOffice container)
-- **Status:** `planned`
+- **Status:** `available`
 - **Capabilities:** Sheet selection, fit columns to page, gridline toggle
 - **Limitations:** External DDE links and dynamic data queries blocked.
 
@@ -188,7 +188,7 @@ This inventory is the product specification for all 33 tools supported by Startu
 - **Inputs:** `application/pdf`, `.pdf`
 - **Outputs:** `.docx`
 - **Network Required:** Yes
-- **Status:** `planned`
+- **Status:** `available`
 - **Capabilities:** Text flow reconstruction, table detection, font mapping
 - **Limitations:** Scanned PDFs require OCR preprocessing before structural reconstruction.
 
@@ -198,7 +198,7 @@ This inventory is the product specification for all 33 tools supported by Startu
 - **Inputs:** `application/pdf`, `.pdf`
 - **Outputs:** `.pptx`
 - **Network Required:** Yes
-- **Status:** `planned`
+- **Status:** `available`
 - **Capabilities:** Slide generation, image extraction, text box positioning
 - **Limitations:** Complex vector backgrounds rasterized to preserve visual fidelity.
 
@@ -208,9 +208,9 @@ This inventory is the product specification for all 33 tools supported by Startu
 - **Inputs:** `application/pdf`, `.pdf`
 - **Outputs:** `.xlsx`
 - **Network Required:** Yes
-- **Status:** `planned`
+- **Status:** `available`
 - **Capabilities:** Table detection, cell boundary parsing, numeric type inference
-- **Limitations:** Borderless tables require heuristic column boundary hints.
+- **Limitations:** Borderless tables are recognized by aligned columns; unusual layouts may need cleanup.
 
 #### 17. PDF to Markdown (`pdf-to-markdown`)
 - **Route:** `/tools/pdf-to-markdown`

@@ -346,14 +346,14 @@ export function WorkspaceView({
       return "Dual document structural revision and text comparison";
     }
     const conversionDescriptions: Record<string, string> = {
-      "word-to-pdf": "Preserve headings, paragraphs, and tables into PDF",
-      "powerpoint-to-pdf": "Export slides to 16:9 widescreen PDF",
-      "excel-to-pdf": "Render spreadsheet grid and data to landscape PDF",
+      "word-to-pdf": "Keep layout, fonts, images, and tables in a PDF",
+      "powerpoint-to-pdf": "One PDF page per slide, in the original slide size",
+      "excel-to-pdf": "All sheets with charts, columns fitted to the page width",
       "html-to-pdf": "Secure sandbox rendering with SSRF protection",
       "jpg-to-pdf": "Lossless image passthrough with original dimensions",
-      "pdf-to-word": "Extract text and flow layout into editable DOCX",
-      "pdf-to-excel": "Detect structured tables and export to XLSX workbook",
-      "pdf-to-powerpoint": "Generate presentation slides from document pages",
+      "pdf-to-word": "Editable DOCX with headings, lists, tables, and images",
+      "pdf-to-excel": "One XLSX sheet per detected table, with real numbers",
+      "pdf-to-powerpoint": "One slide per page with editable text",
       "pdf-to-markdown": "Extract structured headings, tables, and lists into CommonMark",
       "pdf-to-pdfa": "Convert to ISO 19005 archival standard (PDF/A-1b)",
     };
@@ -668,7 +668,7 @@ export function WorkspaceView({
                   toolId={selectedTool.id}
                 />
 
-                {selectedFile && (
+                {selectedFile?.name.toLowerCase().endsWith(".pdf") && (
                   <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg bg-zinc-50 dark:bg-zinc-800/40 border border-zinc-200 dark:border-zinc-800 text-xs">
                     <div className="flex items-center gap-2">
                       <FileSearch className="w-4 h-4 text-brand-600" />
@@ -860,7 +860,7 @@ export function WorkspaceView({
               </h4>
               <p className="leading-relaxed">
                 Documents submitted via this workspace are sent directly to the Startup-PDF processing
-                API and processed using an ISO 32000-1 pure-Python engine.
+                API and processed there, with every Office conversion isolated in its own process.
               </p>
               <ul className="space-y-1.5 list-disc pl-4 text-zinc-500">
                 <li>No analytics or OCR data capture on document content</li>

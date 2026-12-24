@@ -21,6 +21,8 @@ import zipfile
 from pathlib import Path
 
 import pytest
+from openpyxl import Workbook
+from pptx import Presentation
 
 from app.engines.conversion.base import (
     ConversionResult,
@@ -132,75 +134,23 @@ def make_macro_docx() -> bytes:
 
 
 def make_minimal_pptx(slide_titles: list[str]) -> bytes:
-    """Create a minimal valid ECMA-376 PPTX presentation package."""
+    """Create a PPTX presentation with one title per slide."""
+    presentation = Presentation()
+    for title in slide_titles:
+        slide = presentation.slides.add_slide(presentation.slide_layouts[5])
+        slide.shapes.title.text = title
     buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
-        rels_type = "application/vnd.openxmlformats-package.relationships+xml"
-        pres_type = (
-            "application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"
-        )
-        zf.writestr(
-            "[Content_Types].xml",
-            (
-                '<?xml version="1.0" encoding="UTF-8"?>\n'
-                '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">\n'
-                f'  <Default Extension="rels" ContentType="{rels_type}"/>\n'
-                '  <Default Extension="xml" ContentType="application/xml"/>\n'
-                f'  <Override PartName="/ppt/presentation.xml" ContentType="{pres_type}"/>\n'
-                "</Types>"
-            ),
-        )
-        p_xml = "<p:presentation xmlns:p='http://schemas.openxmlformats.org/presentationml/2006/main'/>"
-        zf.writestr("ppt/presentation.xml", p_xml)
-
-        for idx, title in enumerate(slide_titles):
-            p_ns = "http://schemas.openxmlformats.org/presentationml/2006/main"
-            a_ns = "http://schemas.openxmlformats.org/drawingml/2006/main"
-            slide_xml = (
-                f"<p:sld xmlns:p='{p_ns}' xmlns:a='{a_ns}'>"
-                f"<p:cSld><p:spTree><p:sp><p:txBody><a:p><a:r><a:t>{title}</a:t></a:r></a:p>"
-                "</p:txBody></p:sp></p:spTree></p:cSld></p:sld>"
-            )
-            zf.writestr(f"ppt/slides/slide{idx + 1}.xml", slide_xml)
-
+    presentation.save(buf)
     return buf.getvalue()
 
 
 def make_minimal_xlsx(rows: list[list[str]]) -> bytes:
-    """Create a minimal valid ECMA-376 XLSX spreadsheet package."""
+    """Create an XLSX workbook with one sheet."""
+    workbook = Workbook()
+    for row in rows:
+        workbook.worksheets[0].append(row)
     buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
-        rels_type = "application/vnd.openxmlformats-package.relationships+xml"
-        sheet_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"
-        zf.writestr(
-            "[Content_Types].xml",
-            (
-                '<?xml version="1.0" encoding="UTF-8"?>\n'
-                '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">\n'
-                f'  <Default Extension="rels" ContentType="{rels_type}"/>\n'
-                '  <Default Extension="xml" ContentType="application/xml"/>\n'
-                f'  <Override PartName="/xl/workbook.xml" ContentType="{sheet_type}"/>\n'
-                "</Types>"
-            ),
-        )
-        wb_xml = "<workbook xmlns='http://schemas.openxmlformats.org/spreadsheetml/2006/main'/>"
-        zf.writestr("xl/workbook.xml", wb_xml)
-
-        # Build sheet1.xml
-        sheet_rows = []
-        for r_idx, row in enumerate(rows):
-            c_cells = "".join(
-                f"<c r='A{r_idx + 1}' t='inlineStr'><is><t>{val}</t></is></c>"
-                for val in row
-            )
-            sheet_rows.append(f"<row r='{r_idx + 1}'>{c_cells}</row>")
-
-        sheet_xml = (
-            "<worksheet xmlns='http://schemas.openxmlformats.org/spreadsheetml/2006/main'>"
-            f"<sheetData>{''.join(sheet_rows)}</sheetData></worksheet>"
-        )
-        zf.writestr("xl/worksheets/sheet1.xml", sheet_xml)
-
+    workbook.save(buf)
     return buf.getvalue()
 
 

@@ -55,6 +55,12 @@ def test_list_tools_returns_all_33_tools(client: TestClient) -> None:
             "sign-pdf",
             "compare-pdf",
             "pdf-to-pdfa",
+            "word-to-pdf",
+            "powerpoint-to-pdf",
+            "excel-to-pdf",
+            "pdf-to-word",
+            "pdf-to-powerpoint",
+            "pdf-to-excel",
         }
         if tool["id"] in implemented_tools:
             assert tool["status"] == "available"

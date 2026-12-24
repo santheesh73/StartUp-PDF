@@ -1,9 +1,19 @@
 """Base contracts, data transfer models, and exceptions for Document Conversion Subsystem."""
 
+import asyncio
+import threading
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeVar
+
+T = TypeVar("T")
+
+REDUCED_FIDELITY_WARNING = (
+    "reduced_fidelity: The full conversion engine is not installed on this server. Only basic "
+    "text was converted; images, styling and non-Latin characters may be missing."
+)
 
 
 class ConversionError(Exception):
@@ -24,6 +34,25 @@ class OutputValidationError(ConversionError):
 class SecurityViolationError(ConversionError):
     """Raised when an input contains SSRF, unsafe URLs, macros, or malicious structures."""
     pass
+
+
+def require_single_source(source_paths: list[Path], tool_id: str) -> Path:
+    """Return the only input file; refuse several rather than silently ignoring some."""
+    if len(source_paths) != 1:
+        raise InputValidationError(
+            f"{tool_id} converts exactly one file per job, but {len(source_paths)} were provided."
+        )
+    return source_paths[0]
+
+
+async def run_cancellable(work: Callable[[threading.Event], T]) -> T:
+    """Run blocking work in a thread; the event is set when the job is cancelled."""
+    stop = threading.Event()
+    try:
+        return await asyncio.to_thread(work, stop)
+    except asyncio.CancelledError:
+        stop.set()
+        raise
 
 
 @dataclass

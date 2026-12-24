@@ -1,6 +1,7 @@
 import * as React from "react";
-import { Download, CheckCircle2, RotateCcw, Loader2, AlertCircle, ShieldCheck } from "lucide-react";
+import { Download, CheckCircle2, RotateCcw, Loader2, AlertCircle, Info, ShieldCheck } from "lucide-react";
 import { JobResponse } from "@/lib/schemas/job";
+import { getOutputFormat, getResultWarnings } from "@/lib/job-result";
 import { apiClient } from "@/lib/api/client";
 import { Button } from "@/components/ui/button";
 
@@ -16,6 +17,8 @@ export function JobResultCard({ job, onReset }: JobResultCardProps) {
   if (!job.result) return null;
 
   const result = job.result;
+  const format = getOutputFormat(result);
+  const warnings = getResultWarnings(result);
 
   const handleDownload = async () => {
     setIsDownloading(true);
@@ -23,7 +26,7 @@ export function JobResultCard({ job, onReset }: JobResultCardProps) {
 
     try {
       const downloadResult = await apiClient.downloadJobOutput(job.jobId, {
-        validatePdfSignature: true,
+        validatePdfSignature: format.isPdf,
         overrideFilename: result.filename,
       });
 
@@ -54,7 +57,9 @@ export function JobResultCard({ job, onReset }: JobResultCardProps) {
             Document Processed Successfully!
           </h3>
           <p className="text-xs text-zinc-600 dark:text-zinc-400">
-            Your transformed PDF has been verified against ISO 32000-1 specifications.
+            {format.isPdf
+              ? "Your transformed PDF has been verified against ISO 32000-1 specifications."
+              : `Your ${format.label} is ready to download.`}
           </p>
         </div>
       </div>
@@ -73,10 +78,10 @@ export function JobResultCard({ job, onReset }: JobResultCardProps) {
           </span>
         </div>
         <div className="flex justify-between py-1 border-b border-zinc-100 dark:border-zinc-800">
-          <span className="text-zinc-500">Format Verification:</span>
+          <span className="text-zinc-500">{format.isPdf ? "Format Verification:" : "Format:"}</span>
           <span className="font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
             <ShieldCheck className="w-3.5 h-3.5" />
-            ISO 32000-1 Compliant
+            {format.isPdf ? "ISO 32000-1 Compliant" : format.label}
           </span>
         </div>
         <div className="flex justify-between py-1">
@@ -84,6 +89,21 @@ export function JobResultCard({ job, onReset }: JobResultCardProps) {
           <span className="text-zinc-400">Purged in 60 mins</span>
         </div>
       </div>
+
+      {warnings.length > 0 && (
+        <div
+          role="note"
+          aria-label="Conversion notes"
+          className="flex items-start gap-2.5 p-3 rounded-lg text-xs bg-amber-50 text-amber-900 dark:bg-amber-950/30 dark:text-amber-300 border border-amber-200 dark:border-amber-900"
+        >
+          <Info className="w-4 h-4 flex-shrink-0 mt-0.5" aria-hidden="true" />
+          <ul className="space-y-1">
+            {warnings.map((warning) => (
+              <li key={warning}>{warning}</li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {downloadError && (
         <div
@@ -111,7 +131,7 @@ export function JobResultCard({ job, onReset }: JobResultCardProps) {
           ) : (
             <>
               <Download className="w-4 h-4" />
-              <span>Download Processed PDF</span>
+              <span>Download {format.isPdf ? "Processed PDF" : format.label}</span>
             </>
           )}
         </Button>

@@ -109,6 +109,13 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
 
+      - name: Install LibreOffice for the Office converters
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libreoffice-writer-nogui libreoffice-calc-nogui libreoffice-impress-nogui \
+            fonts-liberation fonts-crosextra-carlito fonts-dejavu-core
+
       - name: Run Ruff linter
         run: ruff check .
 

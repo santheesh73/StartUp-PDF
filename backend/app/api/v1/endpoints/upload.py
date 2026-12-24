@@ -1,4 +1,5 @@
 import io
+import zipfile
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, File, Header, HTTPException, Response, UploadFile, status
@@ -12,6 +13,7 @@ from app.api.deps import (
 from app.core.config import settings
 from app.core.logging import logger
 from app.db.job_repository import JobRepository
+from app.engines.conversion.office_input import OLE_MAGIC
 from app.schemas.error import ErrorResponse
 from app.schemas.upload import FileUploadResponse
 from app.storage.interface import FileStorage
@@ -112,52 +114,64 @@ async def upload_file(
         content_type = "application/pdf"
 
     elif lower_name.endswith((".docx", ".doc")):
-        import zipfile
-        if not zipfile.is_zipfile(io.BytesIO(content)):
+        is_legacy = content.startswith(OLE_MAGIC)
+        if not is_legacy and not zipfile.is_zipfile(io.BytesIO(content)):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail={
                     "code": "INVALID_FORMAT",
                     "message": (
                         f"Uploaded file '{raw_filename}' is not a valid "
-                        "OpenXML Word document (.docx)."
+                        "Word document (.docx or .doc)."
                     ),
                     "details": {"filename": raw_filename},
                 },
             )
-        content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        content_type = (
+            "application/msword"
+            if is_legacy
+            else "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        )
 
     elif lower_name.endswith((".pptx", ".ppt")):
-        import zipfile
-        if not zipfile.is_zipfile(io.BytesIO(content)):
+        is_legacy = content.startswith(OLE_MAGIC)
+        if not is_legacy and not zipfile.is_zipfile(io.BytesIO(content)):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail={
                     "code": "INVALID_FORMAT",
                     "message": (
                         f"Uploaded file '{raw_filename}' is not a valid "
-                        "OpenXML PowerPoint presentation (.pptx)."
+                        "PowerPoint presentation (.pptx or .ppt)."
                     ),
                     "details": {"filename": raw_filename},
                 },
             )
-        content_type = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+        content_type = (
+            "application/vnd.ms-powerpoint"
+            if is_legacy
+            else "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+        )
 
     elif lower_name.endswith((".xlsx", ".xls")):
-        import zipfile
-        if not zipfile.is_zipfile(io.BytesIO(content)):
+        is_legacy = content.startswith(OLE_MAGIC)
+        if not is_legacy and not zipfile.is_zipfile(io.BytesIO(content)):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail={
                     "code": "INVALID_FORMAT",
                     "message": (
                         f"Uploaded file '{raw_filename}' is not a valid "
-                        "OpenXML Excel workbook (.xlsx)."
+                        "Excel workbook (.xlsx or .xls)."
                     ),
                     "details": {"filename": raw_filename},
                 },
             )
-        content_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        content_type = (
+            "application/vnd.ms-excel"
+            if is_legacy
+            else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        )
 
     elif lower_name.endswith((".html", ".htm")):
         content_type = "text/html"

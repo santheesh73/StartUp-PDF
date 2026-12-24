@@ -1,30 +1,45 @@
-"""Excel (XLSX) <-> PDF Bi-Directional Conversion Adapters.
+"""Excel (XLSX/XLS) <-> PDF Conversion Adapters.
 
 Implements:
 1. ExcelToPdfConverter ('excel-to-pdf'):
-   - Pure-Python XLSX package inspection (PKZIP + XML)
-   - Sheet data grid extraction (inline strings, shared strings, numeric cells)
-   - Formatted gridline rendering into ISO 32000-1 printable PDF report
+   - Converts with isolated headless LibreOffice when it is installed, with sheet
+     selection, fit-to-width and gridline options
+   - Otherwise falls back to a text-only approximation, reported as a warning
 2. PdfToExcelConverter ('pdf-to-excel'):
-   - Tabular grid detection from PDF coordinate and text streams
-   - Reconstructs tables into structured ECMA-376 / ISO 29500 .xlsx workbook
-   - Invariant validation via DocumentOutputValidator.validate_xlsx
+   - One worksheet per detected table; tables continued on the next page are joined
+   - Numbers, percentages and currency amounts become numeric cells
+   - Text outside tables goes to a separate worksheet, so nothing is dropped
 """
 
 import io
+import re
 import xml.etree.ElementTree as ET
 import zipfile
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from openpyxl import Workbook
+from openpyxl.styles import Alignment, Border, Font, Side
+from openpyxl.utils import get_column_letter
+from openpyxl.worksheet.worksheet import Worksheet
+
+from app.engines.conversion import libreoffice
 from app.engines.conversion.base import (
+    REDUCED_FIDELITY_WARNING,
     BaseConverter,
     ConversionResult,
     InputValidationError,
+    require_single_source,
+    run_cancellable,
 )
-from app.engines.conversion.pdf_extractor import (
-    escape_pdf_literal,
-    extract_all_text_from_pdf,
+from app.engines.conversion.office_input import EXCEL, inspect_office_file
+from app.engines.conversion.pdf_extractor import escape_pdf_literal
+from app.engines.conversion.pdf_layout import (
+    DocumentLayout,
+    Paragraph,
+    Table,
+    analyze_pdf,
 )
 from app.engines.conversion.validators import DocumentOutputValidator
 
@@ -56,22 +71,10 @@ class ExcelToPdfConverter(BaseConverter):
         return "application/pdf"
 
     def validate_input(self, source_path: Path) -> None:
-        if not source_path.is_file():
-            raise InputValidationError(f"Input file not found: {source_path}")
-
-        if source_path.stat().st_size == 0:
-            raise InputValidationError(f"Input Excel file {source_path.name} is empty (0 bytes).")
-
-        if not zipfile.is_zipfile(source_path):
+        if inspect_office_file(source_path, EXCEL) and not libreoffice.is_available():
             raise InputValidationError(
-                f"File '{source_path.name}' is not a valid OpenXML XLSX archive. "
-                "Legacy binary .xls files must be saved as .xlsx before conversion."
+                "Legacy .xls files are not supported on this server. Save the workbook as .xlsx."
             )
-
-        with zipfile.ZipFile(source_path, "r") as zf:
-            namelist = set(zf.namelist())
-            if "xl/workbook.xml" not in namelist:
-                raise InputValidationError("Corrupt XLSX archive: missing 'xl/workbook.xml'.")
 
     async def convert(
         self,
@@ -79,13 +82,15 @@ class ExcelToPdfConverter(BaseConverter):
         output_path: Path,
         parameters: dict[str, Any],
     ) -> ConversionResult:
-        if not source_paths:
-            raise InputValidationError("No input files provided for excel-to-pdf conversion.")
-
-        src = source_paths[0]
+        src = require_single_source(source_paths, self.tool_id)
         self.validate_input(src)
 
         warnings: list[str] = []
+        if libreoffice.is_available():
+            return await libreoffice.convert_office_to_pdf(
+                source_paths, output_path, parameters, EXCEL, warnings
+            )
+        warnings.append(REDUCED_FIDELITY_WARNING)
 
         # Read shared strings if available
         shared_strings: list[str] = []
@@ -303,153 +308,196 @@ class PdfToExcelConverter(BaseConverter):
         output_path: Path,
         parameters: dict[str, Any],
     ) -> ConversionResult:
-        if not source_paths:
-            raise InputValidationError("No input files provided for pdf-to-excel conversion.")
-
-        src = source_paths[0]
+        src = require_single_source(source_paths, self.tool_id)
         self.validate_input(src)
 
-        raw_pdf = src.read_bytes()
-        warnings: list[str] = []
-
-        # Extract text strings and identify tabular rows (handling flate and TJ)
-        extracted_rows: list[list[str]] = []
-        raw_lines = extract_all_text_from_pdf(raw_pdf)
-
-        for line in raw_lines:
-            if "|" in line:
-                cells = [c.strip() for c in line.split("|") if c.strip()]
-                if cells:
-                    extracted_rows.append(cells)
-            elif "\t" in line:
-                cells = [c.strip() for c in line.split("\t") if c.strip()]
-                if cells:
-                    extracted_rows.append(cells)
-            elif "," in line and len(line.split(",")) >= 2:
-                cells = [c.strip() for c in line.split(",") if c.strip()]
-                if cells:
-                    extracted_rows.append(cells)
-            else:
-                extracted_rows.append([line])
-
-        if not extracted_rows:
-            warnings.append(
-                "No structured tabular boundaries detected; placed single text entries "
-                "into Column A."
-            )
-            extracted_rows = [["(No Table Detected in PDF)"]]
-
-        # Build OpenXML XLSX Package
-        output_path.parent.mkdir(parents=True, exist_ok=True)
-
-        rels_type = "application/vnd.openxmlformats-package.relationships+xml"
-        wb_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"
-        ws_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"
-        content_types_xml = (
-            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
-            '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">\n'
-            f'  <Default Extension="rels" ContentType="{rels_type}"/>\n'
-            '  <Default Extension="xml" ContentType="application/xml"/>\n'
-            f'  <Override PartName="/xl/workbook.xml" ContentType="{wb_type}"/>\n'
-            f'  <Override PartName="/xl/worksheets/sheet1.xml" ContentType="{ws_type}"/>\n'
-            "</Types>"
-        )
-
-        office_rel = (
-            "http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument"
-        )
-        root_rels_xml = (
-            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
-            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">\n'
-            f'  <Relationship Id="rId1" Type="{office_rel}" Target="xl/workbook.xml"/>\n'
-            "</Relationships>"
-        )
-
-        workbook_xml = (
-            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
-            '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
-            'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">\n'
-            '  <sheets>\n'
-            '    <sheet name="Sheet1" sheetId="1" r:id="rId1"/>\n'
-            '  </sheets>\n'
-            "</workbook>"
-        )
-
-        sheet_rel = (
-            "http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet"
-        )
-        wb_rels_xml = (
-            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
-            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">\n'
-            f'  <Relationship Id="rId1" Type="{sheet_rel}" Target="worksheets/sheet1.xml"/>\n'
-            "</Relationships>"
-        )
-
-        # Build sheet1.xml
-        sheet_root = ET.Element(f"{{{XLSX_NS}}}worksheet")
-        sheet_data = ET.SubElement(sheet_root, f"{{{XLSX_NS}}}sheetData")
-
-        col_letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-
-        for r_idx, row in enumerate(extracted_rows):
-            row_elem = ET.SubElement(sheet_data, f"{{{XLSX_NS}}}row", {"r": str(r_idx + 1)})
-            for c_idx, cell_value in enumerate(row):
-                if c_idx < len(col_letters):
-                    col_name = col_letters[c_idx]
-                else:
-                    col_name = f"A{col_letters[c_idx % 26]}"
-                cell_ref = f"{col_name}{r_idx + 1}"
-
-                # Infer number vs text
-                is_num = False
-                clean_val = cell_value.replace(",", "").replace("$", "")
-                try:
-                    float(clean_val)
-                    is_num = True
-                except ValueError:
-                    pass
-
-                clean_digits = cell_value.replace(",", "").replace(".", "").replace("-", "")
-                if is_num and clean_digits.isdigit():
-                    c_elem = ET.SubElement(
-                        row_elem, f"{{{XLSX_NS}}}c", {"r": cell_ref, "t": "n"}
-                    )
-                    v_elem = ET.SubElement(c_elem, f"{{{XLSX_NS}}}v")
-                    v_elem.text = cell_value.replace(",", "")
-                else:
-                    c_elem = ET.SubElement(
-                        row_elem, f"{{{XLSX_NS}}}c", {"r": cell_ref, "t": "inlineStr"}
-                    )
-                    is_elem = ET.SubElement(c_elem, f"{{{XLSX_NS}}}is")
-                    t_elem = ET.SubElement(is_elem, f"{{{XLSX_NS}}}t")
-                    t_elem.text = cell_value
-
-        sheet1_xml_str = ET.tostring(sheet_root, encoding="utf-8", xml_declaration=True)
-
-        with zipfile.ZipFile(output_path, "w", zipfile.ZIP_DEFLATED) as zf:
-            zf.writestr("[Content_Types].xml", content_types_xml)
-            zf.writestr("_rels/.rels", root_rels_xml)
-            zf.writestr("xl/workbook.xml", workbook_xml)
-            zf.writestr("xl/_rels/workbook.xml.rels", wb_rels_xml)
-            zf.writestr("xl/worksheets/sheet1.xml", sheet1_xml_str)
-
+        layout = await run_cancellable(lambda stop: analyze_pdf(src, stop, mode="tables"))
+        table_count = await run_cancellable(lambda _: _write_xlsx(layout, output_path))
         self.validate_output(output_path, {})
 
+        warnings = list(layout.warnings)
+        if table_count == 0:
+            warnings.append(
+                "no_tables_detected: No table was found, so the text was placed line by line."
+            )
         return ConversionResult(
             output_path=output_path,
             output_format="xlsx",
-            page_count=1,
+            page_count=len(layout.pages),
             warnings=warnings,
-            metadata={
-                "rowCount": len(extracted_rows),
-                "sourcePdf": src.name,
-            },
+            metadata={"tableCount": table_count},
             fidelity_capabilities=[
-                "structured_tables",
+                "table_detection",
+                "merged_cells",
                 "numeric_type_inference",
-                "ecma_376_spreadsheet",
+                "ocr_status_reporting",
             ],
         )
 
     def validate_output(self, output_path: Path, expected: dict[str, Any]) -> None:
         DocumentOutputValidator.validate_xlsx(output_path)
+
+
+_THIN = Side(style="thin", color="999999")
+_GRID = Border(left=_THIN, right=_THIN, top=_THIN, bottom=_THIN)
+_NUMBER_RE = re.compile(
+    r"(?P<open>\()?(?P<sign>[-\u2212+])?\s?(?P<currency>[$\u20ac\u00a3\u00a5\u20b9])?\s?"
+    r"(?P<sign2>[-\u2212])?(?P<digits>\d{1,3}(?:,\d{3})+|\d+)(?P<fraction>\.\d+)?"
+    r"\s?(?P<percent>%)?(?P<close>\))?"
+)
+
+
+def parse_number(text: str) -> tuple[int | float, str] | None:
+    """Return (value, number format) for text that is unambiguously a number, else None.
+
+    Codes with leading zeros and numbers beyond Excel's 15-digit precision stay text.
+    """
+    match = _NUMBER_RE.fullmatch(text.strip())
+    if match is None or bool(match["open"]) != bool(match["close"]):
+        return None
+    digits = match["digits"].replace(",", "")
+    fraction = match["fraction"] or ""
+    if (len(digits) > 1 and digits[0] == "0") or len(digits) + len(fraction) > 16:
+        return None
+    value: int | float = float(digits + fraction) if fraction else int(digits)
+    negative = match["open"] or match["sign"] in ("-", "\u2212") or match["sign2"]
+    if negative:
+        value = -value
+    decimals = max(0, len(fraction) - 1)
+    number_format = "#,##0" if "," in match["digits"] else "0"
+    if decimals:
+        number_format += "." + "0" * decimals
+    if match["percent"]:
+        return round(value / 100, decimals + 2), number_format + "%"
+    if match["currency"]:
+        number_format = f'"{match["currency"]}"{number_format}'
+    if match["open"]:
+        number_format = f"{number_format};({number_format})"
+    if number_format == "0" or (not match["currency"] and number_format.strip("0.") == ""):
+        number_format = "General" if not decimals else number_format
+    return value, number_format
+
+
+def _set_cell(sheet: Worksheet, row: int, column: int, text: str) -> None:
+    cell = sheet.cell(row=row, column=column)
+    number = parse_number(text)
+    if number is not None:
+        cell.value, cell.number_format = number
+        return
+    cell.value = text[:32767]
+    # Text from a PDF must never become a live formula.
+    cell.data_type = "s"
+    if "\n" in text:
+        cell.alignment = Alignment(wrap_text=True, vertical="top")
+
+
+@dataclass
+class _TableRun:
+    """A table together with its continuations on the following pages."""
+
+    page: int
+    parts: list[Table]
+
+
+def _row_texts(table: Table, row: int) -> list[tuple[int, str]]:
+    return sorted((cell.col, cell.text) for cell in table.cells if cell.row == row)
+
+
+def _continues(previous: Table, table: Table) -> bool:
+    return (
+        previous.ruled == table.ruled
+        and len(previous.col_widths) == len(table.col_widths)
+        and abs(previous.x0 - table.x0) < 15
+        and all(
+            abs(a - b) < 15 for a, b in zip(previous.col_widths, table.col_widths, strict=True)
+        )
+    )
+
+
+def _collect_tables(layout: DocumentLayout) -> list[_TableRun]:
+    runs: list[_TableRun] = []
+    open_run: _TableRun | None = None
+    for page in layout.pages:
+        for index, block in enumerate(page.blocks):
+            if not isinstance(block, Table):
+                # A header, footer or page number may separate the parts of one table.
+                if isinstance(block, Paragraph) and not (
+                    block.bottom < 0.12 * page.height or block.top > 0.88 * page.height
+                ):
+                    open_run = None
+                continue
+            first = not any(isinstance(b, Table) for b in page.blocks[:index])
+            if (
+                open_run is not None
+                and first
+                and open_run.page + len(open_run.parts) == page.number
+                and _continues(open_run.parts[-1], block)
+            ):
+                open_run.parts.append(block)
+            else:
+                open_run = _TableRun(page.number, [block])
+                runs.append(open_run)
+    return runs
+
+
+def _write_table(sheet: Worksheet, run: _TableRun) -> None:
+    offset = 0
+    header = _row_texts(run.parts[0], 0)
+    for index, table in enumerate(run.parts):
+        skip = 1 if index and _row_texts(table, 0) == header else 0
+        for item in table.cells:
+            if item.row < skip:
+                continue
+            row, column = offset + item.row - skip + 1, item.col + 1
+            _set_cell(sheet, row, column, item.text)
+            cell = sheet.cell(row=row, column=column)
+            if item.lines and all(w.style.bold for line in item.lines for w in line.words):
+                cell.font = Font(bold=True)
+            if table.ruled:
+                for r in range(row, row + item.row_span):
+                    for c in range(column, column + item.col_span):
+                        sheet.cell(row=r, column=c).border = _GRID
+            if item.row_span > 1 or item.col_span > 1:
+                sheet.merge_cells(
+                    start_row=row,
+                    start_column=column,
+                    end_row=row + item.row_span - 1,
+                    end_column=column + item.col_span - 1,
+                )
+        offset += table.row_count - skip
+    for index, width in enumerate(run.parts[0].col_widths):
+        letter = get_column_letter(index + 1)
+        sheet.column_dimensions[letter].width = min(80.0, max(6.0, width / 5.4))
+
+
+def _write_xlsx(layout: DocumentLayout, output_path: Path) -> int:
+    workbook = Workbook()
+    default = workbook.active
+    assert isinstance(default, Worksheet)
+    runs = _collect_tables(layout)
+    for index, run in enumerate(runs, start=1):
+        sheet = workbook.create_sheet(f"Table {index} (page {run.page})")
+        _write_table(sheet, run)
+
+    texts = [
+        (page.number, block.text)
+        for page in layout.pages
+        for block in page.blocks
+        if isinstance(block, Paragraph)
+    ]
+    if texts or not runs:
+        sheet = workbook.create_sheet("Other text" if runs else "Text")
+        sheet.append(["Page", "Text"])
+        for cell in sheet[1]:
+            cell.font = Font(bold=True)
+        for row, (number, text) in enumerate(texts, start=2):
+            sheet.cell(row=row, column=1, value=number)
+            # Text such as "a | b | c" carries its own column separators.
+            parts = [part.strip() for part in re.split(r"\t|\s\|\s", text)]
+            for column, part in enumerate(parts, start=2):
+                _set_cell(sheet, row, column, part)
+        sheet.column_dimensions["B"].width = 100 if runs else 60
+    workbook.remove(default)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    workbook.save(output_path)
+    return len(runs)
