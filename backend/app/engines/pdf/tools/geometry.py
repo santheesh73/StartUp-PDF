@@ -17,6 +17,8 @@ def rotate(inputs: list[Path], output: Path, parameters: dict[str, Any]) -> dict
         raise InvalidParameters("The rotation angle must be a number.") from err
     if angle % 90:
         raise InvalidParameters("The rotation angle must be a multiple of 90 degrees.")
+    if angle % 360 == 0:
+        raise InvalidParameters("Choose an angle that turns the pages.")
     with open_document(inputs[0]) as pdf:
         chosen = parse_pages(parameters.get("pages"), len(pdf.pages))
         if not chosen:
@@ -40,6 +42,7 @@ def crop(inputs: list[Path], output: Path, parameters: dict[str, Any]) -> dict[s
         chosen = parse_pages(parameters.get("pages"), len(pdf.pages))
         if not chosen:
             raise InvalidParameters("Choose at least one page to crop.")
+        cut = False
         for index in chosen:
             page = pdf.pages[index]
             current = visible_box(page)
@@ -63,7 +66,10 @@ def crop(inputs: list[Path], output: Path, parameters: dict[str, Any]) -> dict[s
                 new = visual_rect(page, left, top, width - left - right, height - top - bottom)
             if new[2] - new[0] < 1 or new[3] - new[1] < 1:
                 raise InvalidParameters("The crop area is empty or outside the page.")
+            cut |= any(abs(a - b) > 0.01 for a, b in zip(new, current, strict=True))
             page.obj.CropBox = Array([round(v, 4) for v in new])
+        if not cut:
+            raise InvalidParameters("These settings cut nothing off.")
         save_document(pdf, output)
         return {
             "pageCount": len(pdf.pages),

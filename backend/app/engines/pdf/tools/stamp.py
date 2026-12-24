@@ -8,7 +8,7 @@ from reportlab.pdfgen.canvas import Canvas
 from app.engines.pdf.document import InvalidParameters, number, open_document, save_document
 from app.engines.pdf.overlay import Overlay
 from app.engines.pdf.pages import parse_pages
-from app.engines.pdf.text import draw_text, fit_size, text_width
+from app.engines.pdf.text import draw_text, fit_size, is_visible, text_width
 
 POSITIONS = {f"{v}-{h}" for v in ("top", "bottom") for h in ("left", "center", "right")}
 MARGIN = 36
@@ -60,8 +60,8 @@ def add_page_numbers(
 
 
 def add_watermark(inputs: list[Path], output: Path, parameters: dict[str, Any]) -> dict[str, Any]:
-    text = " ".join(str(parameters.get("text") or "CONFIDENTIAL").split())
-    if not text or len(text) > 200:
+    text = " ".join(str(parameters.get("text") or "").split())
+    if not is_visible(text) or len(text) > 200:
         raise InvalidParameters("The watermark needs 1 to 200 characters.")
     opacity = number(parameters, "opacity", 0.3, 0.05, 1)
     angle = number(parameters, "rotation", 45, -360, 360)

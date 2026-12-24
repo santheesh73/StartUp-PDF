@@ -5,6 +5,8 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.api.v1.api import api_router
 from app.core.catalog import load_catalog
@@ -53,6 +55,47 @@ async def security_headers_middleware(
         response.headers.setdefault("Cache-Control", "no-store")
     return response
 
+
+class RequestSizeLimit:
+    """Refuse a large request before it fills the memory. Uploads have a limit of their own."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http" or scope["path"].endswith("/upload"):
+            await self.app(scope, receive, send)
+            return
+        received = 0
+        answered = False
+
+        async def limited() -> Message:
+            nonlocal received
+            message = await receive()
+            received += len(message.get("body", b""))
+            if received > settings.MAX_REQUEST_BYTES:
+                raise HTTPException(413)
+            return message
+
+        async def answer(message: Message) -> None:
+            """FastAPI calls every failure to read a request a syntax error. Say what it was."""
+            nonlocal answered
+            if received <= settings.MAX_REQUEST_BYTES:
+                await send(message)
+            elif not answered:
+                answered = True
+                await JSONResponse(status_code=413, content={
+                    "code": "REQUEST_TOO_LARGE", "error": "REQUEST_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "details": {"maxAllowedBytes": settings.MAX_REQUEST_BYTES},
+                    "correlationId": None, "retryable": False,
+                })(scope, receive, send)
+
+        await self.app(scope, limited, answer)
+
+
+app.add_middleware(RequestSizeLimit)
+
 # Cross-Origin Resource Sharing (CORS) Configuration
 app.add_middleware(
     CORSMiddleware,
@@ -91,8 +134,10 @@ async def tool_error_handler(request: Request, exc: ToolError) -> JSONResponse:
     )
 
 
-@app.exception_handler(HTTPException)
-async def custom_http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
+@app.exception_handler(StarletteHTTPException)
+async def custom_http_exception_handler(
+    request: Request, exc: StarletteHTTPException
+) -> JSONResponse:
     """Format all HTTP exceptions into contract-compliant ErrorResponse format."""
     correlation_id = request.headers.get("x-correlation-id")
     code = f"HTTP_{exc.status_code}"

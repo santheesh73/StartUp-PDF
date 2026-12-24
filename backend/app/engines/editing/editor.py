@@ -19,7 +19,7 @@ from app.engines.pdf.images import Renderer, decode_image
 from app.engines.pdf.overlay import Overlay
 from app.engines.pdf.pages import visual_matrix, visual_size
 from app.engines.pdf.replace import occurrences, replace_text
-from app.engines.pdf.text import draw_text, text_width
+from app.engines.pdf.text import draw_text, is_visible, text_width
 
 MAX_OPERATIONS = 1000
 MAX_POINTS = 20000
@@ -220,7 +220,7 @@ class _Sheet:
         return x, bottom, x + width, bottom + height
 
     def opacity(self, default: float) -> float:
-        return self.value("opacity", default, 0, 1)
+        return self.value("opacity", default, 0.05, 1)
 
     def colour(self, *names: str, default: str = "#1D4ED8") -> Color:
         given = next((self.operation[n] for n in names if self.operation.get(n)), default)
@@ -245,7 +245,7 @@ class _Sheet:
 
 def _text(operation: Operation, sheet: _Sheet) -> Paint:
     text = str(operation.get("text") or "")
-    if not text.strip():
+    if not is_visible(text):
         raise PdfEditError("The text to add is empty.")
     if len(text) > 20000:
         raise PdfEditError("The text to add is too long.")

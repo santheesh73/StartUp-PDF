@@ -4,6 +4,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from app.engines.pdf.document import InvalidParameters
 from app.engines.pdf.tools import (
     ai,
     compare,
@@ -61,3 +62,52 @@ TOOLS: dict[str, ToolFunction] = {
     "ai-summarizer": ai.summarize,
     "translate-pdf": ai.translate,
 }
+
+_IMAGE_PAGE = "margin pageSize"
+_VISUAL = "pageNumber page x y width height signatureType signerName imageBase64"
+
+# The settings of each tool. Any other name is refused, because the user would believe that it works
+SETTINGS: dict[str, frozenset[str]] = {tool: frozenset(names.split()) for tool, names in {
+    "merge-pdf": "",
+    "split-pdf": "ranges pages",
+    "extract-pages": "pages",
+    "remove-pages": "pages",
+    "organize-pages": "order pages",
+    "rotate-pdf": "angle pages",
+    "crop-pdf": "cropBox margins left right top bottom pages",
+    "page-numbers": "position fontSize startNumber format pages",
+    "watermark": "text opacity rotation fontSize pages",
+    "pdf-to-jpg": "dpi quality pages page",
+    "jpg-to-pdf": _IMAGE_PAGE,
+    "scan-to-pdf": f"{_IMAGE_PAGE} ocr language",
+    "protect-pdf": "password userPassword ownerPassword permissions",
+    "unlock-pdf": "password",
+    "ocr-pdf": "language pages",
+    "compress-pdf": "profile targetDpi imageQuality downsampleImages stripMetadata",
+    "sign-pdf": f"mode visual visualSignature certPem keyPem keyPassword reason location "
+                f"contactInfo {_VISUAL}",
+    "compare-pdf": "",
+    "edit-pdf": "operations",
+    "pdf-forms": "fieldValues formValues fields flatten",
+    "pdf-to-pdfa": "conformanceLevel level",
+    "repair-pdf": "",
+    "redact-pdf": "dpi regions sanitizeMetadata targetText text terms",
+    "word-to-pdf": "",
+    "powerpoint-to-pdf": "",
+    "excel-to-pdf": "sheets fitColumnsToPage showGridlines",
+    "html-to-pdf": "pageSize landscape",
+    "pdf-to-word": "",
+    "pdf-to-excel": "",
+    "pdf-to-powerpoint": "",
+    "pdf-to-markdown": "",
+    "ai-summarizer": "userConsent maxWords",
+    "translate-pdf": "userConsent targetLanguage",
+}.items()}
+
+
+def check_settings(tool_id: str, parameters: dict[str, Any]) -> None:
+    if unknown := sorted(set(parameters) - SETTINGS[tool_id]):
+        known = ", ".join(sorted(SETTINGS[tool_id])) or "none"
+        raise InvalidParameters(
+            f"This tool has no setting '{unknown[0][:40]}'. Its settings: {known}."
+        )

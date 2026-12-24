@@ -6,7 +6,7 @@ from typing import Any
 from app.engines.interfaces.engine import BackendPdfEngine
 from app.engines.pdf.document import InvalidPdf, ToolError, open_document
 from app.engines.pdf.pages import parse_pages, rotation
-from app.engines.pdf.registry import TOOLS
+from app.engines.pdf.registry import TOOLS, check_settings
 
 PdfParsingError = InvalidPdf
 SEVERAL_FILES = {"merge-pdf", "compare-pdf", "jpg-to-pdf", "scan-to-pdf"}
@@ -38,6 +38,7 @@ class StandardPdfEngine(BackendPdfEngine):
             raise ValueError("At least one input file is required.")
         if len(inputs) > 1 and tool_id not in SEVERAL_FILES:
             raise ToolError("This tool takes exactly one file.", "TOO_MANY_FILES")
+        check_settings(tool_id, parameters)
         result = TOOLS[tool_id](inputs, output, parameters)
         if (
             result.get("outputFormat", "pdf") == "pdf"

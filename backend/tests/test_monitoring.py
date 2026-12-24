@@ -74,7 +74,7 @@ def test_metrics_count_jobs_without_personal_data(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(settings, "METRICS_TOKEN", TOKEN)
-    good = start(client, "rotate-pdf", {"rotation": 90}, name="salary-of-asha.pdf")
+    good = start(client, "rotate-pdf", {"angle": 90}, name="salary-of-asha.pdf")
     bad = start(client, "redact-pdf", {"targetText": "secret-word-xyz"})
     assert ended(client, good)["status"] == "succeeded"
     assert ended(client, bad)["error"]["code"] == "NO_MATCHES_FOUND"
@@ -99,7 +99,7 @@ def test_totals_survive_the_jobs(client: TestClient, no_worker: None) -> None:
     repo = get_job_repository()
     file_id = upload(client).json()["fileId"]
     job = client.post("/api/v1/jobs", json={
-        "toolId": "rotate-pdf", "parameters": {"rotation": 90},
+        "toolId": "rotate-pdf", "parameters": {"angle": 90},
         "files": [{"fileId": file_id, "filename": "a.pdf"}],
     }).json()["jobId"]
     assert repo.totals()["queued"] == 1

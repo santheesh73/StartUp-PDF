@@ -6,7 +6,7 @@ Next.js with TypeScript. It needs the API and the worker of `backend/`.
 | --- | --- |
 | `app` | Pages |
 | `components/workspace` | The steps that all tools share: file, options, review, progress, result |
-| `lib/api`, `lib/auth*` | Calls to the API, sign-in |
+| `lib/api` | Calls to the API, sign-in |
 | `lib/catalog.ts` | Reads `contracts/tool-catalog.json` |
 | `tests`, `e2e` | Unit tests, and browser tests against the real server |
 

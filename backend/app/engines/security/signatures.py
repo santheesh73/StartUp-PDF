@@ -20,7 +20,7 @@ from app.engines.pdf.document import InvalidParameters, ToolError, document_byte
 from app.engines.pdf.images import decode_image
 from app.engines.pdf.overlay import Overlay
 from app.engines.pdf.pages import visual_matrix, visual_rect, visual_size
-from app.engines.pdf.text import draw_text, fit_size
+from app.engines.pdf.text import draw_text, fit_size, is_visible
 
 with warnings.catch_warnings():
     warnings.simplefilter("ignore")  # Deprecated key types that pyHanko still imports
@@ -281,7 +281,7 @@ def _draw_signature(
     if options.signatureType == "image":
         raise InvalidParameters("The signature image is missing.")
     name = " ".join(options.signerName.split())
-    if not name:
+    if not is_visible(name):
         raise InvalidParameters("Enter the name of the signer.")
     size = fit_size(name, min(36, height * 0.55), width - 8)
     canvas.setFillColorRGB(0.07, 0.15, 0.45)

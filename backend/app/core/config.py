@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     TEMP_STORAGE_DIR: str = "./storage/temp"
     DB_PATH: str = "./storage/startup_pdf.db"
     MAX_UPLOAD_SIZE_BYTES: int = 50 * 1024 * 1024  # 50 MB
+    MAX_REQUEST_BYTES: int = 10 * 1024 * 1024  # Of all requests that are not uploads
     FILE_RETENTION_MINUTES: int = 60
     MAX_STORAGE_PER_USER_BYTES: int = 500 * 1024 * 1024
     MAX_FILES_PER_JOB: int = 10

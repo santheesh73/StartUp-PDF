@@ -6,6 +6,7 @@ gets a private character here, and the PDF says which text that stands for.
 """
 
 import math
+import unicodedata
 from collections import Counter
 from dataclasses import dataclass, field
 from functools import cache, lru_cache
@@ -191,6 +192,11 @@ def draw_text(
         offset += _run_width(name, part, size)
     canvas.restoreState()
     return offset
+
+
+def is_visible(text: str) -> bool:
+    """True if at least one character leaves a mark on the page."""
+    return any(unicodedata.category(char)[0] in "LNPS" for char in text)
 
 
 def fit_size(text: str, size: float, width: float, bold: bool = False) -> float:

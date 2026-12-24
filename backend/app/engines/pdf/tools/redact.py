@@ -58,6 +58,7 @@ def redact(inputs: list[Path], output: Path, parameters: dict[str, Any]) -> dict
             boxes.setdefault(index, []).append(box)
         matches = 0
         no_text: list[int] = []
+        missing = {i: Terms([term]) for i, term in enumerate(raw_terms, 1)}
         with Renderer(flat) as renderer:
             if terms:
                 for index in range(len(pdf.pages)):
@@ -65,10 +66,14 @@ def redact(inputs: list[Path], output: Path, parameters: dict[str, Any]) -> dict
                     found, text = find_on_page(page, terms, raw_terms)
                     page.close()
                     matches += len(found)
+                    missing = {i: t for i, t in missing.items() if not t.match(text)}
                     if found:
                         boxes.setdefault(index, []).extend(b for match in found for b in match)
                     elif not normalize(text) and index not in boxes:
                         no_text.append(index + 1)
+            missing = _still_missing(pdf, missing)
+            pictures = [i + 1 for i in range(len(pdf.pages)) if terms and i not in boxes
+                        and i + 1 not in no_text and _shows_picture(pdf.pages[i].obj)]
             hidden = _clean_document(pdf, terms, bool(parameters.get("sanitizeMetadata", True)))
             if terms and not matches and not hidden["matches"]:
                 _nothing_found(no_text)
@@ -93,6 +98,10 @@ def redact(inputs: list[Path], output: Path, parameters: dict[str, Any]) -> dict
             f"These pages are now images and their text cannot be selected: "
             f"{', '.join(map(str, changed))}. Bookmarks and links to them were removed."
         )
+    if missing:
+        # By position, because warnings are stored and the text is private
+        warnings.insert(0, "NOT FOUND, so not removed: entry "
+                        f"{', '.join(map(str, missing))} of your list of texts.")
     if hidden["attachments"]:
         warnings.append("Attached files were removed, because they cannot be checked.")
     if hidden["signatures"]:
@@ -102,8 +111,14 @@ def redact(inputs: list[Path], output: Path, parameters: dict[str, Any]) -> dict
             "These pages have no text layer, so the text search cannot see their images: "
             f"{', '.join(map(str, no_text))}. Mark areas on them, or run OCR first."
         )
+    if pictures:
+        warnings.append(
+            "These pages have pictures, and the text search cannot see text inside them: "
+            f"{', '.join(map(str, pictures))}. Look at them, and mark areas if necessary."
+        )
     return {
         "pageCount": count,
+        "termsNotFound": list(missing),
         "redactionsApplied": matches + len(regions) + hidden["matches"],
         "textMatches": matches,
         "regionCount": len(regions),
@@ -117,14 +132,47 @@ def redact(inputs: list[Path], output: Path, parameters: dict[str, Any]) -> dict
 
 
 def _terms(parameters: dict[str, Any]) -> list[str]:
-    value = parameters.get("targetText") or parameters.get("text") or parameters.get("terms")
-    values = value if isinstance(value, list) else [value] if value else []
+    values: list[Any] = []
+    for name in ("targetText", "text", "terms"):
+        value = parameters.get(name)
+        values += value if isinstance(value, list) else [value] if value else []
     if not all(isinstance(v, str) for v in values) or len(values) > 200:
         raise InvalidParameters("The text to redact must be text, with at most 200 entries.")
     terms = [v.strip() for v in values if v.strip()]
     if any(len(t) > 500 for t in terms):
         raise InvalidParameters("Each text to redact can have at most 500 characters.")
     return terms
+
+
+def _still_missing(pdf: Pdf, missing: dict[int, Terms]) -> dict[int, Terms]:
+    """Remove the terms that are in hidden parts of the file, such as its title."""
+    if not missing:
+        return {}
+    texts = []
+    for obj in pdf.objects:
+        texts += [text for _, _, text in strings(obj)]
+        if isinstance(obj, Dictionary):
+            texts += _state_names(obj)
+        elif isinstance(obj, pikepdf.Stream) and obj.get("/Type") == Name.Metadata:
+            texts.append(obj.read_bytes().decode("utf-8", "replace"))
+    return {i: t for i, t in missing.items() if not any(t.match(text) for text in texts)}
+
+
+def _shows_picture(owner: Any, depth: int = 0) -> bool:
+    """True if a page, or a form on it, has a picture that is large enough for text."""
+    resources = owner.get("/Resources")
+    pictures = resources.get("/XObject") if isinstance(resources, Dictionary) else None
+    if not isinstance(pictures, Dictionary) or depth > 5:
+        return False
+    for item in pictures.values():
+        if not isinstance(item, pikepdf.Stream):
+            continue
+        if item.get("/Subtype") == Name.Image:
+            if min(int(item.get("/Width", 0)), int(item.get("/Height", 0))) >= 16:
+                return True
+        elif _shows_picture(item, depth + 1):
+            return True
+    return False
 
 
 def _regions(value: Any, pdf: Pdf) -> list[tuple[int, Box]]:

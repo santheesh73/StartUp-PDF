@@ -8,7 +8,7 @@ and the worker (`app.worker`) runs each job in a process of its own.
 | `app/api` | Addresses of the API |
 | `app/services`, `app/db`, `app/storage` | Jobs, accounts, database, files |
 | `app/engines/pdf/tools` | One module for each PDF tool, listed in `registry.py` |
-| `app/engines/office`, `app/engines/html` | Converters that use LibreOffice and Chromium |
+| `app/engines/office`, `app/engines/html_printer.py` | Converters that use LibreOffice and Chromium |
 | `app/engines/isolation.py` | Limits of time and memory |
 | `tests/real` | Tests with the real files in `tests/fixtures/real/files` |
 

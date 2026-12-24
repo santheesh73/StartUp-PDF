@@ -447,7 +447,7 @@ async def test_standard_engine_compare_pdf_job(tmp_path: Path) -> None:
         "compare-pdf",
         [str(in1), str(in2)],
         str(out_pdf),
-        {"generatePdf": True},
+        {},
     )
 
     assert res["toolId"] == "compare-pdf"
