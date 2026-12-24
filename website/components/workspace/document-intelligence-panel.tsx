@@ -61,10 +61,10 @@ export function DocumentIntelligencePanel({
         if (isMounted) {
           setInspection(res);
           // Pre-populate metadata fields
-          setTitle(res.metadata.Title || "");
-          setAuthor(res.metadata.Author || "");
-          setSubject(res.metadata.Subject || "");
-          setKeywords(res.metadata.Keywords || "");
+          setTitle(res.metadata.title || "");
+          setAuthor(res.metadata.author || "");
+          setSubject(res.metadata.subject || "");
+          setKeywords(res.metadata.keywords || "");
         }
       } catch (err) {
         if (isMounted) {

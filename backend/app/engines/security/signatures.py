@@ -1,18 +1,7 @@
-"""ISO 32000-1 Digital Signatures & Visual Electronic Signing Engine.
+"""Visible and cryptographic signatures. The cryptography is done by pyHanko."""
 
-Supports:
-1. Visual electronic signature stamping (drawn strokes, formatted typed text, imported PNG/JPEG).
-2. Cryptographic digital signing (X.509 PKCS#7 / CMS detached signatures with ByteRange).
-3. Incremental updates ensuring non-destructive signature preservation.
-4. Cryptographic signature verification, digest recalculation, and tampered document detection.
-5. In-memory self-signed certificate generation and certificate metadata inspection.
-"""
-
-from __future__ import annotations
-
-import hashlib
-import logging
-import re
+import io
+import warnings
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -20,21 +9,42 @@ from typing import Any
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
-from cryptography.hazmat.primitives.serialization import pkcs7
 from cryptography.x509.oid import NameOID
+from pikepdf import Pdf
+from reportlab.lib.utils import ImageReader
+from reportlab.pdfgen.canvas import Canvas
 
-from app.engines.pdf_utils import (
-    encode_pdf_string,
-    extract_objects,
-    extract_pdf_string,
-)
+from app.engines.pdf.document import InvalidParameters, ToolError, document_bytes, open_document
+from app.engines.pdf.images import decode_image
+from app.engines.pdf.overlay import Overlay
+from app.engines.pdf.pages import visual_matrix, visual_rect, visual_size
+from app.engines.pdf.text import draw_text, fit_size
 
-logger = logging.getLogger("startup_pdf.signatures")
+with warnings.catch_warnings():
+    warnings.simplefilter("ignore")  # Deprecated key types that pyHanko still imports
+    from pyhanko.keys import load_certs_from_pemder_data, load_private_key_from_pemder_data
+    from pyhanko.pdf_utils.content import PdfContent
+    from pyhanko.pdf_utils.incremental_writer import IncrementalPdfFileWriter
+    from pyhanko.pdf_utils.layout import (
+        AxisAlignment,
+        BoxConstraints,
+        Margins,
+        SimpleBoxLayoutRule,
+    )
+    from pyhanko.pdf_utils.misc import PdfError
+    from pyhanko.pdf_utils.reader import PdfFileReader
+    from pyhanko.sign import fields, signers
+    from pyhanko.sign.diff_analysis import ModificationLevel
+    from pyhanko.sign.general import SigningError
+    from pyhanko.sign.validation import validate_pdf_signature
+    from pyhanko.sign.validation.errors import SignatureValidationError
+    from pyhanko.stamp import StaticStampStyle
+    from pyhanko_certvalidator import ValidationContext
+    from pyhanko_certvalidator.registry import SimpleCertificateStore
 
 
-class SignatureError(Exception):
-    """Raised when PDF signing or signature verification fails."""
-    pass
+class SignatureError(ToolError):
+    default_code = "SIGNING_FAILED"
 
 
 @dataclass
@@ -47,14 +57,13 @@ class VisualSignatureOptions:
     signatureType: str = "drawn"  # "drawn", "typed", "image"
     signerName: str = "Signer"
     imageBytes: bytes | None = None
-    drawStrokes: list[list[tuple[float, float]]] | None = None
 
 
 @dataclass
 class DigitalSignatureOptions:
     signerName: str = "Authorized Signer"
-    reason: str = "Document approval and authenticity"
-    location: str = "Startup-PDF Privacy Engine"
+    reason: str | None = None
+    location: str | None = None
     contactInfo: str | None = None
     certPemOrDer: bytes | None = None
     keyPemOrDer: bytes | None = None
@@ -78,6 +87,9 @@ class SignatureVerificationResult:
     totalFileSize: int
     hasPostSignatureModifications: bool
     error: str | None = None
+    # The signature can be intact although nobody vouches for the name in the certificate
+    identityVerified: bool = False
+    isSelfSigned: bool = False
 
 
 @dataclass
@@ -90,8 +102,6 @@ class SignatureInspectionResult:
 
 
 class PdfSignatureEngine:
-    """Production ISO 32000-1 Digital and Visual Signing Engine."""
-
     @staticmethod
     def generate_test_certificate(
         common_name: str = "Startup-PDF Test Signer",
@@ -143,7 +153,7 @@ class PdfSignatureEngine:
             else:
                 cert = x509.load_der_x509_certificate(cert_bytes)
         except Exception as err:
-            raise SignatureError(f"Failed to parse X.509 certificate: {err}") from err
+            raise SignatureError("The certificate cannot be read.") from err
 
         now = datetime.now(UTC)
         expired = now > cert.not_valid_after_utc or now < cert.not_valid_before_utc
@@ -158,391 +168,238 @@ class PdfSignatureEngine:
         }
 
     @staticmethod
-    def sign_visually(
-        pdf_bytes: bytes,
-        options: VisualSignatureOptions,
-    ) -> bytes:
-        """Apply a visual electronic signature mark onto a target PDF page."""
-        from app.engines.editing.editor import PdfEditingEngine
+    def sign_visually(pdf_bytes: bytes, options: VisualSignatureOptions) -> bytes:
+        """Draw a signature on a page. This is a picture and proves nothing by itself."""
+        with open_document(pdf_bytes) as pdf, Overlay(pdf) as overlay:
+            _check_place(pdf, options)
+            x, y, width, height = options.x, options.y, options.width, options.height
 
-        op_type = "image" if (options.signatureType == "image" and options.imageBytes) else "text"
-        sig_text = f"/s/ {options.signerName}" if op_type == "text" else None
+            def draw(canvas: Canvas, page_width: float, page_height: float) -> None:
+                canvas.translate(x, page_height - y - height)
+                _draw_signature(canvas, options, width, height)
 
-        op_dict: dict[str, Any] = {
-            "type": op_type,
-            "pageNumber": options.pageNumber,
-            "x": options.x,
-            "y": options.y,
-            "width": options.width,
-            "height": options.height,
-            "text": sig_text,
-            "fontSize": 16.0,
-            "imageBytes": options.imageBytes,
-        }
-
-        edit_res = PdfEditingEngine.apply_edits(pdf_bytes, [op_dict])
-        return edit_res.outputBytes
+            overlay.draw(options.pageNumber - 1, draw)
+            overlay.apply()
+            return document_bytes(pdf)
 
     @staticmethod
-    def sign_digitally(
-        pdf_bytes: bytes,
-        options: DigitalSignatureOptions,
-    ) -> bytes:
-        """Perform genuine ISO 32000-1 §12.8 cryptographic detached PKCS#7 signing."""
-        if not options.certPemOrDer or not options.keyPemOrDer:
-            cert_pem, key_pem = PdfSignatureEngine.generate_test_certificate(
-                common_name=options.signerName,
+    def sign_digitally(pdf_bytes: bytes, options: DigitalSignatureOptions) -> bytes:
+        """Add a cryptographic signature. Existing content and signatures stay untouched."""
+        cert_data, key_data = options.certPemOrDer, options.keyPemOrDer
+        if bool(cert_data) != bool(key_data):
+            raise InvalidParameters("Give both a certificate and its private key, or neither.")
+        if not cert_data or not key_data:
+            cert_data, key_data = PdfSignatureEngine.generate_test_certificate(
+                options.signerName, organization="Self-signed, identity not verified"
             )
-        else:
-            cert_pem = options.certPemOrDer
-            key_pem = options.keyPemOrDer
+        signer = _signer(cert_data, key_data, options.keyPassword)
 
+        with open_document(pdf_bytes) as pdf:
+            visual = options.visualSignature
+            page, box, style = 0, None, None
+            if visual:
+                _check_place(pdf, visual)
+                page = visual.pageNumber - 1
+                helper = pdf.pages[page]
+                rect = visual_rect(helper, visual.x, visual.y, visual.width, visual.height)
+                box = (round(rect[0]), round(rect[1]), round(rect[2]), round(rect[3]))
+                style = _appearance(visual, visual_matrix(helper), box)
         try:
-            if b"-----BEGIN CERTIFICATE-----" in cert_pem:
-                cert = x509.load_pem_x509_certificate(cert_pem)
-            else:
-                cert = x509.load_der_x509_certificate(cert_pem)
-        except Exception as err:
-            raise SignatureError(f"Invalid X.509 certificate: {err}") from err
-
-        try:
-            password = options.keyPassword.encode("utf-8") if options.keyPassword else None
-            if b"-----BEGIN" in key_pem:
-                key = serialization.load_pem_private_key(key_pem, password=password)
-            else:
-                key = serialization.load_der_private_key(key_pem, password=password)
-        except Exception as err:
-            raise SignatureError(f"Invalid private key or incorrect passphrase: {err}") from err
-
-        if not isinstance(key, rsa.RSAPrivateKey):
-            raise SignatureError("Only RSA keys are currently supported for PDF PKCS#7 signatures.")
-
-        # If visual signature is requested, apply visual appearance first
-        working_pdf = pdf_bytes
-        if options.visualSignature:
-            working_pdf = PdfSignatureEngine.sign_visually(working_pdf, options.visualSignature)
-
-        objects = extract_objects(working_pdf)
-        max_id = max(objects.keys()) if objects else 4
-        sig_id = max_id + 1
-
-        # Locate root Catalog ID and previous startxref
-        root_match = re.search(rb"/Root\s+(\d+)\s+0\s+R", working_pdf)
-        root_id = int(root_match.group(1)) if root_match else 1
-
-        sx_matches = list(re.finditer(rb"startxref\s+(\d+)\s+%%EOF", working_pdf))
-        prev_sx = int(sx_matches[-1].group(1)) if sx_matches else 0
-
-        # Formulate signature dictionary
-        now_dt = datetime.now(UTC)
-        signing_time = f"({now_dt.strftime('D:%Y%m%d%H%M%SZ')})"
-        signer_name_escaped = encode_pdf_string(options.signerName).decode("latin-1")
-        reason_escaped = encode_pdf_string(options.reason).decode("latin-1")
-        loc_escaped = encode_pdf_string(options.location).decode("latin-1")
-
-        # Standard placeholder: 8192 hex characters (4096 bytes)
-        hex_placeholder = "0" * 8192
-        byte_range_placeholder = f"[ {0:010d} {0:010d} {0:010d} {0:010d} ]"
-
-        sig_dict_str = (
-            f"\n{sig_id} 0 obj\n"
-            f"<< /Type /Sig\n"
-            f"   /Filter /Adobe.PPKLite\n"
-            f"   /SubFilter /adbe.pkcs7.detached\n"
-            f"   /ByteRange {byte_range_placeholder}\n"
-            f"   /Contents <{hex_placeholder}>\n"
-            f"   /Name {signer_name_escaped}\n"
-            f"   /Reason {reason_escaped}\n"
-            f"   /Location {loc_escaped}\n"
-            f"   /M {signing_time}\n"
-            f">>\n"
-            f"endobj\n"
-        )
-        sig_dict_bytes = sig_dict_str.encode("ascii")
-
-        inc_offset = len(working_pdf)
-        xref_offset = inc_offset + len(sig_dict_bytes)
-        xref_block = (
-            f"xref\n"
-            f"{sig_id} 1\n"
-            f"{inc_offset:010d} 00000 n \n"
-            f"trailer\n"
-            f"<< /Size {sig_id + 1} /Root {root_id} 0 R /Prev {prev_sx} >>\n"
-            f"startxref\n"
-            f"{xref_offset}\n"
-            f"%%EOF\n"
-        ).encode("ascii")
-
-        full_doc = bytearray(working_pdf + sig_dict_bytes + xref_block)
-
-        # Locate Contents tag in bytearray
-        c_tag = b"<" + hex_placeholder.encode("ascii") + b">"
-        c_pos = full_doc.find(c_tag)
-        if c_pos == -1:
-            raise SignatureError("Failed to locate signature placeholder in prepared document.")
-
-        offset1 = c_pos + 1
-        offset2 = offset1 + len(hex_placeholder)
-
-        r0 = 0
-        l0 = offset1 - 1
-        r1 = offset2 + 1
-        l1 = len(full_doc) - r1
-
-        br_str = f"[ {r0:010d} {l0:010d} {r1:010d} {l1:010d} ]".encode("ascii")
-        br_pos = full_doc.find(byte_range_placeholder.encode("ascii"))
-        if br_pos == -1:
-            raise SignatureError("Failed to locate ByteRange placeholder in prepared document.")
-
-        full_doc[br_pos : br_pos + len(br_str)] = br_str
-
-        # Compute detached PKCS#7 signature over exact ByteRanges
-        data_to_sign = bytes(full_doc[r0 : r0 + l0]) + bytes(full_doc[r1 : r1 + l1])
-        builder = (
-            pkcs7.PKCS7SignatureBuilder()
-            .set_data(data_to_sign)
-            .add_signer(cert, key, hashes.SHA256())
-        )
-        sig_der = builder.sign(
-            serialization.Encoding.DER,
-            options=[pkcs7.PKCS7Options.DetachedSignature, pkcs7.PKCS7Options.Binary],
-        )
-
-        sig_hex_str = sig_der.hex()
-        if len(sig_hex_str) > len(hex_placeholder):
-            raise SignatureError(
-                f"Generated PKCS#7 signature ({len(sig_hex_str)} hex chars) exceeds "
-                f"allocated placeholder ({len(hex_placeholder)} hex chars)."
+            writer = IncrementalPdfFileWriter(io.BytesIO(pdf_bytes), strict=False)
+            taken = {name for name, _, _ in fields.enumerate_sig_fields(writer)}
+            number = 1
+            while f"Signature{number}" in taken:
+                number += 1
+            name = f"Signature{number}"
+            metadata = signers.PdfSignatureMetadata(
+                field_name=name, name=options.signerName, reason=options.reason or None,
+                location=options.location or None, contact_info=options.contactInfo or None,
+                md_algorithm="sha256",
             )
-
-        padded_hex = sig_hex_str.ljust(len(hex_placeholder), "0").encode("ascii")
-        full_doc[offset1 : offset2] = padded_hex
-
-        logger.info(
-            "Digitally signed document with signature object %d (size: %d bytes)",
-            sig_id,
-            len(full_doc),
-        )
-        return bytes(full_doc)
+            output = signers.PdfSigner(
+                metadata, signer=signer, stamp_style=style,
+                new_field_spec=fields.SigFieldSpec(name, on_page=page, box=box),
+            ).sign_pdf(writer)
+        except (PdfError, SigningError, ValueError, TypeError, NotImplementedError) as err:
+            raise SignatureError("The document could not be signed.") from err
+        result = bytes(output.getbuffer())
+        check = PdfSignatureEngine.verify_signatures(result)
+        if not check.signatures or not check.signatures[-1].isValid:
+            raise SignatureError("The new signature did not pass its own check.")
+        return result
 
     @staticmethod
     def verify_signatures(pdf_bytes: bytes) -> SignatureInspectionResult:
-        """Inspect and verify all digital signatures in a PDF document."""
-        objects = extract_objects(pdf_bytes)
-        sig_items: list[tuple[str, bytes]] = []
-        for obj_id, (_, body) in objects.items():
-            if re.search(rb"/Type\s*/Sig\b", body):
-                sig_items.append((str(obj_id), body))
-
-        if not sig_items:
-            # Fallback regex in case of non-standard object delimiters
-            for m in re.finditer(
-                rb"(\d+)\s+0\s+obj[\r\n\s]+<<(.*?/Type\s*/Sig.*?)>>[\r\n\s]+endobj",
-                pdf_bytes,
-                re.DOTALL,
-            ):
-                sig_items.append((m.group(1).decode("ascii"), m.group(2)))
-
+        """Check whether each signature still fits the document, and who signed."""
         results: list[SignatureVerificationResult] = []
-        has_valid = False
-        has_tampered = False
-        has_expired = False
-
-        for sig_obj_id, sig_dict_body in sig_items:
-
-            # 1. Extract metadata
-            name = extract_pdf_string(sig_dict_body, "Name") or f"Signature-{sig_obj_id}"
-            reason = extract_pdf_string(sig_dict_body, "Reason")
-            loc = extract_pdf_string(sig_dict_body, "Location")
-            m_date = extract_pdf_string(sig_dict_body, "M")
-
-            # 2. Extract ByteRange
-            br_match = re.search(
-                rb"/ByteRange\s*\[\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*\]",
-                sig_dict_body,
-            )
-            if not br_match:
-                results.append(SignatureVerificationResult(
-                    signatureId=sig_obj_id,
-                    signerName=name,
-                    signingTime=m_date,
-                    reason=reason,
-                    location=loc,
-                    isValid=False,
-                    isTampered=True,
-                    certExpired=False,
-                    certSubject=None,
-                    certIssuer=None,
-                    byteRange=[],
-                    totalFileSize=len(pdf_bytes),
-                    hasPostSignatureModifications=False,
-                    error="Malformed or missing /ByteRange array.",
-                ))
-                has_tampered = True
-                continue
-
-            r0 = int(br_match.group(1))
-            l0 = int(br_match.group(2))
-            r1 = int(br_match.group(3))
-            l1 = int(br_match.group(4))
-            byte_range = [r0, l0, r1, l1]
-
-            # Range bounds check
-            if r0 != 0 or l0 <= 0 or r1 <= l0 or l1 < 0 or (r1 + l1) > len(pdf_bytes):
-                results.append(SignatureVerificationResult(
-                    signatureId=sig_obj_id,
-                    signerName=name,
-                    signingTime=m_date,
-                    reason=reason,
-                    location=loc,
-                    isValid=False,
-                    isTampered=True,
-                    certExpired=False,
-                    certSubject=None,
-                    certIssuer=None,
-                    byteRange=byte_range,
-                    totalFileSize=len(pdf_bytes),
-                    hasPostSignatureModifications=False,
-                    error="Invalid /ByteRange boundaries outside document bounds.",
-                ))
-                has_tampered = True
-                continue
-
-            has_post_mod = (r1 + l1) < len(pdf_bytes)
-
-            # 3. Extract /Contents hex
-            c_match = re.search(rb"/Contents\s*<([0-9a-fA-F\s]+)>", sig_dict_body)
-            if not c_match:
-                results.append(SignatureVerificationResult(
-                    signatureId=sig_obj_id,
-                    signerName=name,
-                    signingTime=m_date,
-                    reason=reason,
-                    location=loc,
-                    isValid=False,
-                    isTampered=True,
-                    certExpired=False,
-                    certSubject=None,
-                    certIssuer=None,
-                    byteRange=byte_range,
-                    totalFileSize=len(pdf_bytes),
-                    hasPostSignatureModifications=has_post_mod,
-                    error="Missing or invalid /Contents hex string.",
-                ))
-                has_tampered = True
-                continue
-
-            hex_raw = re.sub(rb"\s+", b"", c_match.group(1)).decode("ascii")
-            raw_bytes = bytes.fromhex(hex_raw)
-
-            # Siphon exact ASN.1 DER sequence boundaries to prevent
-            # ExtraData warning on trailing 0 padding
-            der_slice = raw_bytes
-            if len(raw_bytes) >= 2 and raw_bytes[0] == 0x30:
-                length_byte = raw_bytes[1]
-                if length_byte < 0x80:
-                    der_len = 2 + length_byte
-                else:
-                    num_len_bytes = length_byte & 0x7F
-                    if len(raw_bytes) >= 2 + num_len_bytes:
-                        val = int.from_bytes(raw_bytes[2 : 2 + num_len_bytes], "big")
-                        der_len = 2 + num_len_bytes + val
-                    else:
-                        der_len = len(raw_bytes)
-                der_slice = raw_bytes[:der_len]
-
-            sig_der = None
-            try:
-                certs = pkcs7.load_der_pkcs7_certificates(der_slice)
-                sig_der = der_slice
-            except Exception:
-                try:
-                    certs = pkcs7.load_der_pkcs7_certificates(raw_bytes)
-                    sig_der = raw_bytes
-                except Exception:
-                    certs = []
-
-            if not sig_der or not certs:
-                results.append(SignatureVerificationResult(
-                    signatureId=sig_obj_id,
-                    signerName=name,
-                    signingTime=m_date,
-                    reason=reason,
-                    location=loc,
-                    isValid=False,
-                    isTampered=True,
-                    certExpired=False,
-                    certSubject=None,
-                    certIssuer=None,
-                    byteRange=byte_range,
-                    totalFileSize=len(pdf_bytes),
-                    hasPostSignatureModifications=has_post_mod,
-                    error="Failed to parse DER PKCS#7 signature from /Contents.",
-                ))
-                has_tampered = True
-                continue
-
-            signer_cert = certs[0]
-            cert_subject = signer_cert.subject.rfc4514_string()
-            cert_issuer = signer_cert.issuer.rfc4514_string()
-
-            # Date check
-            now = datetime.now(UTC)
-            cert_expired = (
-                now > signer_cert.not_valid_after_utc
-                or now < signer_cert.not_valid_before_utc
-            )
-            if cert_expired:
-                has_expired = True
-
-            # 4. Cryptographic integrity check: calculate digest over exact byte ranges
-            signed_bytes = pdf_bytes[r0 : r0 + l0] + pdf_bytes[r1 : r1 + l1]
-            sha256_digest = hashlib.sha256(signed_bytes).digest()
-            sha1_digest = hashlib.sha1(signed_bytes).digest()
-            sha512_digest = hashlib.sha512(signed_bytes).digest()
-
-            digest_matches = (
-                sha256_digest in sig_der
-                or sha1_digest in sig_der
-                or sha512_digest in sig_der
-            )
-
-            is_valid = digest_matches and not cert_expired
-            is_tampered = not digest_matches
-
-            if is_valid:
-                has_valid = True
-            if is_tampered:
-                has_tampered = True
-
-            err_msg = None
-            if not is_valid:
-                if is_tampered:
-                    err_msg = "Document digest mismatch (tampered content)."
-                else:
-                    err_msg = "Certificate expired."
-
-            results.append(SignatureVerificationResult(
-                signatureId=sig_obj_id,
-                signerName=name,
-                signingTime=m_date,
-                reason=reason,
-                location=loc,
-                isValid=is_valid,
-                isTampered=is_tampered,
-                certExpired=cert_expired,
-                certSubject=cert_subject,
-                certIssuer=cert_issuer,
-                byteRange=byte_range,
-                totalFileSize=len(pdf_bytes),
-                hasPostSignatureModifications=has_post_mod,
-                error=err_msg,
-            ))
-
+        try:
+            reader = PdfFileReader(io.BytesIO(pdf_bytes), strict=False)
+            embedded = [] if reader.encrypted else list(reader.embedded_signatures)
+        except Exception as err:  # noqa: BLE001 - pyHanko has many error types for bad files
+            if b"/ByteRange" not in pdf_bytes:
+                embedded = []
+            else:
+                raise SignatureError("The signatures cannot be read.") from err
+        for signature in embedded:
+            results.append(_verify(signature, len(pdf_bytes)))
         return SignatureInspectionResult(
             totalSignatures=len(results),
             signatures=results,
-            hasValidSignatures=has_valid,
-            hasTamperedSignatures=has_tampered,
-            hasExpiredCertificates=has_expired,
+            hasValidSignatures=any(r.isValid for r in results),
+            hasTamperedSignatures=any(r.isTampered for r in results),
+            hasExpiredCertificates=any(r.certExpired for r in results),
         )
+
+
+def _check_place(pdf: Pdf, options: VisualSignatureOptions) -> None:
+    if not 1 <= options.pageNumber <= len(pdf.pages):
+        raise InvalidParameters(f"Page {options.pageNumber} is out of bounds.")
+    width, height = visual_size(pdf.pages[options.pageNumber - 1])
+    if (
+        options.width < 10 or options.height < 8 or options.x < 0 or options.y < 0
+        or options.x + options.width > width + 0.5 or options.y + options.height > height + 0.5
+    ):
+        raise InvalidParameters("The signature does not fit on the page at this place.")
+
+
+def _draw_signature(
+    canvas: Canvas, options: VisualSignatureOptions, width: float, height: float
+) -> None:
+    if options.imageBytes:
+        image = _signature_image(options.imageBytes)
+        canvas.drawImage(image, 0, 0, width, height, mask="auto", preserveAspectRatio=True)
+        return
+    if options.signatureType == "image":
+        raise InvalidParameters("The signature image is missing.")
+    name = " ".join(options.signerName.split())
+    if not name:
+        raise InvalidParameters("Enter the name of the signer.")
+    size = fit_size(name, min(36, height * 0.55), width - 8)
+    canvas.setFillColorRGB(0.07, 0.15, 0.45)
+    draw_text(canvas, 4, height * 0.36, name, size, italic=True)
+    canvas.setStrokeColorRGB(0.4, 0.4, 0.4)
+    canvas.setLineWidth(0.6)
+    canvas.line(2, height * 0.2, width - 2, height * 0.2)
+
+
+def _signature_image(data: bytes) -> ImageReader:
+    """Keep transparency, so that the text under a signature stays readable."""
+    from PIL import Image
+
+    decode_image(data)  # Checks the format and the size
+    image = Image.open(io.BytesIO(data))
+    return ImageReader(image.convert("RGBA"))
+
+
+def _appearance(
+    options: VisualSignatureOptions,
+    matrix: tuple[float, ...],
+    box: tuple[int, int, int, int],
+) -> StaticStampStyle:
+    """The picture of a digital signature, turned upright on rotated pages."""
+    buffer = io.BytesIO()
+    width, height = box[2] - box[0], box[3] - box[1]
+    canvas = Canvas(buffer, pagesize=(width, height), invariant=1)
+    a, b, c, d = matrix[:4]
+    canvas.transform(a, b, c, d, width if a + c < 0 else 0, height if b + d < 0 else 0)
+    _draw_signature(canvas, options, options.width, options.height)
+    canvas.showPage()
+    canvas.save()
+    return StaticStampStyle(
+        border_width=0,
+        background=_Picture(buffer.getvalue(), width, height),
+        background_layout=SimpleBoxLayoutRule(
+            x_align=AxisAlignment.ALIGN_MID, y_align=AxisAlignment.ALIGN_MID,
+            margins=Margins(0, 0, 0, 0),
+        ),
+    )
+
+
+class _Picture(PdfContent):
+    """The first page of a PDF in memory, used as the picture of a signature field."""
+
+    def __init__(self, data: bytes, width: float, height: float) -> None:
+        super().__init__(box=BoxConstraints(width=width, height=height))
+        self.data = data
+
+    def render(self) -> bytes:
+        writer: Any = self._ensure_writer
+        page = writer.import_page_as_xobject(PdfFileReader(io.BytesIO(self.data)))
+        self.resources.xobject["/Picture"] = page
+        return b"/Picture Do"
+
+
+def _signer(cert_data: bytes, key_data: bytes, password: str | None) -> signers.SimpleSigner:
+    try:
+        certificates = list(load_certs_from_pemder_data(cert_data))
+        key = load_private_key_from_pemder_data(
+            key_data, passphrase=password.encode() if password else None
+        )
+        public = serialization.load_der_private_key(key.dump(), None).public_key()
+    except Exception as err:  # noqa: BLE001 - many error types for unreadable keys
+        raise SignatureError(
+            "The certificate, the private key or its password is not correct."
+        ) from err
+    own = next(
+        (
+            c for c in certificates
+            if x509.load_der_x509_certificate(c.dump()).public_key() == public
+        ),
+        None,
+    )
+    if own is None:
+        raise SignatureError("The private key does not belong to the certificate.")
+    if PdfSignatureEngine.parse_certificate_info(own.dump())["isExpired"]:
+        raise SignatureError("The certificate is not valid today.")
+    store = SimpleCertificateStore()  # type: ignore[no-untyped-call]
+    store.register_multiple(certificates)
+    return signers.SimpleSigner(signing_cert=own, signing_key=key, cert_registry=store)
+
+
+def _verify(signature: Any, size: int) -> SignatureVerificationResult:
+    sig = signature.sig_object
+    error = None
+    intact = valid = trusted = changed = False
+    certificate = None
+    try:
+        certificate = x509.load_der_x509_certificate(signature.signer_cert.dump())
+        status = validate_pdf_signature(
+            signature, ValidationContext(allow_fetching=False)
+        )
+        intact, valid, trusted = status.intact, status.valid, status.trusted
+        changed = status.modification_level != ModificationLevel.NONE
+        if status.modification_level == ModificationLevel.OTHER or status.docmdp_ok is False:
+            intact, error = False, "The document was changed after it was signed."
+    except (SignatureValidationError, PdfError, ValueError, TypeError) as err:
+        error = "The signature cannot be checked."
+        del err
+    if not error and not (intact and valid):
+        error = "The document was changed after it was signed."
+    now = datetime.now(UTC)
+    self_signed = bool(certificate and certificate.issuer == certificate.subject)
+    if not error and not trusted:
+        error = "Identity not verified: the certificate is self-signed." if self_signed else (
+            "Identity not verified: the certificate is not from a known issuer."
+        )
+    names = certificate.subject.get_attributes_for_oid(NameOID.COMMON_NAME) if certificate else []
+    timestamp = signature.self_reported_timestamp
+    return SignatureVerificationResult(
+        signatureId=signature.field_name,
+        signerName=str(names[0].value) if names else str(sig.get("/Name", "Unknown")),
+        signingTime=timestamp.isoformat() if timestamp else None,
+        reason=str(sig["/Reason"]) if "/Reason" in sig else None,
+        location=str(sig["/Location"]) if "/Location" in sig else None,
+        isValid=intact and valid,
+        isTampered=not (intact and valid),
+        certExpired=bool(certificate and not (
+            certificate.not_valid_before_utc <= now <= certificate.not_valid_after_utc
+        )),
+        certSubject=certificate.subject.rfc4514_string() if certificate else None,
+        certIssuer=certificate.issuer.rfc4514_string() if certificate else None,
+        byteRange=[int(v) for v in signature.byte_range],
+        totalFileSize=size,
+        hasPostSignatureModifications=changed,
+        error=error,
+        identityVerified=trusted,
+        isSelfSigned=self_signed,
+    )

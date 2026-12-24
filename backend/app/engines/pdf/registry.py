@@ -5,13 +5,17 @@ from pathlib import Path
 from typing import Any
 
 from app.engines.pdf.tools import (
+    compare,
+    compress,
     geometry,
     images,
     merge,
+    ocr,
     protection,
     redact,
     repair,
     select_pages,
+    sign,
     stamp,
 )
 
@@ -29,9 +33,13 @@ TOOLS: dict[str, ToolFunction] = {
     "watermark": stamp.add_watermark,
     "pdf-to-jpg": images.pdf_to_jpg,
     "jpg-to-pdf": images.images_to_pdf,
-    "scan-to-pdf": images.images_to_pdf,
+    "scan-to-pdf": ocr.scan_to_pdf,
     "protect-pdf": protection.protect,
     "unlock-pdf": protection.unlock,
+    "ocr-pdf": ocr.ocr,
+    "compress-pdf": compress.compress,
+    "sign-pdf": sign.sign,
+    "compare-pdf": compare.compare,
     "repair-pdf": repair.repair,
     "redact-pdf": redact.redact,
 }

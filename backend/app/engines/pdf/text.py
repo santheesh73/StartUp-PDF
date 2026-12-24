@@ -30,8 +30,16 @@ def _glyphs(name: str) -> frozenset[int]:
     return frozenset(font.face.charToGlyph)
 
 
-def font_runs(text: str, bold: bool = False) -> list[tuple[str, str]]:
-    """Split text into (font, part) runs. Fails if a character cannot be drawn."""
+UNKNOWN = "?"  # Stands for characters that cannot be drawn, where that is acceptable
+
+
+def font_runs(
+    text: str, bold: bool = False, replacement: str | None = None
+) -> list[tuple[str, str]]:
+    """Split text into (font, part) runs.
+
+    Fails if a character cannot be drawn, unless a replacement for it is given.
+    """
     names = [BOLD, *FAMILIES] if bold else FAMILIES
     runs: list[tuple[str, str]] = []
     for char in text.replace("\t", "    "):
@@ -42,6 +50,8 @@ def font_runs(text: str, bold: bool = False) -> list[tuple[str, str]]:
             runs[-1] = (current, runs[-1][1] + char)
             continue
         name = next((n for n in names if ord(char) in _glyphs(n) or char in NEUTRAL), None)
+        if name is None and replacement:
+            char, name = replacement, names[0]
         if name is None:
             raise ToolError(
                 "The text has characters that cannot be drawn. Latin, Greek, Cyrillic and "
@@ -52,8 +62,10 @@ def font_runs(text: str, bold: bool = False) -> list[tuple[str, str]]:
     return runs
 
 
-def text_width(text: str, size: float, bold: bool = False) -> float:
-    return sum(_run_width(name, part, size) for name, part in font_runs(text, bold))
+def text_width(
+    text: str, size: float, bold: bool = False, replacement: str | None = None
+) -> float:
+    return sum(_run_width(name, part, size) for name, part in font_runs(text, bold, replacement))
 
 
 def _run_width(name: str, part: str, size: float) -> float:
@@ -70,6 +82,7 @@ def draw_text(
     *,
     bold: bool = False,
     italic: bool = False,
+    replacement: str | None = None,
 ) -> float:
     """Draw one line with its baseline at y. Returns the width."""
     canvas.saveState()
@@ -77,7 +90,7 @@ def draw_text(
     if italic:
         canvas.transform(1, 0, math.tan(math.radians(12)), 1, 0, 0)
     offset = 0.0
-    for name, part in font_runs(text, bold):
+    for name, part in font_runs(text, bold, replacement):
         canvas.setFont(name, size)
         canvas.drawString(offset, 0, part, shaping=True)
         offset += _run_width(name, part, size)

@@ -1,15 +1,11 @@
-"""PDF Structural & Post-Operation Validation Service.
-
-Verifies whether a PDF document opens cleanly, enumerates pages, maintains positive
-page bounding boxes, preserves form/annotation structures when expected, and reports
-transparent structural status without overclaiming full PDF/A conformance.
-"""
+"""Checking that a PDF can be opened, read and displayed."""
 
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
-from app.engines.intelligence.inspector import PdfDocumentInspectionService
-from app.engines.pdf_utils import PdfStructureError, validate_pdf_header
+from app.engines.intelligence.inspector import PdfDocumentInspection, PdfDocumentInspectionService
+from app.engines.pdf.document import ToolError, open_document
+from app.engines.pdf.images import Renderer
 
 
 @dataclass
@@ -50,9 +46,7 @@ class PdfValidationReport:
 
 
 class PdfValidationService:
-    """Performs structural validation checks on input or exported PDF bytes."""
-
-    SCOPE = "structural_iso32000_heuristic"
+    SCOPE = "structure_and_rendering"
 
     @classmethod
     def validate(
@@ -64,150 +58,50 @@ class PdfValidationService:
         expected_min_annotations: int | None = None,
     ) -> PdfValidationReport:
         checks: list[ValidationCheckItem] = []
-        errors: list[str] = []
         warnings: list[str] = []
+        info: PdfDocumentInspection | None = None
 
-        # Check 1: Non-empty size
-        file_size = len(content)
-        if file_size < 32:
-            msg = f"Document is unexpectedly empty or truncated ({file_size} bytes)."
-            checks.append(ValidationCheckItem("non_empty_file", False, msg))
-            errors.append(msg)
-            return PdfValidationReport(
-                isValid=False,
-                validationScope=cls.SCOPE,
-                pageCount=0,
-                fileSizeBytes=file_size,
-                isEncrypted=False,
-                hasAcroForm=False,
-                formFieldCount=0,
-                annotationCount=0,
-                checks=checks,
-                errors=errors,
-                warnings=warnings,
-            )
-        checks.append(
-            ValidationCheckItem("non_empty_file", True, f"Valid byte length ({file_size} bytes).")
-        )
+        def check(name: str, passed: bool, good: str, bad: str) -> None:
+            checks.append(ValidationCheckItem(name, passed, good if passed else bad))
 
-        # Check 2: Magic %PDF- header
         try:
-            ver = validate_pdf_header(content)
-            checks.append(ValidationCheckItem("pdf_header", True, f"Valid header: {ver}"))
-        except PdfStructureError as err:
-            checks.append(ValidationCheckItem("pdf_header", False, str(err)))
-            errors.append(str(err))
-            return PdfValidationReport(
-                isValid=False,
-                validationScope=cls.SCOPE,
-                pageCount=0,
-                fileSizeBytes=file_size,
-                isEncrypted=False,
-                hasAcroForm=False,
-                formFieldCount=0,
-                annotationCount=0,
-                checks=checks,
-                errors=errors,
-                warnings=warnings,
-            )
-
-        # Check 3: Structural open & page enumeration
-        try:
-            insp = PdfDocumentInspectionService.inspect(content)
-        except Exception as err:
-            msg = f"Failed to parse PDF catalog or page tree: {err}"
-            checks.append(ValidationCheckItem("structure_parse", False, msg))
-            errors.append(msg)
-            return PdfValidationReport(
-                isValid=False,
-                validationScope=cls.SCOPE,
-                pageCount=0,
-                fileSizeBytes=file_size,
-                isEncrypted=False,
-                hasAcroForm=False,
-                formFieldCount=0,
-                annotationCount=0,
-                checks=checks,
-                errors=errors,
-                warnings=warnings,
-            )
-
-        checks.append(
-            ValidationCheckItem(
-                "structure_parse",
-                True,
-                f"Document opens cleanly (PDF {insp.pdfVersion}).",
-            )
-        )
-        warnings.extend(insp.warnings)
-
-        # Check 4: Page count requirement
-        if insp.pageCount < expected_min_pages:
-            msg = f"Expected at least {expected_min_pages} page(s), found {insp.pageCount}."
-            checks.append(ValidationCheckItem("page_enumeration", False, msg))
-            errors.append(msg)
-        else:
-            checks.append(
-                ValidationCheckItem(
-                    "page_enumeration", True, f"Enumerated {insp.pageCount} valid page(s)."
-                )
-            )
-
-        # Check 5: Page dimensions validity
-        bad_dims = [p.pageNumber for p in insp.pages if p.width <= 0 or p.height <= 0]
-        if bad_dims:
-            msg = f"Invalid MediaBox dimensions detected on pages: {bad_dims}."
-            checks.append(ValidationCheckItem("page_dimensions", False, msg))
-            errors.append(msg)
-        else:
-            checks.append(
-                ValidationCheckItem(
-                    "page_dimensions",
-                    True,
-                    "All pages contain strictly positive MediaBox dimensions.",
-                )
-            )
-
-        # Check 6: Trailer %%EOF presence
-        if b"%%EOF" in content[-1024:]:
-            checks.append(ValidationCheckItem("eof_marker", True, "Trailer %%EOF marker present."))
-        else:
-            msg = "Missing %%EOF marker near end of document."
-            checks.append(ValidationCheckItem("eof_marker", False, msg))
-            warnings.append(msg)
-
-        # Check 7: Optional form preservation check
-        if expected_min_form_fields is not None:
-            ok_forms = insp.formFieldCount >= expected_min_form_fields
-            msg = (
-                f"Preserved {insp.formFieldCount} form field(s) "
-                f"(expected >= {expected_min_form_fields})."
-            )
-            checks.append(ValidationCheckItem("form_preservation", ok_forms, msg))
-            if not ok_forms:
-                errors.append(msg)
-
-        # Check 8: Optional annotation preservation check
-        if expected_min_annotations is not None:
-            ok_annots = insp.annotationCount >= expected_min_annotations
-            msg = (
-                f"Preserved {insp.annotationCount} annotation(s) "
-                f"(expected >= {expected_min_annotations})."
-            )
-            checks.append(ValidationCheckItem("annotation_preservation", ok_annots, msg))
-            if not ok_annots:
-                errors.append(msg)
-
-        is_valid = len(errors) == 0
+            info = PdfDocumentInspectionService.inspect(content)
+            check("open", True, f"The file opens (PDF {info.pdfVersion}).", "")
+        except ToolError as err:
+            check("open", False, "", err.message)
+        if info is not None:
+            with open_document(content, allow_encrypted=True) as pdf:
+                problems = len(pdf.check_pdf_syntax()) + len(pdf.get_warnings())
+            check("syntax", not problems, "The structure has no errors.",
+                  f"The structure has {problems} error(s). Repair the file.")
+            broken = []
+            with Renderer(content) as renderer:
+                for index in range(info.pageCount):
+                    try:
+                        renderer.image(index, 18)
+                    except ToolError:
+                        broken.append(str(index + 1))
+            check("display", not broken, "All pages can be displayed.",
+                  f"These pages cannot be displayed: {', '.join(broken)}.")
+            for name, expected, found in (
+                ("page_count", expected_min_pages, info.pageCount),
+                ("form_fields", expected_min_form_fields, info.formFieldCount),
+                ("annotations", expected_min_annotations, info.annotationCount),
+            ):
+                if expected is not None:
+                    check(name, found >= expected, f"Found {found}.",
+                          f"Found {found}, expected at least {expected}.")
+            warnings = list(info.warnings)
+        errors = [c.message for c in checks if not c.passed]
         return PdfValidationReport(
-            isValid=is_valid,
+            isValid=not errors,
             validationScope=cls.SCOPE,
-            pageCount=insp.pageCount,
-            fileSizeBytes=file_size,
-            isEncrypted=insp.isEncrypted,
-            hasAcroForm=insp.hasAcroForm,
-            formFieldCount=insp.formFieldCount,
-            annotationCount=insp.annotationCount,
+            pageCount=info.pageCount if info else 0,
+            fileSizeBytes=len(content),
+            isEncrypted=info.isEncrypted if info else False,
+            hasAcroForm=info.hasAcroForm if info else False,
+            formFieldCount=info.formFieldCount if info else 0,
+            annotationCount=info.annotationCount if info else 0,
             checks=checks,
             errors=errors,
             warnings=warnings,
