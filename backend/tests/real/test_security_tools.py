@@ -1,9 +1,11 @@
 """Protect, unlock, repair and redact."""
 
+import io
 from pathlib import Path
 
 import pikepdf
 import pytest
+from PIL import Image
 
 from app.engines.pdf.document import ToolError
 from tests.fixtures.real import (
@@ -331,3 +333,70 @@ def test_redact_bad_input(tmp_path: Path) -> None:
         with pytest.raises(ToolError) as error:
             run("redact-pdf", real("report.pdf"), tmp_path / "out.pdf", **parameters)
         assert error.value.code == "INVALID_PARAMETERS"
+
+
+# Phase 7 review: places where a copy of the text survived
+
+TERM = "ZEBRA-4711"
+
+
+def _camera_picture() -> bytes:
+    data, picture = io.BytesIO(), Image.new("RGB", (64, 64), "blue")
+    notes = picture.getexif()
+    notes[0x010E] = TERM
+    picture.save(data, "JPEG", exif=notes, comment=TERM.encode())
+    return data.getvalue()
+
+
+def _with_copy(place: str, path: Path) -> None:
+    """The report with the term on page 1, and a copy of it in a hidden place on page 2."""
+    with pikepdf.open(real("report.pdf")) as pdf:
+        font = next(iter(pdf.pages[0].resources.Font.keys()))
+        pdf.pages[0].contents_add(pdf.make_stream(
+            f"BT {font} 12 Tf 60 60 Td ({TERM}) Tj ET".encode()
+        ))
+        page = pdf.pages[1]
+        if place == "link":
+            page.obj.Annots = pikepdf.Array([pdf.make_indirect(pikepdf.Dictionary(
+                Type=pikepdf.Name.Annot, Subtype=pikepdf.Name.Link, Rect=[0, 0, 9, 9],
+                A=pikepdf.Dictionary(
+                    S=pikepdf.Name.URI, URI="https://example.com/?q=ZEBRA%2D4711"
+                ),
+            ))])
+        elif place == "camera data":
+            picture = pdf.make_stream(
+                _camera_picture(), Type=pikepdf.Name.XObject, Subtype=pikepdf.Name.Image,
+                Width=64, Height=64, ColorSpace=pikepdf.Name.DeviceRGB, BitsPerComponent=8,
+                Filter=pikepdf.Name.DCTDecode,
+            )
+            page.add_resource(picture, pikepdf.Name.XObject, pikepdf.Name.Photo)
+            page.contents_add(pdf.make_stream(b"q 50 0 0 50 10 10 cm /Photo Do Q"))
+        else:
+            page.add_resource(
+                pikepdf.Dictionary(A=1), pikepdf.Name.Properties, pikepdf.Name(f"/{TERM}")
+            )
+            page.contents_add(pdf.make_stream(f"/Span /{TERM} BDC EMC".encode()))
+        pdf.save(path)
+
+
+@pytest.mark.parametrize("place", ["link", "camera data"])
+def test_redact_finds_copies_in_links_and_pictures(place: str, tmp_path: Path) -> None:
+    source, out = tmp_path / "in.pdf", tmp_path / "out.pdf"
+    _with_copy(place, source)
+    before = render(source, 2)
+    run("redact-pdf", source, out, terms=[TERM])
+    data = out.read_bytes()
+    with pikepdf.open(out) as pdf:
+        for obj in pdf.objects:
+            data += obj.read_raw_bytes() if isinstance(obj, pikepdf.Stream) else obj.unparse()
+    assert b"ZEBRA" not in data
+    assert difference(before, render(out, 2)) == 0
+
+
+def test_redact_refuses_a_copy_that_it_cannot_remove(tmp_path: Path) -> None:
+    source, out = tmp_path / "in.pdf", tmp_path / "out.pdf"
+    _with_copy("name", source)
+    with pytest.raises(ToolError) as error:
+        run("redact-pdf", source, out, terms=[TERM])
+    assert error.value.code == "REDACTION_VERIFICATION_FAILED"
+    assert not out.exists()

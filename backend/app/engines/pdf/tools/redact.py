@@ -21,7 +21,15 @@ from app.engines.pdf.document import (
     open_document,
     save_document,
 )
-from app.engines.pdf.find import Box, Terms, find_on_page, hidden_matches, normalize, strings
+from app.engines.pdf.find import (
+    Box,
+    Terms,
+    find_on_page,
+    hidden_matches,
+    normalize,
+    strings,
+    without_notes,
+)
 from app.engines.pdf.images import Renderer, image_stream, jpeg_bytes
 from app.engines.pdf.pages import visual_matrix, visual_rect, visual_size
 from app.engines.pdf.purge import purge_pages
@@ -304,6 +312,16 @@ def _clean_document(pdf: Pdf, terms: Terms, sanitize: bool) -> dict[str, Any]:
             kept.append(annot)
         if len(kept) != len(annots):
             page.obj.Annots = Array(kept)
+
+    for obj in pdf.objects:
+        if (
+            isinstance(obj, pikepdf.Stream) and obj.get("/Subtype") == Name.Image
+            and obj.get("/Filter") in (Name.DCTDecode, Array([Name.DCTDecode]))
+        ):
+            data = obj.read_raw_bytes()
+            if data[:2] == b"\xff\xd8" and (clean := without_notes(data)) != data:
+                parms: Any = obj.get("/DecodeParms")
+                obj.write(clean, filter=Name.DCTDecode, decode_parms=parms)
 
     info = pdf.trailer.get("/Info")
     if terms:

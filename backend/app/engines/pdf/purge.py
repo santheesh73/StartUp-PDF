@@ -59,6 +59,109 @@ def purge_pages(pdf: Pdf, indices: Iterable[int]) -> None:
             del page_helper.obj["/B"]
     # Pages often share one resource list, which would keep images of the deleted pages
     pdf.remove_unreferenced_resources()
+    _clean_other_resources(pdf)
+    _clean_replies(pdf)
+    _clean_layers(pdf)
+
+
+def _clean_other_resources(pdf: Pdf) -> None:
+    """Also for patterns and marked content, and for files with errors that qpdf skips."""
+    categories = ("/XObject", "/Pattern", "/Properties", "/Shading")
+    for page in pdf.pages:
+        resources = page.resources
+        if not isinstance(resources, Dictionary) or not any(c in resources for c in categories):
+            continue
+        used = _used_names(page.obj, resources, page)
+        if used is None:
+            continue
+        own = Dictionary(dict(resources.items()))
+        for category in categories:
+            if isinstance(entries := own.get(category), Dictionary):
+                own[category] = Dictionary({k: v for k, v in entries.items() if k in used})
+        page.obj.Resources = own
+
+
+def _used_names(owner: Any, resources: Any, content: Any, depth: int = 0) -> set[str] | None:
+    """Names in the content of a page, and of the forms on it that share its resources."""
+    fonts = resources.get("/Font")
+    for font in fonts.values() if isinstance(fonts, Dictionary) else []:
+        if isinstance(font, Dictionary) and font.get("/Subtype") == Name.Type3:
+            if "/Resources" not in font:
+                return None  # Its letters may use anything on the page
+    try:
+        found = {
+            str(operand) for instruction in pikepdf.parse_content_stream(content)
+            for operand in instruction.operands if isinstance(operand, Name)
+        }
+    except (pikepdf.PdfError, TypeError, ValueError):
+        return None  # Keep everything rather than damage the page
+    forms = resources.get("/XObject")
+    for name in list(found) if isinstance(forms, Dictionary) else []:
+        form = forms.get(name)
+        if isinstance(form, pikepdf.Stream) and form.get("/Subtype") == Name.Form:
+            if "/Resources" not in form:
+                inner = _used_names(form, resources, form, depth + 1) if depth < 10 else None
+                if inner is None:
+                    return None
+                found |= inner
+    return found
+
+
+def _clean_replies(pdf: Pdf) -> None:
+    """A comment can answer one on a deleted page, or belong to it."""
+    remaining = {key(a) for page in pdf.pages for a in _items(page.obj.get("/Annots"))}
+    for page in pdf.pages:
+        for annot in _items(page.obj.get("/Annots")):
+            if not isinstance(annot, Dictionary):
+                continue
+            for name in ("/IRT", "/Popup"):
+                if name in annot and key(annot[name]) not in remaining:
+                    del annot[name]
+            if annot.get("/Subtype") == Name.Popup and key(annot.get("/Parent")) not in remaining:
+                if "/Parent" in annot:
+                    del annot["/Parent"]
+
+
+def _clean_layers(pdf: Pdf) -> None:
+    """Remove the names of layers that no remaining page uses."""
+    layers = pdf.Root.get("/OCProperties")
+    if not isinstance(layers, Dictionary):
+        return
+    used: set[Key] = set()
+    seen: set[Key] = set()
+    waiting = [value for page in pdf.pages for name, value in page.obj.items() if name != "/Parent"]
+    waiting += [page.resources for page in pdf.pages if page.resources is not None]
+    while waiting:
+        obj = waiting.pop()
+        if not isinstance(obj, (Dictionary, Array, pikepdf.Stream)):
+            continue
+        if identity := key(obj):
+            if identity in seen:
+                continue
+            seen.add(identity)
+        if isinstance(obj, Array):
+            waiting += list(obj)
+            continue
+        if obj.get("/Type") == Name.OCG and identity:
+            used.add(identity)
+        if obj.get("/Type") != Name.Page:
+            waiting += list(obj.values())
+
+    def prune(value: Any, depth: int = 0) -> Any:
+        """Drop unused layers from the lists, which can be nested."""
+        if isinstance(value, Array):
+            kept = [v for v in value if not (
+                isinstance(v, Dictionary) and v.get("/Type") == Name.OCG and key(v) not in used
+            )]
+            return Array([prune(v, depth + 1) if depth < 30 else v for v in kept])
+        if isinstance(value, Dictionary) and not key(value):
+            return Dictionary({k: prune(v, depth + 1) for k, v in value.items()})
+        return value
+
+    for name, value in list(layers.items()):
+        layers[name] = prune(value)
+    if not len(layers.get("/OCGs", [])):
+        del pdf.Root["/OCProperties"]
 
 
 def _items(value: Any) -> list[Any]:

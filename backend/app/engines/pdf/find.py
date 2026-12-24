@@ -3,6 +3,7 @@
 import unicodedata
 from collections.abc import Iterator
 from typing import Any
+from urllib.parse import unquote
 
 import pikepdf
 import pypdfium2 as pdfium
@@ -56,6 +57,8 @@ class Terms:
         return sorted(set(found))
 
     def match(self, text: str) -> bool:
+        if "%" in text and (decoded := unquote(text)) != text and self.match(decoded):
+            return True  # Such as a search address in a link
         plain = normalize(text)
         if any(term in plain for term in self.terms):
             return True
@@ -65,7 +68,7 @@ class Terms:
     def remove(self, text: str) -> str:
         for start, end in reversed(self.spans(text)):
             text = text[:start] + text[end:]
-        return text
+        return "" if self.match(text) else text
 
 
 def _search(chars: list[tuple[str, int]], terms: list[str]) -> list[tuple[int, int]]:
@@ -227,15 +230,67 @@ def stream_text(stream: pikepdf.Stream) -> tuple[str, list[str]]:
     return text, parts
 
 
+def _names(obj: Any, depth: int = 0) -> Iterator[str]:
+    """Names that somebody chose, such as the name of a layer. Those of PDF itself are letters."""
+    if depth > 40:
+        return
+    if isinstance(obj, (Dictionary, pikepdf.Stream)):
+        if obj.get("/Type") in (Name.Font, Name.FontDescriptor):
+            return
+        found = [*map(str, obj.keys())]
+        inside = list(obj.values())
+    elif isinstance(obj, Array):
+        found, inside = [], list(obj)
+    else:
+        return
+    for value in inside:
+        if isinstance(value, Name):
+            found.append(str(value))
+        elif _direct(value):
+            yield from _names(value, depth + 1)
+    yield from (name[1:] for name in found if not name[1:].isascii() or not name[1:].isalpha())
+
+
+def _in_image_file(obj: Any, terms: Terms) -> bool:
+    """True if the data of a picture has a term in it, for example in the notes of a camera."""
+    if not isinstance(obj, pikepdf.Stream) or obj.get("/Subtype") != Name.Image:
+        return False
+    data = obj.read_raw_bytes().lower()
+    return any(
+        term.encode(code, "ignore") in data
+        for term in terms.terms if len(term) >= COMPACT
+        for code in ("utf-8", "utf-16-le", "utf-16-be")
+    )
+
+
+def without_notes(jpeg: bytes) -> bytes:
+    """Remove comments, camera data and previews from a JPEG file. The picture stays the same."""
+    result, at = [jpeg[:2]], 2
+    while jpeg[at:at + 1] == b"\xff" and at + 4 <= len(jpeg):
+        marker, end = jpeg[at + 1], at + 2 + int.from_bytes(jpeg[at + 2:at + 4])
+        if marker == 0xDA:  # The picture itself begins
+            break
+        # Keep the format (E0), the colour profile (E2) and the colour system (EE)
+        if marker != 0xFE and (not 0xE0 <= marker <= 0xEF or marker in (0xE0, 0xE2, 0xEE)):
+            result.append(jpeg[at:end])
+        at = end
+    return b"".join(result) + jpeg[at:]
+
+
 def hidden_matches(pdf: Pdf, terms: Terms) -> int:
     """Count objects that still hold a search term."""
     count = 0
+    # Short terms such as "12" occur in the names and drawing commands of every page
+    long = [t for t in terms.terms if len(t) >= COMPACT]
+    long_terms = Terms(long)
     for obj in pdf.objects:
-        found = any(terms.match(text) for _, _, text in strings(obj))
+        found = (
+            any(terms.match(text) for _, _, text in strings(obj))
+            or any(long_terms.match(name) for name in _names(obj))
+            or _in_image_file(obj, terms)
+        )
         if not found and isinstance(obj, pikepdf.Stream):
             text, parts = stream_text(obj)
-            # Short terms such as "12" occur in the drawing commands of every page
-            long = [t for t in terms.terms if len(t) >= COMPACT]
             plain = normalize(text) if long else ""
             found = any(t in plain for t in long) or any(terms.match(p) for p in parts)
             found = found or terms.match("".join(parts))
