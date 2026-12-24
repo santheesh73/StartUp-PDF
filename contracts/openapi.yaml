@@ -1857,7 +1857,7 @@ components:
         targetLanguage:
           type: string
           maxLength: 64
-          minLength: 2
+          pattern: ^[A-Za-z][A-Za-z ()-]+$
           title: Targetlanguage
       type: object
       required:

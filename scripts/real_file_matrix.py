@@ -54,7 +54,20 @@ REFUSALS = {
     ("scan-to-pdf", "truncated.pdf"): {"INVALID_IMAGE"},
     ("jpg-to-pdf", "freeze.pdf"): {"INVALID_IMAGE"},
     ("scan-to-pdf", "freeze.pdf"): {"INVALID_IMAGE"},
+    ("pdf-to-word", "*"): {"NO_TEXT_FOUND"},
+    ("pdf-to-markdown", "*"): {"NO_TEXT_FOUND"},
+    ("pdf-to-excel", "*"): {"NO_TABLES_FOUND", "NO_TEXT_FOUND"},
 }
+
+
+# These take Office or HTML files, or need an AI provider. See backend/tests/real
+OTHER_FILES = {
+    "word-to-pdf", "powerpoint-to-pdf", "excel-to-pdf", "html-to-pdf", "ai-summarizer",
+    "translate-pdf",
+}
+
+
+OFFICE = {"docx": "word-to-pdf", "xlsx": "excel-to-pdf", "pptx": "powerpoint-to-pdf"}
 
 
 def parameters(tool: str, name: str, pages: int, password: str) -> dict[str, Any]:
@@ -158,6 +171,13 @@ def one(tool: str, source: Path, images: Path | None) -> str:
             shown = members[0]
         elif kind == "jpg":
             status, shown = "ok", output
+        elif kind == "md":
+            return "ok" if output.read_text(encoding="utf-8").strip() else "EMPTY"
+        elif kind in OFFICE:  # LibreOffice must be able to open it
+            document = output.rename(output.with_suffix(f".{kind}"))
+            shown = Path(folder) / "shown.pdf"
+            run_tool(OFFICE[kind], [document], shown, {})
+            status = check_pdf(shown, pages if kind == "pptx" and pages else None, None)
         else:
             shown = output
             status = check_pdf(output, expected_pages(tool, pages) if pages else None, opens_with)
@@ -221,7 +241,7 @@ def main() -> int:
     options = parser.parse_args()
     if options.images:
         options.images.mkdir(parents=True, exist_ok=True)
-    tools = options.tool or list(TOOLS)
+    tools = options.tool or [t for t in TOOLS if t not in OTHER_FILES]
     sources = sorted(FILES.glob("*.pdf"))
     usual = [s for s in sources if s.name not in HOSTILE]
     groups = [(tool, part, options.images) for tool in tools for part in (

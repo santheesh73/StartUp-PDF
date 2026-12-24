@@ -432,7 +432,7 @@
       "name": "Word to PDF",
       "displayName": "Word to PDF",
       "category": "convert-to-pdf",
-      "description": "Convert Microsoft Word (.doc, .docx) documents into standardized PDF files.",
+      "description": "Convert Word documents (.docx, .doc) to PDF.",
       "icon": "file-text",
       "route": "/tools/word-to-pdf",
       "inputTypes": [
@@ -454,26 +454,27 @@
       "requiresPassword": false,
       "requiresUserConfirmation": false,
       "capabilities": [
-        "docx-parsing",
-        "typography-layout",
-        "table-formatting"
+        "text-and-tables",
+        "images",
+        "older-doc-files"
       ],
-      "availability": "planned",
+      "availability": "available",
       "limitations": [
-        "Complex Word macros and proprietary fonts may fall back to standard equivalents."
+        "Fonts that the server does not have are replaced by similar ones, which can move line breaks.",
+        "Documents with macros or a password are refused, and linked content from other places is not loaded."
       ],
-      "status": "planned",
+      "status": "available",
       "candidateEngines": [
-        "LibreOffice headless in Docker"
+        "LibreOffice (separate program)"
       ],
-      "licensingAndSecurityNotes": "LibreOffice binary execution requires isolated sandboxing in Docker; prevent macro execution.",
+      "licensingAndSecurityNotes": "LibreOffice is MPL-2.0. It runs without macros and without a network.",
       "acceptanceCriteria": [
         "Faithful font matching and table layout rendering",
         "Strictly refuse execution of embedded VBA macros"
       ],
       "platformStatus": {
-        "server": "planned",
-        "website": "planned",
+        "server": "available",
+        "website": "available",
         "mobile": "planned"
       }
     },
@@ -482,7 +483,7 @@
       "name": "PowerPoint to PDF",
       "displayName": "PowerPoint to PDF",
       "category": "convert-to-pdf",
-      "description": "Convert Microsoft PowerPoint (.ppt, .pptx) presentations to PDF slides.",
+      "description": "Convert PowerPoint presentations (.pptx, .ppt) to PDF, one page per slide.",
       "icon": "presentation",
       "route": "/tools/powerpoint-to-pdf",
       "inputTypes": [
@@ -504,26 +505,27 @@
       "requiresPassword": false,
       "requiresUserConfirmation": false,
       "capabilities": [
-        "slide-to-page",
-        "aspect-ratio-preservation",
-        "vector-shape-rendering"
+        "one-page-per-slide",
+        "images",
+        "older-ppt-files"
       ],
-      "availability": "planned",
+      "availability": "available",
       "limitations": [
-        "Animated slide transitions and embedded audio/video are not rendered to static PDF."
+        "Animations, sound and video are not part of the PDF.",
+        "Fonts that the server does not have are replaced by similar ones."
       ],
-      "status": "planned",
+      "status": "available",
       "candidateEngines": [
-        "LibreOffice headless in Docker"
+        "LibreOffice (separate program)"
       ],
-      "licensingAndSecurityNotes": "Server resource limits required (memory caps per conversion worker).",
+      "licensingAndSecurityNotes": "LibreOffice is MPL-2.0. It runs without macros and without a network.",
       "acceptanceCriteria": [
         "Map slides 1:1 to PDF pages in landscape aspect ratio",
         "Render vector shapes and embedded slide media"
       ],
       "platformStatus": {
-        "server": "planned",
-        "website": "planned",
+        "server": "available",
+        "website": "available",
         "mobile": "planned"
       }
     },
@@ -532,7 +534,7 @@
       "name": "Excel to PDF",
       "displayName": "Excel to PDF",
       "category": "convert-to-pdf",
-      "description": "Convert Microsoft Excel (.xls, .xlsx) spreadsheets into printable PDF reports.",
+      "description": "Convert Excel workbooks (.xlsx, .xls) to PDF.",
       "icon": "table",
       "route": "/tools/excel-to-pdf",
       "inputTypes": [
@@ -558,22 +560,23 @@
         "fit-columns-to-page",
         "gridline-toggle"
       ],
-      "availability": "planned",
+      "availability": "available",
       "limitations": [
-        "External dynamic data exchange (DDE) and external live data queries are disabled."
+        "Formulas are calculated again, and links to other files or websites are not loaded.",
+        "Text that is cut off at the next cell in Excel is also cut off in the PDF."
       ],
-      "status": "planned",
+      "status": "available",
       "candidateEngines": [
-        "LibreOffice headless in Docker"
+        "LibreOffice (separate program)"
       ],
-      "licensingAndSecurityNotes": "Spreadsheet formula evaluation sandboxed; avoid external dynamic data exchange (DDE).",
+      "licensingAndSecurityNotes": "LibreOffice is MPL-2.0. It runs without macros and without a network.",
       "acceptanceCriteria": [
         "Automatic print area pagination and column fitting",
         "Sheet-by-sheet or workbook-wide conversion options"
       ],
       "platformStatus": {
-        "server": "planned",
-        "website": "planned",
+        "server": "available",
+        "website": "available",
         "mobile": "planned"
       }
     },
@@ -582,15 +585,13 @@
       "name": "HTML to PDF",
       "displayName": "HTML to PDF",
       "category": "convert-to-pdf",
-      "description": "Render HTML documents or web pages to formatted PDF with CSS print stylesheets.",
+      "description": "Print an HTML file to PDF, the way a browser prints it.",
       "icon": "globe",
       "route": "/tools/html-to-pdf",
       "inputTypes": [
         "text/html",
-        "application/zip",
         ".html",
-        ".htm",
-        ".zip"
+        ".htm"
       ],
       "outputTypes": [
         "application/pdf",
@@ -605,26 +606,27 @@
       "requiresPassword": false,
       "requiresUserConfirmation": false,
       "capabilities": [
-        "css-paged-media",
-        "print-media-query",
-        "header-footer-injection"
+        "print-styles",
+        "page-size",
+        "embedded-images"
       ],
-      "availability": "planned",
+      "availability": "available",
       "limitations": [
-        "Local network resolution (SSRF) and file:// system URLs are completely prohibited."
+        "Only content inside the file is used. Images, styles and fonts from other addresses are not loaded.",
+        "Scripts do not run, so parts of a page that scripts create are missing."
       ],
-      "status": "planned",
+      "status": "available",
       "candidateEngines": [
-        "Playwright / Chromium headless sandboxed"
+        "Chromium (through Playwright)"
       ],
-      "licensingAndSecurityNotes": "Critical SSRF risk. Disable network access, file:// protocol loading, and local device resolution.",
+      "licensingAndSecurityNotes": "Playwright is Apache-2.0, Chromium BSD-3-Clause. All requests are refused.",
       "acceptanceCriteria": [
         "Support CSS @media print rules and page margins",
         "Total isolation: zero external resource loading or SSRF vulnerabilities"
       ],
       "platformStatus": {
-        "server": "planned",
-        "website": "planned",
+        "server": "available",
+        "website": "available",
         "mobile": "planned"
       }
     },
@@ -687,7 +689,7 @@
       "name": "PDF to Word",
       "displayName": "PDF to Word",
       "category": "convert-from-pdf",
-      "description": "Extract text, layout, and tables from PDF and reconstruct into an editable .docx file.",
+      "description": "Turn a PDF into an editable Word document (.docx) with an approximate layout.",
       "icon": "file-text",
       "route": "/tools/pdf-to-word",
       "inputTypes": [
@@ -707,27 +709,28 @@
       "requiresPassword": false,
       "requiresUserConfirmation": false,
       "capabilities": [
-        "flow-reconstruction",
-        "table-detection",
-        "font-mapping"
+        "headings-and-lists",
+        "simple-tables",
+        "images"
       ],
-      "availability": "planned",
+      "availability": "available",
       "limitations": [
-        "Scanned PDFs require OCR preprocessing before layout reconstruction."
+        "The layout is approximate. Compare the document with the original.",
+        "Pages that are images need OCR first."
       ],
-      "status": "planned",
+      "status": "available",
       "candidateEngines": [
-        "pdf2docx",
-        "LibreOffice"
+        "pdfplumber",
+        "python-docx"
       ],
-      "licensingAndSecurityNotes": "PyMuPDF uses AGPL; pdf2docx therefore inherits copyleft restrictions. Review alternative parsers.",
+      "licensingAndSecurityNotes": "Both are MIT.",
       "acceptanceCriteria": [
         "Reconstruct paragraph flow and tabular structures",
         "Retain embedded images in accurate document coordinates"
       ],
       "platformStatus": {
-        "server": "planned",
-        "website": "planned",
+        "server": "available",
+        "website": "available",
         "mobile": "planned"
       }
     },
@@ -736,7 +739,7 @@
       "name": "PDF to PowerPoint",
       "displayName": "PDF to PowerPoint",
       "category": "convert-from-pdf",
-      "description": "Convert PDF pages into editable PowerPoint (.pptx) slides.",
+      "description": "Turn every PDF page into a slide (.pptx). The slides are images.",
       "icon": "presentation",
       "route": "/tools/pdf-to-powerpoint",
       "inputTypes": [
@@ -756,27 +759,27 @@
       "requiresPassword": false,
       "requiresUserConfirmation": false,
       "capabilities": [
-        "slide-generation",
-        "image-extraction",
-        "textbox-creation"
+        "one-slide-per-page",
+        "text-in-notes"
       ],
-      "availability": "planned",
+      "availability": "available",
       "limitations": [
-        "Complex vector graphics may be placed as background slide rasters."
+        "The slides are images, so their text cannot be edited. It is in the notes of each slide.",
+        "All slides have the size of the first page."
       ],
-      "status": "planned",
+      "status": "available",
       "candidateEngines": [
-        "pdf2image + python-pptx",
-        "LibreOffice"
+        "pypdfium2",
+        "python-pptx"
       ],
-      "licensingAndSecurityNotes": "Slide layouts may require OCR or vector rasterization fallback for complex graphics.",
+      "licensingAndSecurityNotes": "PDFium is BSD-3-Clause and python-pptx MIT.",
       "acceptanceCriteria": [
         "1:1 slide generation from PDF page sequence",
         "Include text boxes and slide graphics"
       ],
       "platformStatus": {
-        "server": "planned",
-        "website": "planned",
+        "server": "available",
+        "website": "available",
         "mobile": "planned"
       }
     },
@@ -785,7 +788,7 @@
       "name": "PDF to Excel",
       "displayName": "PDF to Excel",
       "category": "convert-from-pdf",
-      "description": "Detect tables and numerical data grids inside PDF and export directly to .xlsx workbook.",
+      "description": "Copy the tables of a PDF into an Excel workbook (.xlsx).",
       "icon": "table",
       "route": "/tools/pdf-to-excel",
       "inputTypes": [
@@ -806,26 +809,27 @@
       "requiresUserConfirmation": false,
       "capabilities": [
         "table-detection",
-        "cell-boundary-parsing",
-        "numeric-type-inference"
+        "continued-tables",
+        "numbers-as-numbers"
       ],
-      "availability": "planned",
+      "availability": "available",
       "limitations": [
-        "Borderless tables or overlapping data columns may require manual column hints."
+        "Only tables are taken over. A document without tables gives an error.",
+        "Complicated tables and tables without lines can be divided wrongly. Check the result."
       ],
-      "status": "planned",
+      "status": "available",
       "candidateEngines": [
         "pdfplumber",
-        "camelot-py"
+        "openpyxl"
       ],
-      "licensingAndSecurityNotes": "Tabula requires Java runtime; pdfplumber (MIT) is preferred for pure Python lightweight execution.",
+      "licensingAndSecurityNotes": "Both are MIT.",
       "acceptanceCriteria": [
         "Recognize table bounding boxes and borders",
         "Preserve numeric and decimal cell formatting"
       ],
       "platformStatus": {
-        "server": "planned",
-        "website": "planned",
+        "server": "available",
+        "website": "available",
         "mobile": "planned"
       }
     },
@@ -834,7 +838,7 @@
       "name": "PDF to Markdown",
       "displayName": "PDF to Markdown",
       "category": "convert-from-pdf",
-      "description": "Extract text, headings, lists, tables, and code snippets into clean CommonMark Markdown.",
+      "description": "Turn the text of a PDF into a Markdown file with headings, lists and tables.",
       "icon": "code",
       "route": "/tools/pdf-to-markdown",
       "inputTypes": [
@@ -849,33 +853,33 @@
         "local",
         "server"
       ],
-      "requiresNetwork": false,
+      "requiresNetwork": true,
       "supportsBatch": true,
       "preservesOriginal": true,
       "requiresPassword": false,
       "requiresUserConfirmation": false,
       "capabilities": [
-        "heading-detection",
-        "table-to-pipe-syntax",
-        "list-formatting"
+        "headings",
+        "lists",
+        "tables"
       ],
-      "availability": "in_development",
+      "availability": "available",
       "limitations": [
-        "Multi-column academic layouts require reading order reconstruction heuristics."
+        "Headings are recognized by their size, so some can be missed. Images are left out.",
+        "Pages that are images need OCR first."
       ],
-      "status": "in_development",
+      "status": "available",
       "candidateEngines": [
-        "pymupdf4llm / marker (backend)",
-        "Dart pdf text extractor"
+        "pdfplumber"
       ],
-      "licensingAndSecurityNotes": "Marker and PyMuPDF licensing must be reviewed. Output must be clean UTF-8 text.",
+      "licensingAndSecurityNotes": "pdfplumber is MIT.",
       "acceptanceCriteria": [
         "Extract semantic header levels (# H1, ## H2)",
         "Format detected tables in Markdown pipe syntax"
       ],
       "platformStatus": {
-        "server": "in_development",
-        "website": "in_development",
+        "server": "available",
+        "website": "available",
         "mobile": "in_development"
       }
     },
@@ -1620,7 +1624,7 @@
       "name": "AI Summarizer",
       "displayName": "AI Summarizer",
       "category": "ai",
-      "description": "Generate key summaries, action points, and executive takeaways from document text.",
+      "description": "Get a short summary of a document, written by an AI.",
       "icon": "sparkles",
       "route": "/tools/ai-summarizer",
       "inputTypes": [
@@ -1628,8 +1632,6 @@
         ".pdf"
       ],
       "outputTypes": [
-        "application/json",
-        ".json",
         "text/plain",
         ".txt"
       ],
@@ -1637,33 +1639,32 @@
         "local",
         "server"
       ],
-      "requiresNetwork": false,
+      "requiresNetwork": true,
       "supportsBatch": false,
       "preservesOriginal": true,
       "requiresPassword": false,
       "requiresUserConfirmation": true,
       "capabilities": [
-        "executive-summary",
-        "bulleted-takeaways",
-        "q-and-a-extraction"
+        "summary-length",
+        "long-documents"
       ],
-      "availability": "planned",
+      "availability": "in_development",
       "limitations": [
-        "On-device models (LiteRT/Nano) have context length limits; cloud fallback requires consent."
+        "The text of the document is sent to an AI provider, only after you agree.",
+        "The summary can contain mistakes. Compare it with the document."
       ],
-      "status": "planned",
+      "status": "in_development",
       "candidateEngines": [
-        "On-device Gemini Nano / LiteRT (mobile)",
-        "Gemini API (server-side with explicit user consent)"
+        "Provider with an OpenAI-compatible API"
       ],
-      "licensingAndSecurityNotes": "Requires explicit opt-in dialog before transmitting any document text off-device.",
+      "licensingAndSecurityNotes": "Text is sent only with the user's consent each time.",
       "acceptanceCriteria": [
         "Strict consent boundary check prior to invocation",
         "Produce bulleted summaries and section breakdowns"
       ],
       "platformStatus": {
-        "server": "planned",
-        "website": "planned",
+        "server": "in_development",
+        "website": "in_development",
         "mobile": "planned"
       }
     },
@@ -1672,7 +1673,7 @@
       "name": "Translate PDF",
       "displayName": "Translate PDF",
       "category": "ai",
-      "description": "Translate document text between languages while preserving original layout and styles.",
+      "description": "Translate the text of a document with an AI into a new PDF.",
       "icon": "languages",
       "route": "/tools/translate-pdf",
       "inputTypes": [
@@ -1687,33 +1688,33 @@
         "local",
         "server"
       ],
-      "requiresNetwork": false,
+      "requiresNetwork": true,
       "supportsBatch": false,
       "preservesOriginal": true,
       "requiresPassword": false,
       "requiresUserConfirmation": true,
       "capabilities": [
-        "multi-language-translation",
-        "layout-preservation",
-        "font-glyph-fallback"
+        "indian-languages",
+        "long-documents"
       ],
-      "availability": "planned",
+      "availability": "in_development",
       "limitations": [
-        "Translated text expansion/contraction may require font size auto-scaling."
+        "The text of the document is sent to an AI provider, only after you agree.",
+        "The layout and images of the original are not kept, and the translation can contain mistakes."
       ],
-      "status": "planned",
+      "status": "in_development",
       "candidateEngines": [
-        "ML Kit On-Device Translation (mobile)",
-        "Cloud Translation API (server-side)"
+        "Provider with an OpenAI-compatible API",
+        "ReportLab"
       ],
-      "licensingAndSecurityNotes": "Privacy warning must precede remote translation; on-device model preferred for offline use.",
+      "licensingAndSecurityNotes": "Text is sent only with the user's consent each time.",
       "acceptanceCriteria": [
         "Replace source text with target translation in corresponding coordinate boxes",
         "Graceful fallback if target font lacks required glyphs"
       ],
       "platformStatus": {
-        "server": "planned",
-        "website": "planned",
+        "server": "in_development",
+        "website": "in_development",
         "mobile": "planned"
       }
     }

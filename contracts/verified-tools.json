@@ -238,6 +238,98 @@
       "website": [
         "website/e2e/tools.spec.ts::pdf-forms fills text, checkbox and dropdown fields"
       ]
+    },
+    "word-to-pdf": {
+      "server": [
+        "backend/tests/real/test_office_tools.py::test_tamil_office_documents",
+        "backend/tests/real/test_office_tools.py::test_macros_encryption_and_foreign_files_are_refused",
+        "backend/tests/real/test_office_tools.py::test_legacy_binary_formats",
+        "backend/tests/real/test_office_tools.py::test_word_to_pdf_keeps_unicode_text_and_images",
+        "backend/tests/real/test_office_tools.py::test_documents_cannot_load_urls_or_local_files"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::word-to-pdf converts a document with Tamil text"
+      ]
+    },
+    "powerpoint-to-pdf": {
+      "server": [
+        "backend/tests/real/test_office_tools.py::test_tamil_office_documents",
+        "backend/tests/real/test_office_tools.py::test_macros_encryption_and_foreign_files_are_refused",
+        "backend/tests/real/test_office_tools.py::test_legacy_binary_formats",
+        "backend/tests/real/test_office_tools.py::test_powerpoint_to_pdf_makes_one_page_per_slide"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::powerpoint-to-pdf makes one page per slide"
+      ]
+    },
+    "excel-to-pdf": {
+      "server": [
+        "backend/tests/real/test_office_tools.py::test_tamil_office_documents",
+        "backend/tests/real/test_office_tools.py::test_macros_encryption_and_foreign_files_are_refused",
+        "backend/tests/real/test_office_tools.py::test_legacy_binary_formats",
+        "backend/tests/real/test_office_tools.py::test_excel_to_pdf_calculates_formulas_and_draws_charts",
+        "backend/tests/real/test_office_tools.py::test_excel_to_pdf_selects_sheets",
+        "backend/tests/real/test_office_tools.py::test_workbook_formulas_cannot_load_urls_or_local_files"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::excel-to-pdf converts only the chosen sheet"
+      ]
+    },
+    "html-to-pdf": {
+      "server": [
+        "backend/tests/real/test_html.py::test_a_page_is_printed_as_it_looks",
+        "backend/tests/real/test_html.py::test_nothing_inside_or_outside_can_be_reached",
+        "backend/tests/real/test_html.py::test_the_page_cannot_lead_elsewhere",
+        "backend/tests/real/test_html.py::test_scripts_do_not_run"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::html-to-pdf prints a page and reports blocked files"
+      ]
+    },
+    "pdf-to-word": {
+      "server": [
+        "backend/tests/real/test_office_tools.py::test_text_of_real_files_is_kept",
+        "backend/tests/real/test_office_tools.py::test_word_there_and_back_opens_in_libreoffice",
+        "backend/tests/real/test_office_tools.py::test_unusable_files_fail",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::pdf-to-word returns an editable document"
+      ]
+    },
+    "pdf-to-excel": {
+      "server": [
+        "backend/tests/real/test_office_tools.py::test_excel_there_and_back",
+        "backend/tests/real/test_office_tools.py::test_pdf_to_excel_ruled_table_with_typed_values",
+        "backend/tests/real/test_office_tools.py::test_pdf_to_excel_without_a_table_fails",
+        "backend/tests/real/test_office_tools.py::test_unusable_files_fail",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::pdf-to-excel returns table cells"
+      ]
+    },
+    "pdf-to-powerpoint": {
+      "server": [
+        "backend/tests/real/test_office_tools.py::test_pdf_to_powerpoint_looks_like_the_pdf",
+        "backend/tests/real/test_office_tools.py::test_text_of_real_files_is_kept",
+        "backend/tests/real/test_office_tools.py::test_unusable_files_fail",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::pdf-to-powerpoint returns one slide per page"
+      ]
+    },
+    "pdf-to-markdown": {
+      "server": [
+        "backend/tests/real/test_office_tools.py::test_pdf_to_markdown_headings_lists_and_tables",
+        "backend/tests/real/test_office_tools.py::test_text_of_real_files_is_kept",
+        "backend/tests/real/test_office_tools.py::test_unusable_files_fail",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::pdf-to-markdown returns headings and tables"
+      ]
     }
   }
 }
