@@ -7,7 +7,7 @@ enum ToolCategory {
   security,
   scan,
   ai,
-  // Backward compatibility alias for phase 1 code
+  // Older name of ai
   intelligence,
 }
 
@@ -24,12 +24,7 @@ enum ToolStatus {
   deferred,
 }
 
-enum ExecutionMode {
-  local,
-  browser,
-  server,
-  hybrid,
-}
+enum ExecutionMode { local, browser, server, hybrid }
 
 enum MobileFeasibility {
   offlineFeasible,
@@ -58,17 +53,20 @@ class PdfTool {
   final ToolStatus status;
   final List<String> candidateEngines;
 
+  /// The tool works on the website, but not in the app.
+  final bool websiteOnly;
+
   const PdfTool({
     required this.id,
-    String name = '',
+    this._name = '',
     required this.displayName,
     required this.category,
     required this.description,
     this.icon = 'file',
-    String route = '',
+    this._route = '',
     required this.inputFormats,
-    List<String>? outputFormats,
-    String? outputFormat,
+    this._outputFormats,
+    this._outputFormat,
     this.executionModes = const [ExecutionMode.local],
     this.requiresNetwork = false,
     this.supportsBatch = false,
@@ -76,10 +74,8 @@ class PdfTool {
     required this.mobileFeasibility,
     required this.status,
     required this.candidateEngines,
-  })  : _name = name,
-        _route = route,
-        _outputFormats = outputFormats,
-        _outputFormat = outputFormat;
+    this.websiteOnly = false,
+  });
 
   String get name => _name.isNotEmpty ? _name : displayName;
   String get route => _route.isNotEmpty ? _route : '/tools/$id';
@@ -91,9 +87,9 @@ class PdfTool {
 
   bool get isReadyForUse =>
       status == ToolStatus.available || status == ToolStatus.verified;
-  bool get isOfflineSupported =>
-      mobileFeasibility == MobileFeasibility.offlineFeasible ||
-      executionModes.contains(ExecutionMode.local);
+
+  /// Every tool that is ready for use in the app works without a network.
+  bool get isOfflineSupported => isReadyForUse;
 
   String get categoryLabel {
     switch (category) {

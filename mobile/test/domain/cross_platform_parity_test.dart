@@ -5,7 +5,7 @@ import 'package:startup_pdf_mobile/data/local/tool_catalog_data.dart';
 void main() {
   group('Cross-Platform Parity & Behavioral Contracts Tests', () {
     test('Mobile tool catalog exactly matches 33 canonical tool IDs', () {
-      final tools = ToolCatalogData.allTools;
+      const tools = ToolCatalogData.allTools;
       expect(tools.length, equals(33));
 
       final ids = tools.map((t) => t.id).toSet();
@@ -50,8 +50,10 @@ void main() {
     test('PageRangeParser permutation validation for organize-pages', () {
       const totalPages = 3;
       // User specifies 1-based "3, 1, 2", internal adapter receives 0-based [2, 0, 1]
-      final permResult =
-          PageRangeParser.parsePermutation('3, 1, 2', totalPages);
+      final permResult = PageRangeParser.parsePermutation(
+        '3, 1, 2',
+        totalPages,
+      );
       expect(permResult.isSuccess, isTrue);
       expect(permResult.dataOrNull, equals([2, 0, 1]));
 
@@ -60,8 +62,10 @@ void main() {
       expect(dupResult.isFailure, isTrue);
 
       // Incomplete sequence rejection
-      final incompleteResult =
-          PageRangeParser.parsePermutation('2, 1', totalPages);
+      final incompleteResult = PageRangeParser.parsePermutation(
+        '2, 1',
+        totalPages,
+      );
       expect(incompleteResult.isFailure, isTrue);
     });
   });

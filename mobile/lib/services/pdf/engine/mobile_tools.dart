@@ -36,6 +36,18 @@ const Map<String, void Function(ToolJob job)> mobileTools = {
   'compare-pdf': _compare,
 };
 
+/// Read a file that fits into the memory of a phone.
+Uint8List readInput(String path) {
+  final file = File(path);
+  if (file.lengthSync() > 100 * 1024 * 1024) {
+    throw const ToolError(
+      'FILE_TOO_LARGE',
+      'The app can handle files of up to 100 MB.',
+    );
+  }
+  return file.readAsBytesSync();
+}
+
 /// One run of a tool: its input, and what it has written so far.
 class ToolJob {
   final List<String> inputs;
@@ -86,12 +98,14 @@ class ToolJob {
     if (index >= inputs.length) {
       throw const ToolError('INVALID_PARAMETERS', 'Choose a file first.');
     }
-    final document = track(PdfiumDocument.open(
-        File(inputs[index]).readAsBytesSync(),
-        password: password));
+    final document = track(
+      PdfiumDocument.open(readInput(inputs[index]), password: password),
+    );
     if (document.isProtected && password == null) {
-      throw const ToolError('PASSWORD_REQUIRED',
-          'This file is protected. Use Unlock PDF first.');
+      throw const ToolError(
+        'PASSWORD_REQUIRED',
+        'This file is protected. Use Unlock PDF first.',
+      );
     }
     return document;
   }
@@ -104,8 +118,10 @@ class ToolJob {
     var number = 1;
     while (true) {
       final extra = number == 1 ? '' : ' ($number)';
-      final file = File('$folder${Platform.pathSeparator}'
-          '$name$suffix$extra.$extension');
+      final file = File(
+        '$folder${Platform.pathSeparator}'
+        '$name$suffix$extra.$extension',
+      );
       if (!file.existsSync()) return file.path;
       number++;
     }
@@ -118,9 +134,17 @@ class ToolJob {
   }
 
   /// Save, open the result again and look at every page before it is kept.
-  void savePdf(PdfiumDocument document, String suffix,
-      {required int pages, bool removeProtection = false}) {
-    _checkAndWrite(document.save(removeProtection: removeProtection), suffix, pages);
+  void savePdf(
+    PdfiumDocument document,
+    String suffix, {
+    required int pages,
+    bool removeProtection = false,
+  }) {
+    _checkAndWrite(
+      document.save(removeProtection: removeProtection),
+      suffix,
+      pages,
+    );
   }
 
   void _checkAndWrite(Uint8List bytes, String suffix, int pages) {
@@ -128,7 +152,9 @@ class ToolJob {
     try {
       if (check.pageCount != pages) {
         throw const ToolError(
-            'PROCESSING_FAILED', 'The result does not have the right pages.');
+          'PROCESSING_FAILED',
+          'The result does not have the right pages.',
+        );
       }
       for (var i = 0; i < pages; i++) {
         check.withPage(i, (_) {});
@@ -152,14 +178,21 @@ List<int> _parsePages(String text, int count) {
   final result = PageRangeParser.parseToIndices(text, count);
   final pages = result.dataOrNull;
   if (pages == null || pages.isEmpty) {
-    throw ToolError('INVALID_PARAMETERS',
-        result.errorOrNull?.message ?? 'Choose at least one page.');
+    throw ToolError(
+      'INVALID_PARAMETERS',
+      result.errorOrNull?.message ?? 'Choose at least one page.',
+    );
   }
   return pages;
 }
 
 /// Copy pages to a new file, so that nothing of the other pages stays in it.
-void _copyPages(ToolJob job, PdfiumDocument source, List<int> pages, String suffix) {
+void _copyPages(
+  ToolJob job,
+  PdfiumDocument source,
+  List<int> pages,
+  String suffix,
+) {
   final target = PdfiumDocument.create();
   try {
     target.appendPages(source, pages);
@@ -173,7 +206,8 @@ PdfiumDocument _openForCopies(ToolJob job, int index) {
   final source = job.open(index);
   if (source.hasForm) {
     source.flatten();
-    const note = 'Form fields became ordinary text and cannot be filled in anymore.';
+    const note =
+        'Form fields became ordinary text and cannot be filled in anymore.';
     if (!job.notes.contains(note)) job.notes.add(note);
   }
   if (pdfium.FPDFBookmark_GetFirstChild(source.handle, nullptr) != nullptr) {
@@ -193,8 +227,10 @@ void _merge(ToolJob job) {
     final source = _openForCopies(job, i);
     target.appendPages(source, [for (var p = 0; p < source.pageCount; p++) p]);
     if (target.pageCount > maxPages) {
-      throw const ToolError('TOO_MANY_PAGES',
-          'The result would have more than $maxPages pages.');
+      throw const ToolError(
+        'TOO_MANY_PAGES',
+        'The result would have more than $maxPages pages.',
+      );
     }
     source.close();
   }
@@ -205,10 +241,12 @@ void _split(ToolJob job) {
   final source = _openForCopies(job, 0);
   final text = job.option('ranges', '').trim();
   final parts = text.isEmpty
-      ? [for (var i = 0; i < source.pageCount; i++) [i]]
+      ? [
+          for (var i = 0; i < source.pageCount; i++) [i],
+        ]
       : [
           for (final part in text.split(';'))
-            if (part.trim().isNotEmpty) _parsePages(part, source.pageCount)
+            if (part.trim().isNotEmpty) _parsePages(part, source.pageCount),
         ];
   if (parts.isEmpty) {
     throw const ToolError('INVALID_PARAMETERS', 'Enter at least one range.');
@@ -224,10 +262,13 @@ void _remove(ToolJob job) {
   final removed = job.pages(source, key: 'pages').toSet();
   final kept = [
     for (var i = 0; i < source.pageCount; i++)
-      if (!removed.contains(i)) i
+      if (!removed.contains(i)) i,
   ];
   if (kept.isEmpty) {
-    throw const ToolError('INVALID_PARAMETERS', 'At least one page must remain.');
+    throw const ToolError(
+      'INVALID_PARAMETERS',
+      'At least one page must remain.',
+    );
   }
   _copyPages(job, source, kept, '-pages-removed');
 }
@@ -251,7 +292,9 @@ void _organize(ToolJob job) {
   final all = {for (var i = 0; i < source.pageCount; i++) i};
   if (order.length != all.length || !order.toSet().containsAll(all)) {
     throw const ToolError(
-        'INVALID_PARAMETERS', 'Every page must appear exactly once.');
+      'INVALID_PARAMETERS',
+      'Every page must appear exactly once.',
+    );
   }
   _copyPages(job, source, order, '-organized');
 }
@@ -262,13 +305,21 @@ void _unlock(ToolJob job) {
   if (!document.isProtected) {
     throw const ToolError('NOT_ENCRYPTED', 'This file has no protection.');
   }
-  job.savePdf(document, '-unlocked',
-      pages: document.pageCount, removeProtection: true);
+  job.savePdf(
+    document,
+    '-unlocked',
+    pages: document.pageCount,
+    removeProtection: true,
+  );
 }
 
 /// Change the chosen pages of a document that otherwise stays as it is.
-void _change(ToolJob job, String suffix,
-    void Function(PdfiumDocument document, FPDF_PAGE page, int index, int nth) action) {
+void _change(
+  ToolJob job,
+  String suffix,
+  void Function(PdfiumDocument document, FPDF_PAGE page, int index, int nth)
+  action,
+) {
   final document = job.open(0);
   final pages = job.pages(document).toSet().toList()..sort();
   for (var i = 0; i < pages.length; i++) {
@@ -281,9 +332,12 @@ void _change(ToolJob job, String suffix,
 void _rotate(ToolJob job) {
   final angle = job.option('angle', 90);
   if (angle % 90 != 0 || angle % 360 == 0) {
-    throw const ToolError('INVALID_PARAMETERS', 'Choose 90, 180 or 270 degrees.');
+    throw const ToolError(
+      'INVALID_PARAMETERS',
+      'Choose 90, 180 or 270 degrees.',
+    );
   }
-  _change(job, '-rotated', (_, page, __, ___) {
+  _change(job, '-rotated', (_, page, _, _) {
     final now = pdfium.FPDFPage_GetRotation(page);
     pdfium.FPDFPage_SetRotation(page, (now + angle ~/ 90) % 4);
   });
@@ -301,8 +355,10 @@ void _crop(ToolJob job) {
   _change(job, '-cropped', (document, page, index, _) {
     final frame = document.frame(page);
     if (frame.width - left - right < 10 || frame.height - top - bottom < 10) {
-      throw ToolError('INVALID_PARAMETERS',
-          'The margins are too large for page ${index + 1}.');
+      throw ToolError(
+        'INVALID_PARAMETERS',
+        'The margins are too large for page ${index + 1}.',
+      );
     }
     final m = frame.matrix;
     double px(double x, double y) => m[0] * x + m[2] * y + m[4];
@@ -326,10 +382,16 @@ void _pageNumbers(ToolJob job) {
   _change(job, '-numbered', (document, page, index, nth) {
     final painter = PagePainter(document, page);
     final frame = painter.frame;
-    final align = switch (position.last) { 'left' => 0.0, 'right' => 1.0, _ => .5 };
+    final align = switch (position.last) {
+      'left' => 0.0,
+      'right' => 1.0,
+      _ => .5,
+    };
     final total = first + job.pages(document).toSet().length - 1;
     painter.text(
-      format.replaceAll('{n}', '${first + nth}').replaceAll('{total}', '$total'),
+      format
+          .replaceAll('{n}', '${first + nth}')
+          .replaceAll('{total}', '$total'),
       36 + align * (frame.width - 72),
       position.first == 'top' ? 24 : frame.height - 24,
       size: size,
@@ -348,15 +410,17 @@ void _watermark(ToolJob job) {
   }
   final wanted = job.option('fontSize', 48.0);
   final angle = job.option('angle', 45.0);
-  _change(job, '-watermarked', (document, page, _, __) {
+  _change(job, '-watermarked', (document, page, _, _) {
     final painter = PagePainter(document, page);
     final frame = painter.frame;
     final picture = job.options['picture'] as TextPicture?;
     // The whole text must fit on the page
     final wide = (picture?.width ?? text.length * 0.62) * wanted;
     final a = angle * math.pi / 180;
-    final room = math.min(frame.width / math.max(math.cos(a).abs(), 1e-6),
-        frame.height / math.max(math.sin(a).abs(), 1e-6));
+    final room = math.min(
+      frame.width / math.max(math.cos(a).abs(), 1e-6),
+      frame.height / math.max(math.sin(a).abs(), 1e-6),
+    );
     painter.text(
       text,
       frame.width / 2,
@@ -379,12 +443,14 @@ void _watermark(ToolJob job) {
 }
 
 void _edit(ToolJob job) {
-  final edits = (job.options['edits'] as List?)?.cast<Map<String, Object?>>() ?? [];
+  final edits =
+      (job.options['edits'] as List?)?.cast<Map<String, Object?>>() ?? [];
   if (edits.isEmpty) {
     throw const ToolError('INVALID_PARAMETERS', 'Add at least one change.');
   }
   final document = job.open(0);
-  final pages = {for (final edit in edits) edit['page']! as int}.toList()..sort();
+  final pages = {for (final edit in edits) edit['page']! as int}.toList()
+    ..sort();
   for (var i = 0; i < pages.length; i++) {
     job.step(i, pages.length);
     if (pages[i] < 0 || pages[i] >= document.pageCount) {
@@ -403,37 +469,54 @@ void _edit(ToolJob job) {
 
 void _drawEdit(PagePainter painter, Map<String, Object?> edit) {
   final color = edit['color'] as int? ?? 0xDC2626;
-  final points = [for (final p in edit['points']! as List) (p as num).toDouble()];
+  final points = [
+    for (final p in edit['points']! as List) (p as num).toDouble(),
+  ];
   final stroke = (edit['strokeWidth'] as num? ?? 2).toDouble();
   final x0 = points[0], y0 = points[1];
   final x1 = points[points.length - 2], y1 = points.last;
   switch (edit['type']) {
     case 'text':
-      painter.text(edit['text']! as String, x0, y0,
-          size: (edit['fontSize'] as num? ?? 14).toDouble(),
-          color: color,
-          picture: edit['picture'] as TextPicture?);
+      painter.text(
+        edit['text']! as String,
+        x0,
+        y0,
+        size: (edit['fontSize'] as num? ?? 14).toDouble(),
+        color: color,
+        picture: edit['picture'] as TextPicture?,
+      );
     case 'line':
       painter.path([x0, y0, x1, y1], color: color, strokeWidth: stroke);
     case 'freehand':
       painter.path(points, color: color, strokeWidth: stroke);
     case 'rectangle':
-      painter.path([x0, y0, x1, y0, x1, y1, x0, y1, x0, y0],
-          color: color, strokeWidth: stroke);
+      painter.path(
+        [x0, y0, x1, y0, x1, y1, x0, y1, x0, y0],
+        color: color,
+        strokeWidth: stroke,
+      );
     case 'highlight':
-      painter.path([x0, y0, x1, y0, x1, y1, x0, y1, x0, y0],
-          color: color, filled: true);
+      painter.path(
+        [x0, y0, x1, y0, x1, y1, x0, y1, x0, y0],
+        color: color,
+        filled: true,
+      );
     case 'circle':
       final cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
       final rx = (x1 - x0) / 2, ry = (y1 - y0) / 2;
       const k = 0.5523;
-      painter.path([
-        cx + rx, cy, //
-        cx + rx, cy + k * ry, cx + k * rx, cy + ry, cx, cy + ry,
-        cx - k * rx, cy + ry, cx - rx, cy + k * ry, cx - rx, cy,
-        cx - rx, cy - k * ry, cx - k * rx, cy - ry, cx, cy - ry,
-        cx + k * rx, cy - ry, cx + rx, cy - k * ry, cx + rx, cy,
-      ], color: color, strokeWidth: stroke, curved: true);
+      painter.path(
+        [
+          cx + rx, cy, //
+          cx + rx, cy + k * ry, cx + k * rx, cy + ry, cx, cy + ry,
+          cx - k * rx, cy + ry, cx - rx, cy + k * ry, cx - rx, cy,
+          cx - rx, cy - k * ry, cx - k * rx, cy - ry, cx, cy - ry,
+          cx + k * rx, cy - ry, cx + rx, cy - k * ry, cx + rx, cy,
+        ],
+        color: color,
+        strokeWidth: stroke,
+        curved: true,
+      );
     default:
       throw const ToolError('INVALID_PARAMETERS', 'This change is not known.');
   }
@@ -455,9 +538,11 @@ void _sign(ToolJob job) {
   if (picture == null) {
     throw const ToolError('INVALID_PARAMETERS', 'Draw or type a signature.');
   }
-  job.notes.add('This is a picture of a signature. It is not a digital signature '
-      'that proves who signed.');
-  _change(job, '-signed', (document, page, _, __) {
+  job.notes.add(
+    'This is a picture of a signature. It is not a digital signature '
+    'that proves who signed.',
+  );
+  _change(job, '-signed', (document, page, _, _) {
     final painter = PagePainter(document, page);
     final frame = painter.frame;
     var width = frame.width * job.option('size', 0.3).clamp(0.1, 0.9);
@@ -492,16 +577,19 @@ void _imagesToPdf(ToolJob job) {
   final filters = (job.options['filters'] as List?)?.cast<String>();
   for (var i = 0; i < job.inputs.length; i++) {
     job.step(i, job.inputs.length);
-    final image = prepareImage(File(job.inputs[i]).readAsBytesSync(),
-        turns: turns?[i] ?? 0, filter: filters?[i] ?? 'original');
+    final image = prepareImage(
+      readInput(job.inputs[i]),
+      turns: turns?[i] ?? 0,
+      filter: filters?[i] ?? 'original',
+    );
     var (width, height) = switch (job.option('pageSize', 'fit')) {
       'a4' => (595.28, 841.89),
       'letter' => (612.0, 792.0),
       // 150 dots per inch, but no page beyond the 200 inches that PDF allows
       _ => (
-          math.min(14000.0, image.width * 0.48) + 2 * margin,
-          math.min(14000.0, image.height * 0.48) + 2 * margin
-        ),
+        math.min(14000.0, image.width * 0.48) + 2 * margin,
+        math.min(14000.0, image.height * 0.48) + 2 * margin,
+      ),
     };
     if (job.option('pageSize', 'fit') != 'fit') {
       final wide = switch (job.option('orientation', 'auto')) {
@@ -511,8 +599,10 @@ void _imagesToPdf(ToolJob job) {
       };
       if (wide) (width, height) = (height, width);
     }
-    final scale = math.min((width - 2 * margin) / image.width,
-        (height - 2 * margin) / image.height);
+    final scale = math.min(
+      (width - 2 * margin) / image.width,
+      (height - 2 * margin) / image.height,
+    );
     final page = pdfium.FPDFPage_New(target.handle, i, width, height);
     try {
       final w = image.width * scale, h = image.height * scale;
@@ -533,8 +623,11 @@ void _toJpg(ToolJob job) {
   for (var i = 0; i < pages.length; i++) {
     job.step(i, pages.length);
     final image = document.render(pages[i], dpi / 72);
-    job.write(encodeJpeg(image, job.option('quality', 90).clamp(10, 100)),
-        '-page-${pages[i] + 1}', 'jpg');
+    job.write(
+      encodeJpeg(image, job.option('quality', 90).clamp(10, 100)),
+      '-page-${pages[i] + 1}',
+      'jpg',
+    );
   }
   job.pageCount = pages.length;
 }
@@ -558,11 +651,13 @@ void _compress(ToolJob job) {
       }
       if (changed && pdfium.FPDFPage_GenerateContent(page) == 0) {
         throw const ToolError(
-            'PROCESSING_FAILED', 'The pictures could not be made smaller.');
+          'PROCESSING_FAILED',
+          'The pictures could not be made smaller.',
+        );
       }
     });
   }
-  final original = File(job.inputs[0]).readAsBytesSync();
+  final original = readInput(job.inputs[0]);
   final smaller = document.save();
   if (smaller.length < original.length) {
     job._checkAndWrite(smaller, '-compressed', document.pageCount);
@@ -570,7 +665,9 @@ void _compress(ToolJob job) {
     job.notes.add('The file is $percent% smaller.');
   } else {
     job._checkAndWrite(original, '-compressed', document.pageCount);
-    job.notes.add('This file cannot be made smaller. The result is an exact copy.');
+    job.notes.add(
+      'This file cannot be made smaller. The result is an exact copy.',
+    );
   }
 }
 
@@ -578,10 +675,13 @@ void _compress(ToolJob job) {
 bool _shrink(FPDF_PAGE page, FPDF_PAGEOBJECT object, int dpi, int quality) =>
     using((arena) {
       final info = arena<FPDF_IMAGEOBJ_METADATA>();
-      if (pdfium.FPDFImageObj_GetImageMetadata(object, page, info) == 0) return false;
+      if (pdfium.FPDFImageObj_GetImageMetadata(object, page, info) == 0) {
+        return false;
+      }
       final meta = info.ref;
       // Masks and line art do not become smaller or would look bad
-      if (meta.bits_per_pixel < 8 || pdfium.FPDFPageObj_HasTransparency(object) != 0) {
+      if (meta.bits_per_pixel < 8 ||
+          pdfium.FPDFPageObj_HasTransparency(object) != 0) {
         return false;
       }
       final before = pdfium.FPDFImageObj_GetImageDataRaw(object, nullptr, 0);
@@ -611,8 +711,8 @@ bool _shrink(FPDF_PAGE page, FPDF_PAGEOBJECT object, int dpi, int quality) =>
           order: channels == 1
               ? img.ChannelOrder.red
               : channels == 3
-                  ? img.ChannelOrder.bgr
-                  : img.ChannelOrder.bgra,
+              ? img.ChannelOrder.bgr
+              : img.ChannelOrder.bgra,
         );
       } finally {
         pdfium.FPDFBitmap_Destroy(bitmap);
@@ -621,10 +721,12 @@ bool _shrink(FPDF_PAGE page, FPDF_PAGEOBJECT object, int dpi, int quality) =>
       final factor = now > dpi ? dpi / now : 1.0;
       var result = channelsToRgb(picture);
       if (factor < 1) {
-        result = img.copyResize(result,
-            width: math.max(1, (picture.width * factor).round()),
-            height: math.max(1, (picture.height * factor).round()),
-            interpolation: img.Interpolation.average);
+        result = img.copyResize(
+          result,
+          width: math.max(1, (picture.width * factor).round()),
+          height: math.max(1, (picture.height * factor).round()),
+          interpolation: img.Interpolation.average,
+        );
       }
       final jpeg = img.encodeJpg(result, quality: quality);
       if (jpeg.length > before * 0.9) return false;
@@ -664,14 +766,17 @@ void _compare(ToolJob job) {
       ].join(', ');
     }
     if (result.isNotEmpty) different++;
-    job.notes.add('Page ${i + 1}: ${result.isEmpty ? 'no difference' : result}');
+    job.notes.add(
+      'Page ${i + 1}: ${result.isEmpty ? 'no difference' : result}',
+    );
     _reportPage(report, i, left, right, job.notes.last);
   }
   job.notes.insert(
-      0,
-      different == 0
-          ? 'The files have the same text and look the same.'
-          : '$different of $count pages are different.');
+    0,
+    different == 0
+        ? 'The files have the same text and look the same.'
+        : '$different of $count pages are different.',
+  );
   job.savePdf(report, '-comparison', pages: count);
 }
 
@@ -686,14 +791,18 @@ double _markDifferences(img.Image a, img.Image b) {
   for (var y = 0; y < a.height; y += cell) {
     for (var x = 0; x < a.width; x += cell) {
       cells++;
-      final right = math.min(x + cell, a.width), low = math.min(y + cell, a.height);
+      final right = math.min(x + cell, a.width),
+          low = math.min(y + cell, a.height);
       var most = 0.0;
       for (var v = y; v < low; v++) {
         for (var u = x; u < right; u++) {
           final p = a.getPixel(u, v), q = b.getPixel(u, v);
-          most = [most, (p.r - q.r).abs(), (p.g - q.g).abs(), (p.b - q.b).abs()]
-              .reduce(math.max)
-              .toDouble();
+          most = [
+            most,
+            (p.r - q.r).abs(),
+            (p.g - q.g).abs(),
+            (p.b - q.b).abs(),
+          ].reduce(math.max).toDouble();
         }
       }
       if (most <= 48) continue;
@@ -711,8 +820,13 @@ double _markDifferences(img.Image a, img.Image b) {
   return changed / cells;
 }
 
-void _reportPage(PdfiumDocument report, int index, img.Image? left,
-    img.Image? right, String title) {
+void _reportPage(
+  PdfiumDocument report,
+  int index,
+  img.Image? left,
+  img.Image? right,
+  String title,
+) {
   final page = pdfium.FPDFPage_New(report.handle, index, 841.89, 595.28);
   try {
     final painter = PagePainter(report, page)
@@ -724,9 +838,18 @@ void _reportPage(PdfiumDocument report, int index, img.Image? left,
       final scale = math.min(376 / image.width, 490 / image.height);
       final w = image.width * scale, h = image.height * scale;
       painter
-        ..jpeg(img.encodeJpg(image.convert(numChannels: 3), quality: 85), x, 70, w, h)
-        ..path([x, 70, x + w, 70, x + w, 70 + h, x, 70 + h, x, 70],
-            color: 0xAAAAAA, strokeWidth: 0.5);
+        ..jpeg(
+          img.encodeJpg(image.convert(numChannels: 3), quality: 85),
+          x,
+          70,
+          w,
+          h,
+        )
+        ..path(
+          [x, 70, x + w, 70, x + w, 70 + h, x, 70 + h, x, 70],
+          color: 0xAAAAAA,
+          strokeWidth: 0.5,
+        );
     }
     painter.finish();
   } finally {

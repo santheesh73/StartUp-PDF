@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../app/theme/app_theme.dart';
 import '../../domain/models/tool.dart';
 
@@ -98,8 +99,9 @@ class CategoryPills extends StatelessWidget {
       bg = isDark ? AppColors.surfaceDark : AppColors.canvasLight;
       fg = isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight;
       border = BorderSide(
-        color:
-            isDark ? AppColors.borderSubtleDark : AppColors.borderSubtleLight,
+        color: isDark
+            ? AppColors.borderSubtleDark
+            : AppColors.borderSubtleLight,
       );
     }
 
@@ -108,8 +110,9 @@ class CategoryPills extends StatelessWidget {
       borderRadius: BorderRadius.circular(AppRadius.full),
       child: Container(
         padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.xs + AppSpacing.xxs),
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.xs + AppSpacing.xxs,
+        ),
         decoration: BoxDecoration(
           color: bg,
           borderRadius: BorderRadius.circular(AppRadius.full),

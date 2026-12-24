@@ -1,26 +1,31 @@
-import 'package:flutter/material.dart';
+import 'dart:io';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../app/theme/app_theme.dart';
-import '../../../core/errors/app_error.dart';
-import '../../../domain/models/pdf_operation.dart';
-import '../../../domain/models/processing_progress.dart';
+import '../../../services/files/document_files.dart';
+import '../../../services/pdf/engine/pdf_worker.dart';
+import '../../../services/pdf/engine/tool_error.dart';
 import '../../../shared/components/app_button.dart';
 import '../../../shared/components/app_card.dart';
 import '../../../shared/components/error_view.dart';
 import '../../../shared/components/processing_progress.dart';
 import '../../../shared/components/status_badge.dart';
+import '../../documents/document_providers.dart';
 
 /// Reusable scaffolding for tool screens managing the complete workflow lifecycle:
-/// input selection -> options configuration -> processing with cancellation -> verified result.
-class ToolWorkflowScaffold extends StatelessWidget {
+/// input selection -> options configuration -> processing with cancellation -> result.
+class ToolWorkflowScaffold extends ConsumerWidget {
   final String title;
   final String description;
   final IconData icon;
   final bool isProcessing;
-  final ProcessingProgressContract? progress;
+  final double? progress;
   final VoidCallback? onCancel;
-  final PdfOperationResult? result;
-  final AppError? error;
+  final ToolResult? result;
+  final ToolError? error;
   final VoidCallback? onRetry;
   final VoidCallback? onReset;
   final Widget body;
@@ -43,7 +48,7 @@ class ToolWorkflowScaffold extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -53,9 +58,9 @@ class ToolWorkflowScaffold extends StatelessWidget {
           Padding(
             padding: EdgeInsets.only(right: 12.0),
             child: StatusBadge(
-              label: '100% Offline',
+              label: 'On your phone',
               status: JobStatusType.succeeded,
-              icon: Icons.wifi_off,
+              icon: Icons.shield_outlined,
             ),
           ),
         ],
@@ -64,10 +69,10 @@ class ToolWorkflowScaffold extends StatelessWidget {
         child: isProcessing
             ? _buildProcessingView()
             : error != null
-                ? _buildErrorView()
-                : result != null
-                    ? _buildResultView(context, theme)
-                    : _buildConfigView(theme),
+            ? _buildErrorView()
+            : result != null
+            ? _buildResultView(context, ref, theme)
+            : _buildConfigView(theme),
       ),
     );
   }
@@ -85,10 +90,12 @@ class ToolWorkflowScaffold extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(AppSpacing.md),
                   decoration: BoxDecoration(
-                    color: theme.colorScheme.primaryContainer.withOpacity(0.35),
+                    color: theme.colorScheme.primaryContainer.withValues(
+                      alpha: 0.35,
+                    ),
                     borderRadius: AppRadius.radiusLg,
                     border: Border.all(
-                      color: theme.colorScheme.primary.withOpacity(0.25),
+                      color: theme.colorScheme.primary.withValues(alpha: 0.25),
                     ),
                   ),
                   child: Row(
@@ -155,9 +162,8 @@ class ToolWorkflowScaffold extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             ProcessingProgress(
-              stageMessage:
-                  progress?.stageMessage ?? 'Executing offline operation...',
-              progress: progress?.progressFraction,
+              stageMessage: 'Working on your phone...',
+              progress: progress,
               onCancel: onCancel,
             ),
           ],
@@ -180,13 +186,27 @@ class ToolWorkflowScaffold extends StatelessWidget {
     );
   }
 
-  Widget _buildResultView(BuildContext context, ThemeData theme) {
+  Widget _buildResultView(
+    BuildContext context,
+    WidgetRef ref,
+    ThemeData theme,
+  ) {
     final res = result!;
-    final files = res.outputFilePaths.isNotEmpty
-        ? res.outputFilePaths
-        : [res.outputFilePath];
-    final sizeKb = (res.outputSizeBytes / 1024).toStringAsFixed(1);
-    final durationMs = res.executionDuration.inMilliseconds;
+    final paths = res.paths;
+    final size =
+        paths.fold(0, (sum, path) => sum + File(path).lengthSync()) / 1024;
+    final files = ref.read(documentFilesProvider);
+
+    Future<void> save() async {
+      final messenger = ScaffoldMessenger.of(context);
+      String message;
+      try {
+        message = await files.save(paths) ? 'Saved.' : 'Not saved.';
+      } on ToolError catch (_) {
+        message = 'The file could not be saved. Choose another place.';
+      }
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+    }
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.md),
@@ -197,22 +217,26 @@ class ToolWorkflowScaffold extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(AppSpacing.md),
             decoration: BoxDecoration(
-              color: AppColors.stateSuccess.withOpacity(0.12),
+              color: AppColors.stateSuccess.withValues(alpha: 0.12),
               borderRadius: AppRadius.radiusLg,
-              border:
-                  Border.all(color: AppColors.stateSuccess.withOpacity(0.3)),
+              border: Border.all(
+                color: AppColors.stateSuccess.withValues(alpha: 0.3),
+              ),
             ),
             child: Row(
               children: [
-                const Icon(Icons.check_circle_outline,
-                    color: AppColors.stateSuccess, size: 32),
+                const Icon(
+                  Icons.check_circle_outline,
+                  color: AppColors.stateSuccess,
+                  size: 32,
+                ),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text(
-                        'Operation Completed & Verified',
+                        'Done',
                         style: TextStyle(
                           color: AppColors.stateSuccess,
                           fontWeight: FontWeight.bold,
@@ -221,7 +245,8 @@ class ToolWorkflowScaffold extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'ISO 32000-1 structure and page integrity confirmed.',
+                        'Save or share the result now. The app deletes it when it '
+                        'starts the next time. Your original file is unchanged.',
                         style: theme.textTheme.bodySmall,
                       ),
                     ],
@@ -237,45 +262,19 @@ class ToolWorkflowScaffold extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Output Details',
-                  style: theme.textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.bold),
+                _buildInfoRow('Files', '${paths.length}'),
+                _buildInfoRow('Pages', '${res.pageCount}'),
+                _buildInfoRow(
+                  'Size',
+                  size < 1024
+                      ? '${size.toStringAsFixed(1)} KB'
+                      : '${(size / 1024).toStringAsFixed(1)} MB',
                 ),
                 const Divider(height: AppSpacing.md),
-                _buildInfoRow(
-                    'Total Output Files', '${files.length} document(s)'),
-                _buildInfoRow('Total Page Count', '${res.pageCount} page(s)'),
-                _buildInfoRow('Total Output Size', '$sizeKb KB'),
-                _buildInfoRow('Execution Time', '$durationMs ms'),
-                _buildInfoRow('Integrity Check', 'Verified (Pass)'),
-                const SizedBox(height: AppSpacing.sm),
-                const Text(
-                  'Generated Output Path(s):',
-                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-                ),
-                const SizedBox(height: 4),
-                for (final file in files)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 4.0),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: theme.brightness == Brightness.dark
-                            ? AppColors.surfaceDark
-                            : AppColors.surfaceLight,
-                        borderRadius: AppRadius.radiusSm,
-                      ),
-                      child: Text(
-                        file,
-                        style: const TextStyle(
-                          fontFamily: 'monospace',
-                          fontSize: 11,
-                        ),
-                      ),
-                    ),
-                  ),
+                for (final path in paths.take(20)) Text(fileName(path)),
+                if (paths.length > 20) Text('and ${paths.length - 20} more'),
+                if (res.notes.isNotEmpty) const Divider(height: AppSpacing.md),
+                for (final note in res.notes) Text(note),
               ],
             ),
           ),
@@ -286,18 +285,38 @@ class ToolWorkflowScaffold extends StatelessWidget {
             children: [
               Expanded(
                 child: AppButton(
-                  label: 'Open in Viewer',
-                  icon: Icons.remove_red_eye_outlined,
-                  variant: AppButtonVariant.primary,
-                  onPressed: () {
-                    context.push('/viewer');
-                  },
+                  label: paths.length > 1 ? 'Save as ZIP' : 'Save',
+                  icon: Icons.save_alt,
+                  onPressed: save,
                 ),
               ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: AppButton(
-                  label: 'Done / Another',
+                  label: 'Share',
+                  icon: Icons.share,
+                  onPressed: () => files.share(paths),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Row(
+            children: [
+              if (paths.first.endsWith('.pdf')) ...[
+                Expanded(
+                  child: AppButton(
+                    label: 'Open',
+                    icon: Icons.remove_red_eye_outlined,
+                    variant: AppButtonVariant.secondary,
+                    onPressed: () => context.push(viewerLocation(paths.first)),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+              ],
+              Expanded(
+                child: AppButton(
+                  label: 'Start again',
                   icon: Icons.refresh,
                   variant: AppButtonVariant.secondary,
                   onPressed: onReset,
@@ -323,3 +342,6 @@ class ToolWorkflowScaffold extends StatelessWidget {
     );
   }
 }
+
+String viewerLocation(String path) =>
+    Uri(path: '/viewer', queryParameters: {'path': path}).toString();

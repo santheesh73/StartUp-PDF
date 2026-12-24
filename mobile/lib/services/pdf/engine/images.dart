@@ -19,10 +19,15 @@ class PreparedImage {
 ///
 /// Turns photos upright, puts transparent pictures on white, and applies the
 /// [turns] (quarter turns, clockwise) and the [filter] of a scan.
-PreparedImage prepareImage(Uint8List bytes,
-    {int turns = 0, String filter = 'original'}) {
-  const unreadable = ToolError('INVALID_IMAGE',
-      'This picture cannot be read. Use a JPG, PNG, WebP or BMP file.');
+PreparedImage prepareImage(
+  Uint8List bytes, {
+  int turns = 0,
+  String filter = 'original',
+}) {
+  const unreadable = ToolError(
+    'INVALID_IMAGE',
+    'This picture cannot be read. Use a JPG, PNG, WebP or BMP file.',
+  );
   final img.Decoder? decoder;
   final img.Image? decoded;
   try {
@@ -36,8 +41,10 @@ PreparedImage prepareImage(Uint8List bytes,
     final info = decoder!.startDecode(bytes);
     if (info == null) throw unreadable;
     if (info.width * info.height > _maxPixels) {
-      throw const ToolError('IMAGE_TOO_LARGE',
-          'This picture has more than 60 megapixels. Use a smaller one.');
+      throw const ToolError(
+        'IMAGE_TOO_LARGE',
+        'This picture has more than 60 megapixels. Use a smaller one.',
+      );
     }
     decoded = decoder.decode(bytes, frame: 0);
   } on ToolError {
@@ -48,17 +55,18 @@ PreparedImage prepareImage(Uint8List bytes,
   if (decoded == null) throw unreadable;
 
   // The decoder turns the picture and then forgets the orientation of the file
-  final isUpright = decoder is img.JpegDecoder &&
+  final isUpright =
+      decoder is img.JpegDecoder &&
       (img.decodeJpgExif(bytes)?.imageIfd.orientation ?? 1) == 1;
-  if (isUpright &&
-      turns % 4 == 0 &&
-      filter == 'original') {
+  if (isUpright && turns % 4 == 0 && filter == 'original') {
     return PreparedImage(bytes, decoded.width, decoded.height);
   }
   var image = img.bakeOrientation(decoded);
   if (image.hasPalette || image.format != img.Format.uint8) {
     image = image.convert(
-        format: img.Format.uint8, numChannels: image.hasAlpha ? 4 : 3);
+      format: img.Format.uint8,
+      numChannels: image.hasAlpha ? 4 : 3,
+    );
   }
   if (image.hasAlpha) {
     final white = img.Image(width: image.width, height: image.height)
@@ -70,7 +78,11 @@ PreparedImage prepareImage(Uint8List bytes,
     image = img.grayscale(image);
   }
   if (filter == 'blackAndWhite') _blackAndWhite(image);
-  return PreparedImage(img.encodeJpg(image, quality: 92), image.width, image.height);
+  return PreparedImage(
+    img.encodeJpg(image, quality: 92),
+    image.width,
+    image.height,
+  );
 }
 
 /// Compare every pixel with its surroundings, so that shadows become white.
@@ -89,7 +101,8 @@ void _blackAndWhite(img.Image image) {
     final y0 = (y - reach).clamp(0, h), y1 = (y + reach + 1).clamp(0, h);
     for (var x = 0; x < w; x++) {
       final x0 = (x - reach).clamp(0, w), x1 = (x + reach + 1).clamp(0, w);
-      final sum = sums[y1 * (w + 1) + x1] -
+      final sum =
+          sums[y1 * (w + 1) + x1] -
           sums[y0 * (w + 1) + x1] -
           sums[y1 * (w + 1) + x0] +
           sums[y0 * (w + 1) + x0];
@@ -101,12 +114,12 @@ void _blackAndWhite(img.Image image) {
 }
 
 img.Image toImage(RgbaImage source) => img.Image.fromBytes(
-      width: source.width,
-      height: source.height,
-      bytes: source.pixels.buffer,
-      bytesOffset: source.pixels.offsetInBytes,
-      numChannels: 4,
-    );
+  width: source.width,
+  height: source.height,
+  bytes: source.pixels.buffer,
+  bytesOffset: source.pixels.offsetInBytes,
+  numChannels: 4,
+);
 
 Uint8List encodeJpeg(RgbaImage source, int quality) =>
     img.encodeJpg(toImage(source).convert(numChannels: 3), quality: quality);

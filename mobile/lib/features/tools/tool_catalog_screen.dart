@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../data/local/tool_catalog_data.dart';
 import '../../domain/models/tool.dart';
 import '../../shared/components/category_pills.dart';
@@ -23,9 +24,7 @@ class _ToolCatalogScreenState extends State<ToolCatalogScreen> {
         : allTools.where((t) => t.category == _selectedCategory).toList();
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Tool Catalog (33 Planned)'),
-      ),
+      appBar: AppBar(title: const Text('All tools')),
       body: Column(
         children: [
           const SizedBox(height: 8),
@@ -42,7 +41,7 @@ class _ToolCatalogScreenState extends State<ToolCatalogScreen> {
             child: ListView.separated(
               padding: const EdgeInsets.all(16),
               itemCount: filteredTools.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 12),
+              separatorBuilder: (_, _) => const SizedBox(height: 12),
               itemBuilder: (context, index) {
                 final tool = filteredTools[index];
                 return ToolCard(
@@ -54,8 +53,11 @@ class _ToolCatalogScreenState extends State<ToolCatalogScreen> {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
-                              '${tool.displayName} is in development (${tool.status.name}).'),
-                          duration: const Duration(seconds: 2),
+                            tool.websiteOnly
+                                ? '${tool.displayName} does not work in the app. Use the '
+                                      'Startup-PDF website, which uploads your file to a server.'
+                                : '${tool.displayName} is not ready yet.',
+                          ),
                         ),
                       );
                     }

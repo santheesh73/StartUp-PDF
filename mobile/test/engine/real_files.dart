@@ -40,26 +40,36 @@ final worker = PdfWorker();
 /// Results go to MOBILE_RESULTS if it is set, so that other programs can check them.
 Directory resultFolder(String name) {
   final keep = Platform.environment['MOBILE_RESULTS'];
-  final folder = keep == null
-      ? Directory.systemTemp.createTempSync('mobile_')
-      : Directory('$keep/$name')
-    ..createSync(recursive: true);
+  final folder =
+      keep == null
+            ? Directory.systemTemp.createTempSync('mobile_')
+            : Directory('$keep/$name')
+        ..createSync(recursive: true);
   if (keep == null) addTearDown(() => folder.deleteSync(recursive: true));
   return folder;
 }
 
-Future<ToolResult> run(String tool, List<String> inputs,
-    [Map<String, Object?> options = const {}, String? label]) async {
+Future<ToolResult> run(
+  String tool,
+  List<String> inputs, [
+  Map<String, Object?> options = const {},
+  String? label,
+]) async {
   final before = [for (final path in inputs) File(path).readAsBytesSync()];
   final name = inputs.first.split('/').last.split('.').first;
-  final result = await worker.run(tool,
-      inputs: inputs,
-      options: options,
-      folder: resultFolder('$tool-${label ?? name}').path,
-      name: name);
+  final result = await worker.run(
+    tool,
+    inputs: inputs,
+    options: options,
+    folder: resultFolder('$tool-${label ?? name}').path,
+    name: name,
+  );
   for (var i = 0; i < inputs.length; i++) {
-    expect(File(inputs[i]).readAsBytesSync(), before[i],
-        reason: 'the original must not change');
+    expect(
+      File(inputs[i]).readAsBytesSync(),
+      before[i],
+      reason: 'the original must not change',
+    );
   }
   return result;
 }
@@ -67,7 +77,8 @@ Future<ToolResult> run(String tool, List<String> inputs,
 Matcher failsWith(String code) =>
     throwsA(isA<ToolError>().having((e) => e.code, 'code', code));
 
-Future<int> pageCount(String path) async => (await worker.inspect(path)).pageCount;
+Future<int> pageCount(String path) async =>
+    (await worker.inspect(path)).pageCount;
 
 String pageText(String path, int page) {
   final document = PdfiumDocument.open(File(path).readAsBytesSync());
@@ -83,7 +94,9 @@ Future<RgbaImage> picture(String path, int page, {double scale = 1}) =>
 
 /// The share of pixels that are clearly different.
 double difference(RgbaImage a, RgbaImage b) {
-  if ((a.width - b.width).abs() > 1 || (a.height - b.height).abs() > 1) return 1;
+  if ((a.width - b.width).abs() > 1 || (a.height - b.height).abs() > 1) {
+    return 1;
+  }
   final width = a.width < b.width ? a.width : b.width;
   final height = a.height < b.height ? a.height : b.height;
   var count = 0;
@@ -168,8 +181,9 @@ List<int> _ascii85(List<int> data) {
     for (var i = digits; i < 5; i++) {
       value = value * 85 + 84;
     }
-    result.addAll(
-        [for (var i = 0; i < digits - 1; i++) value >> (24 - 8 * i) & 255]);
+    result.addAll([
+      for (var i = 0; i < digits - 1; i++) value >> (24 - 8 * i) & 255,
+    ]);
   }
   return result;
 }

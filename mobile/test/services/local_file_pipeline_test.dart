@@ -1,7 +1,9 @@
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:startup_pdf_mobile/core/errors/app_error.dart';
 import 'package:startup_pdf_mobile/services/files/local_file_pipeline.dart';
+
 import '../fixtures/sample_pdfs.dart';
 
 void main() {
@@ -23,11 +25,17 @@ void main() {
     test('sanitizeFileName strips path traversal and invalid characters', () {
       expect(pipeline.sanitizeFileName('document.pdf'), equals('document.pdf'));
       expect(
-          pipeline.sanitizeFileName('../../etc/passwd'), equals('passwd.pdf'));
-      expect(pipeline.sanitizeFileName(r'..\..\Windows\System32\cmd.exe'),
-          equals('cmd.exe.pdf'));
-      expect(pipeline.sanitizeFileName('report:2026*final?.pdf'),
-          equals('report_2026_final_.pdf'));
+        pipeline.sanitizeFileName('../../etc/passwd'),
+        equals('passwd.pdf'),
+      );
+      expect(
+        pipeline.sanitizeFileName(r'..\..\Windows\System32\cmd.exe'),
+        equals('cmd.exe.pdf'),
+      );
+      expect(
+        pipeline.sanitizeFileName('report:2026*final?.pdf'),
+        equals('report_2026_final_.pdf'),
+      );
       expect(pipeline.sanitizeFileName(''), equals('document.pdf'));
       expect(pipeline.sanitizeFileName('my_notes'), equals('my_notes.pdf'));
 
@@ -39,16 +47,19 @@ void main() {
 
     test('validateInputFile passes on valid PDF file', () async {
       final file = File('${tempDir.path}/valid.pdf');
-      await file.writeAsBytes(SamplePdfFixtures.createSinglePagePdf(),
-          flush: true);
+      await file.writeAsBytes(
+        SamplePdfFixtures.createSinglePagePdf(),
+        flush: true,
+      );
 
       final result = await pipeline.validateInputFile(file.path);
       expect(result.isSuccess, isTrue);
     });
 
     test('validateInputFile rejects non-existent file', () async {
-      final result =
-          await pipeline.validateInputFile('${tempDir.path}/missing.pdf');
+      final result = await pipeline.validateInputFile(
+        '${tempDir.path}/missing.pdf',
+      );
       expect(result.isFailure, isTrue);
       expect(result.errorOrNull, isA<FileSystemError>());
     });
@@ -63,53 +74,64 @@ void main() {
       expect(result.errorOrNull?.message, contains('empty'));
     });
 
-    test('validateInputFile rejects arbitrary text without %PDF- magic bytes',
-        () async {
-      final file = File('${tempDir.path}/fake.pdf');
-      await file.writeAsString('Plain text file masquerading as PDF',
-          flush: true);
+    test(
+      'validateInputFile rejects arbitrary text without %PDF- magic bytes',
+      () async {
+        final file = File('${tempDir.path}/fake.pdf');
+        await file.writeAsString(
+          'Plain text file masquerading as PDF',
+          flush: true,
+        );
 
-      final result = await pipeline.validateInputFile(file.path);
-      expect(result.isFailure, isTrue);
-      expect(result.errorOrNull, isA<PdfCorruptedError>());
-      expect(result.errorOrNull?.message, contains('%PDF-'));
-    });
+        final result = await pipeline.validateInputFile(file.path);
+        expect(result.isFailure, isTrue);
+        expect(result.errorOrNull, isA<PdfCorruptedError>());
+        expect(result.errorOrNull?.message, contains('%PDF-'));
+      },
+    );
 
     test('validateInputFile enforces maximum file size limit', () async {
       final file = File('${tempDir.path}/oversized.pdf');
       // Create small file but test with tiny max limit
-      await file.writeAsBytes(SamplePdfFixtures.createSinglePagePdf(),
-          flush: true);
+      await file.writeAsBytes(
+        SamplePdfFixtures.createSinglePagePdf(),
+        flush: true,
+      );
 
-      final result =
-          await pipeline.validateInputFile(file.path, maxSizeBytes: 50);
+      final result = await pipeline.validateInputFile(
+        file.path,
+        maxSizeBytes: 50,
+      );
       expect(result.isFailure, isTrue);
       expect(result.errorOrNull, isA<InvalidInputError>());
       expect(result.errorOrNull?.message, contains('exceeds maximum'));
     });
 
-    test('createTempWorkingCopy isolates file and leaves source intact',
-        () async {
-      final sourceFile = File('${tempDir.path}/original.pdf');
-      final originalBytes =
-          SamplePdfFixtures.createSinglePagePdf(title: 'Original File');
-      await sourceFile.writeAsBytes(originalBytes, flush: true);
+    test(
+      'createTempWorkingCopy isolates file and leaves source intact',
+      () async {
+        final sourceFile = File('${tempDir.path}/original.pdf');
+        final originalBytes = SamplePdfFixtures.createSinglePagePdf(
+          title: 'Original File',
+        );
+        await sourceFile.writeAsBytes(originalBytes, flush: true);
 
-      final copyResult = await pipeline.createTempWorkingCopy(
-        sourceFilePath: sourceFile.path,
-        operationId: 'op_test_copy',
-      );
+        final copyResult = await pipeline.createTempWorkingCopy(
+          sourceFilePath: sourceFile.path,
+          operationId: 'op_test_copy',
+        );
 
-      expect(copyResult.isSuccess, isTrue);
-      final copyPath = copyResult.dataOrNull!;
-      expect(copyPath, isNot(equals(sourceFile.path)));
-      expect(await File(copyPath).exists(), isTrue);
+        expect(copyResult.isSuccess, isTrue);
+        final copyPath = copyResult.dataOrNull!;
+        expect(copyPath, isNot(equals(sourceFile.path)));
+        expect(await File(copyPath).exists(), isTrue);
 
-      // Verify original file exists and has identical bytes
-      expect(await sourceFile.exists(), isTrue);
-      final readBack = await sourceFile.readAsBytes();
-      expect(readBack, equals(originalBytes));
-    });
+        // Verify original file exists and has identical bytes
+        expect(await sourceFile.exists(), isTrue);
+        final readBack = await sourceFile.readAsBytes();
+        expect(readBack, equals(originalBytes));
+      },
+    );
 
     test('generateSafeOutputPath avoids filename collisions', () async {
       const opId = 'op_collision';
@@ -132,28 +154,32 @@ void main() {
       expect(path2.dataOrNull!.endsWith('output_1.pdf'), isTrue);
     });
 
-    test('cleanupOperationArtifacts purges scratch dir without deleting source',
-        () async {
-      final sourceFile = File('${tempDir.path}/keep_me.pdf');
-      await sourceFile.writeAsBytes(SamplePdfFixtures.createSinglePagePdf(),
-          flush: true);
+    test(
+      'cleanupOperationArtifacts purges scratch dir without deleting source',
+      () async {
+        final sourceFile = File('${tempDir.path}/keep_me.pdf');
+        await sourceFile.writeAsBytes(
+          SamplePdfFixtures.createSinglePagePdf(),
+          flush: true,
+        );
 
-      final copyResult = await pipeline.createTempWorkingCopy(
-        sourceFilePath: sourceFile.path,
-        operationId: 'op_to_clean',
-      );
-      expect(copyResult.isSuccess, isTrue);
-      final copyFile = File(copyResult.dataOrNull!);
-      expect(await copyFile.exists(), isTrue);
+        final copyResult = await pipeline.createTempWorkingCopy(
+          sourceFilePath: sourceFile.path,
+          operationId: 'op_to_clean',
+        );
+        expect(copyResult.isSuccess, isTrue);
+        final copyFile = File(copyResult.dataOrNull!);
+        expect(await copyFile.exists(), isTrue);
 
-      // Clean up scratch
-      await pipeline.cleanupOperationArtifacts('op_to_clean');
+        // Clean up scratch
+        await pipeline.cleanupOperationArtifacts('op_to_clean');
 
-      // Working copy is gone
-      expect(await copyFile.exists(), isFalse);
+        // Working copy is gone
+        expect(await copyFile.exists(), isFalse);
 
-      // Original source file is 100% PRESERVED
-      expect(await sourceFile.exists(), isTrue);
-    });
+        // Original source file is 100% PRESERVED
+        expect(await sourceFile.exists(), isTrue);
+      },
+    );
   });
 }

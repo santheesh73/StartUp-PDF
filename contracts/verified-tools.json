@@ -10,6 +10,11 @@
       ],
       "website": [
         "website/e2e/tools.spec.ts::merge-pdf joins two files in the chosen order"
+      ],
+      "mobile": [
+        "mobile/test/engine/page_tools_test.dart::keeps the size, rotation and look of all files in order",
+        "mobile/test/engine/page_tools_test.dart::every tool refuses protected and damaged files and writes nothing",
+        "mobile/test/features/app_test.dart::works from the first tap to the saved file"
       ]
     },
     "split-pdf": {
@@ -20,6 +25,11 @@
       ],
       "website": [
         "website/e2e/tools.spec.ts::split-pdf returns one file per range"
+      ],
+      "mobile": [
+        "mobile/test/engine/page_tools_test.dart::split-pdf, extract-pages, remove-pages leave nothing behind",
+        "mobile/test/engine/page_tools_test.dart::every tool refuses protected and damaged files and writes nothing",
+        "mobile/test/features/app_test.dart::works from the first tap to the saved file"
       ]
     },
     "extract-pages": {
@@ -30,6 +40,12 @@
       ],
       "website": [
         "website/e2e/tools.spec.ts::extract-pages keeps only the chosen page"
+      ],
+      "mobile": [
+        "mobile/test/engine/page_tools_test.dart::split-pdf, extract-pages, remove-pages leave nothing behind",
+        "mobile/test/engine/page_tools_test.dart::extract-pages writes one file per page",
+        "mobile/test/engine/page_tools_test.dart::every tool refuses protected and damaged files and writes nothing",
+        "mobile/test/features/app_test.dart::works from the first tap to the saved file"
       ]
     },
     "remove-pages": {
@@ -40,6 +56,12 @@
       ],
       "website": [
         "website/e2e/tools.spec.ts::remove-pages leaves nothing of the page in the file"
+      ],
+      "mobile": [
+        "mobile/test/engine/page_tools_test.dart::split-pdf, extract-pages, remove-pages leave nothing behind",
+        "mobile/test/engine/page_tools_test.dart::remove-pages keeps at least one page",
+        "mobile/test/engine/page_tools_test.dart::every tool refuses protected and damaged files and writes nothing",
+        "mobile/test/features/app_test.dart::works from the first tap to the saved file"
       ]
     },
     "organize-pages": {
@@ -50,6 +72,12 @@
       ],
       "website": [
         "website/e2e/tools.spec.ts::organize-pages puts the pages in the new order"
+      ],
+      "mobile": [
+        "mobile/test/engine/page_tools_test.dart::organize-pages and rotate-pdf",
+        "mobile/test/engine/page_tools_test.dart::organize-pages needs every page once",
+        "mobile/test/engine/page_tools_test.dart::every tool refuses protected and damaged files and writes nothing",
+        "mobile/test/features/app_test.dart::works from the first tap to the saved file"
       ]
     },
     "rotate-pdf": {
@@ -59,6 +87,11 @@
       ],
       "website": [
         "website/e2e/tools.spec.ts::rotate-pdf turns only the chosen page"
+      ],
+      "mobile": [
+        "mobile/test/engine/page_tools_test.dart::organize-pages and rotate-pdf",
+        "mobile/test/engine/page_tools_test.dart::every tool refuses protected and damaged files and writes nothing",
+        "mobile/test/features/app_test.dart::works from the first tap to the saved file"
       ]
     },
     "crop-pdf": {
@@ -68,6 +101,11 @@
       ],
       "website": [
         "website/e2e/tools.spec.ts::crop-pdf makes the page smaller"
+      ],
+      "mobile": [
+        "mobile/test/engine/content_tools_test.dart::crop-pdf cuts what the user sees",
+        "mobile/test/engine/page_tools_test.dart::every tool refuses protected and damaged files and writes nothing",
+        "mobile/test/features/app_test.dart::works from the first tap to the saved file"
       ]
     },
     "page-numbers": {
@@ -77,6 +115,11 @@
       ],
       "website": [
         "website/e2e/tools.spec.ts::page-numbers writes a number on every page"
+      ],
+      "mobile": [
+        "mobile/test/engine/content_tools_test.dart::page-numbers and watermark are visible in the right place",
+        "mobile/test/engine/page_tools_test.dart::every tool refuses protected and damaged files and writes nothing",
+        "mobile/test/features/app_test.dart::works from the first tap to the saved file"
       ]
     },
     "watermark": {
@@ -86,6 +129,12 @@
       ],
       "website": [
         "website/e2e/tools.spec.ts::watermark writes the text on every page"
+      ],
+      "mobile": [
+        "mobile/test/engine/content_tools_test.dart::page-numbers and watermark are visible in the right place",
+        "mobile/test/engine/content_tools_test.dart::a long watermark fits on the page",
+        "mobile/test/engine/page_tools_test.dart::every tool refuses protected and damaged files and writes nothing",
+        "mobile/test/features/app_test.dart::works from the first tap to the saved file"
       ]
     },
     "compress-pdf": {
@@ -97,6 +146,12 @@
       ],
       "website": [
         "website/e2e/tools.spec.ts::compress-pdf reports the size that it reached"
+      ],
+      "mobile": [
+        "mobile/test/engine/image_tools_test.dart::compress-pdf never makes a file larger",
+        "mobile/test/engine/image_tools_test.dart::compress-pdf makes a file with photos much smaller",
+        "mobile/test/engine/page_tools_test.dart::every tool refuses protected and damaged files and writes nothing",
+        "mobile/test/features/app_test.dart::works from the first tap to the saved file"
       ]
     },
     "repair-pdf": {
@@ -128,6 +183,12 @@
       ],
       "website": [
         "website/e2e/tools.spec.ts::protect-pdf encrypts and unlock-pdf opens the result again"
+      ],
+      "mobile": [
+        "mobile/test/engine/page_tools_test.dart::says when there is no protection",
+        "mobile/test/engine/page_tools_test.dart::encrypted_aes256.pdf",
+        "mobile/test/engine/page_tools_test.dart::every tool refuses protected and damaged files and writes nothing",
+        "mobile/test/features/app_test.dart::works from the first tap to the saved file"
       ]
     },
     "redact-pdf": {
@@ -154,6 +215,11 @@
       ],
       "website": [
         "website/e2e/tools.spec.ts::sign-pdf adds a digital signature that the website can check"
+      ],
+      "mobile": [
+        "mobile/test/engine/content_tools_test.dart::sign-pdf puts the signature at the chosen place",
+        "mobile/test/engine/page_tools_test.dart::every tool refuses protected and damaged files and writes nothing",
+        "mobile/test/features/app_test.dart::works from the first tap to the saved file"
       ]
     },
     "compare-pdf": {
@@ -165,6 +231,12 @@
       ],
       "website": [
         "website/e2e/tools.spec.ts::compare-pdf reports the differences"
+      ],
+      "mobile": [
+        "mobile/test/engine/content_tools_test.dart::finds no difference in the same file",
+        "mobile/test/engine/content_tools_test.dart::finds changed text and changed looks",
+        "mobile/test/engine/page_tools_test.dart::every tool refuses protected and damaged files and writes nothing",
+        "mobile/test/features/app_test.dart::works from the first tap to the saved file"
       ]
     },
     "pdf-to-jpg": {
@@ -175,6 +247,11 @@
       ],
       "website": [
         "website/e2e/tools.spec.ts::pdf-to-jpg returns one image per page"
+      ],
+      "mobile": [
+        "mobile/test/engine/image_tools_test.dart::pdf-to-jpg shows the real page",
+        "mobile/test/engine/page_tools_test.dart::every tool refuses protected and damaged files and writes nothing",
+        "mobile/test/features/app_test.dart::works from the first tap to the saved file"
       ]
     },
     "jpg-to-pdf": {
@@ -184,6 +261,13 @@
       ],
       "website": [
         "website/e2e/tools.spec.ts::jpg-to-pdf makes a page of an image"
+      ],
+      "mobile": [
+        "mobile/test/engine/image_tools_test.dart::jpg-to-pdf shows every kind of picture",
+        "mobile/test/engine/image_tools_test.dart::jpg-to-pdf reads WebP and grey pictures",
+        "mobile/test/engine/image_tools_test.dart::jpg-to-pdf turns phone photos upright",
+        "mobile/test/engine/image_tools_test.dart::jpg-to-pdf puts transparent pictures on white",
+        "mobile/test/features/app_test.dart::works from the first tap to the saved file"
       ]
     },
     "scan-to-pdf": {
@@ -193,6 +277,10 @@
       ],
       "website": [
         "website/e2e/tools.spec.ts::scan-to-pdf makes a page of a photo"
+      ],
+      "mobile": [
+        "mobile/test/engine/image_tools_test.dart::scan-to-pdf turns pages and cleans the background",
+        "mobile/test/features/app_test.dart::works from the first tap to the saved file"
       ]
     },
     "ocr-pdf": {
@@ -227,6 +315,11 @@
       ],
       "website": [
         "website/e2e/tools.spec.ts::edit-pdf adds text and a drawing"
+      ],
+      "mobile": [
+        "mobile/test/engine/content_tools_test.dart::edit-pdf draws at the chosen place",
+        "mobile/test/engine/page_tools_test.dart::every tool refuses protected and damaged files and writes nothing",
+        "mobile/test/features/app_test.dart::works from the first tap to the saved file"
       ]
     },
     "pdf-forms": {
@@ -237,6 +330,12 @@
       ],
       "website": [
         "website/e2e/tools.spec.ts::pdf-forms fills text, checkbox and dropdown fields"
+      ],
+      "mobile": [
+        "mobile/test/engine/content_tools_test.dart::fills text, checkbox and dropdown fields",
+        "mobile/test/engine/content_tools_test.dart::refuses what it cannot do",
+        "mobile/test/engine/page_tools_test.dart::every tool refuses protected and damaged files and writes nothing",
+        "mobile/test/features/app_test.dart::works from the first tap to the saved file"
       ]
     },
     "word-to-pdf": {
