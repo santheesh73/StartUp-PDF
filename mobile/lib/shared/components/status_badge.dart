@@ -1,26 +1,15 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../app/theme/app_theme.dart';
 
-enum JobStatusType {
-  queued,
-  processing,
-  succeeded,
-  failed,
-  cancelled,
-  expired,
-}
+enum JobStatusType { queued, processing, succeeded, failed, cancelled, expired }
 
 class StatusBadge extends StatelessWidget {
   final JobStatusType status;
   final String? label;
   final IconData? icon;
 
-  const StatusBadge({
-    super.key,
-    required this.status,
-    this.label,
-    this.icon,
-  });
+  const StatusBadge({super.key, required this.status, this.label, this.icon});
 
   @override
   Widget build(BuildContext context) {
@@ -73,7 +62,9 @@ class StatusBadge extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.xs,
+      ),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(AppRadius.full),

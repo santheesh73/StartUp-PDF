@@ -1,0 +1,127 @@
+"""FastAPI Endpoints for Dual-Document Difference Comparison."""
+
+from __future__ import annotations
+
+import logging
+
+from fastapi import APIRouter, Depends, Request
+
+from app.api.deps import (
+    apply_processing_rate_limit,
+    get_authorized_document_bytes,
+    get_job_repository,
+    get_optional_user,
+    get_rate_limiter,
+    get_storage,
+    isolated,
+    store_output,
+)
+from app.core.config import settings
+from app.core.rate_limiter import RateLimiter
+from app.db.job_repository import JobRepository
+from app.engines.security.comparison import compare_with_report
+from app.schemas.error import ErrorResponse
+from app.schemas.security import (
+    DimensionDiffSchema,
+    DocumentComparisonRequest,
+    DocumentComparisonResponse,
+    PageComparisonSchema,
+    TextDiffChunkSchema,
+)
+from app.storage.interface import FileStorage
+
+router = APIRouter()
+logger = logging.getLogger("startup_pdf.api.comparison")
+
+
+@router.post(
+    "/documents/compare",
+    response_model=DocumentComparisonResponse,
+    responses={
+        400: {"model": ErrorResponse, "description": "Comparison failed or malformed PDF"},
+        404: {"model": ErrorResponse, "description": "One or both input files not found"},
+    },
+    summary="Compare two PDF documents for structural and text differences",
+    description=(
+        "Executes side-by-side comparison between original and revised PDF documents. "
+        "Extracts line-by-line text differences, page geometry shifts, image changes, "
+        "and generates a downloadable report."
+    ),
+)
+async def compare_documents(
+    request: DocumentComparisonRequest,
+    http_request: Request,
+    storage: FileStorage = Depends(get_storage),
+    repo: JobRepository = Depends(get_job_repository),
+    limiter: RateLimiter = Depends(get_rate_limiter),
+    current_user: dict[str, object] | None = Depends(get_optional_user),
+) -> DocumentComparisonResponse:
+    caller_id = apply_processing_rate_limit(http_request, "comparison", limiter, current_user)
+    content1 = get_authorized_document_bytes(request.doc1FileId, storage, repo, current_user)
+    content2 = get_authorized_document_bytes(request.doc2FileId, storage, repo, current_user)
+
+    report, report_pdf = await isolated(
+        compare_with_report, content1, content2, request.doc1Filename, request.doc2Filename
+    )
+    report_id = store_output(
+        storage, repo, caller_id, request.doc1FileId,
+        f"comparison_report_{report.doc1Filename}.pdf", report_pdf,
+    ).file_id
+
+    download_url = f"{settings.API_V1_STR}/jobs/{report_id}/download"
+
+    pages_schemas: list[PageComparisonSchema] = []
+    for p in report.pages:
+        dim_schema = DimensionDiffSchema(
+            hasDimensionChange=p.dimensionDiff.hasDimensionChange,
+            doc1Width=p.dimensionDiff.doc1Width,
+            doc1Height=p.dimensionDiff.doc1Height,
+            doc2Width=p.dimensionDiff.doc2Width,
+            doc2Height=p.dimensionDiff.doc2Height,
+            doc1Rotation=p.dimensionDiff.doc1Rotation,
+            doc2Rotation=p.dimensionDiff.doc2Rotation,
+            deltaWidth=p.dimensionDiff.deltaWidth,
+            deltaHeight=p.dimensionDiff.deltaHeight,
+        )
+        diff_chunks = [
+            TextDiffChunkSchema(
+                diffType=c.diffType,
+                oldText=c.oldText,
+                newText=c.newText,
+                lineIndex=c.lineIndex,
+            )
+            for c in p.textDiffs
+        ]
+        pages_schemas.append(PageComparisonSchema(
+            pageNumberDoc1=p.pageNumberDoc1,
+            pageNumberDoc2=p.pageNumberDoc2,
+            status=p.status,
+            similarityPercent=p.similarityPercent,
+            textDifferencesCount=p.textDifferencesCount,
+            textDiffs=diff_chunks,
+            dimensionDiff=dim_schema,
+            hasImageCountChange=p.hasImageCountChange,
+            doc1ImageCount=p.doc1ImageCount,
+            doc2ImageCount=p.doc2ImageCount,
+        ))
+
+    return DocumentComparisonResponse(
+        doc1FileId=request.doc1FileId,
+        doc2FileId=request.doc2FileId,
+        doc1Filename=request.doc1Filename,
+        doc2Filename=request.doc2Filename,
+        doc1PageCount=report.doc1PageCount,
+        doc2PageCount=report.doc2PageCount,
+        doc1SizeBytes=report.doc1SizeBytes,
+        doc2SizeBytes=report.doc2SizeBytes,
+        identicalPagesCount=report.identicalPagesCount,
+        modifiedPagesCount=report.modifiedPagesCount,
+        addedPagesCount=report.addedPagesCount,
+        removedPagesCount=report.removedPagesCount,
+        overallSimilarityPercent=report.overallSimilarityPercent,
+        pages=pages_schemas,
+        metadataDiffs=report.metadataDiffs,
+        summary=report.summary,
+        reportFileId=report_id,
+        reportDownloadUrl=download_url,
+    )

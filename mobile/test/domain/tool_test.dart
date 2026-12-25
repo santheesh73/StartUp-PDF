@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:startup_pdf_mobile/data/local/tool_catalog_data.dart';
 import 'package:startup_pdf_mobile/domain/models/tool.dart';
@@ -18,7 +21,8 @@ void main() {
       );
 
       expect(plannedTool.isReadyForUse, isFalse);
-      expect(plannedTool.isOfflineSupported, isTrue);
+      // A tool that does not work yet does not work offline either
+      expect(plannedTool.isOfflineSupported, isFalse);
 
       const availableTool = PdfTool(
         id: 'merge-pdf',
@@ -33,6 +37,7 @@ void main() {
       );
 
       expect(availableTool.isReadyForUse, isTrue);
+      expect(availableTool.isOfflineSupported, isTrue);
     });
 
     test('ToolCatalogData contains exactly 33 unique tools', () {
@@ -42,44 +47,21 @@ void main() {
       final ids = tools.map((t) => t.id).toSet();
       expect(ids.length, equals(33), reason: 'Tool IDs must all be unique');
 
-      // Verify Phase 4 and Phase 5 implemented tools are verified/available, and rest remain planned
-      const implementedToolIds = {
-        // Phase 4 tools
-        'merge-pdf',
-        'split-pdf',
-        'remove-pages',
-        'extract-pages',
-        'organize-pages',
-        'rotate-pdf',
-        // Phase 5 tools
-        'page-numbers',
-        'watermark',
-        'watermark-pdf',
-        'crop-pdf',
-        'jpg-to-pdf',
-        'pdf-to-jpg',
-        'compress-pdf',
-        'scan-to-pdf',
-      };
-      for (final tool in tools) {
-        if (implementedToolIds.contains(tool.id)) {
-          expect(
-            tool.status == ToolStatus.available ||
-                tool.status == ToolStatus.verified,
-            isTrue,
-            reason:
-                'Tool ${tool.id} should be marked available/verified in Phase 4/5',
-          );
-        } else {
-          expect(
-            tool.status == ToolStatus.planned ||
-                tool.status == ToolStatus.inDevelopment ||
-                tool.status == ToolStatus.underEvaluation,
-            isTrue,
-            reason:
-                'Unimplemented tool ${tool.id} should not be marked available prior to implementation',
-          );
-        }
+      // Which tools may be available is decided by the evidence in
+      // contracts/verified-tools.json. scripts/validate_catalog.py compares
+      // that file and the shared catalog with this list.
+      final shared = jsonDecode(
+        File('../contracts/tool-catalog.json').readAsStringSync(),
+      ) as Map<String, dynamic>;
+      for (final entry in shared['tools'] as List<dynamic>) {
+        final item = entry as Map<String, dynamic>;
+        final expected = (item['platformStatus'] as Map)['mobile'];
+        final tool = tools.firstWhere((t) => t.id == item['id']);
+        expect(
+          tool.isReadyForUse,
+          equals(expected == 'available'),
+          reason: 'Tool ${tool.id} must match the shared catalog',
+        );
       }
     });
 
@@ -97,23 +79,38 @@ void main() {
       expect(categories.contains(ToolCategory.ai), isTrue);
 
       // Verify tool distribution matches product specifications
-      expect(tools.where((t) => t.category == ToolCategory.organize).length,
-          equals(5));
-      expect(tools.where((t) => t.category == ToolCategory.optimize).length,
-          equals(2));
-      expect(tools.where((t) => t.category == ToolCategory.convertToPdf).length,
-          equals(5));
       expect(
-          tools.where((t) => t.category == ToolCategory.convertFromPdf).length,
-          equals(5));
-      expect(tools.where((t) => t.category == ToolCategory.edit).length,
-          equals(6));
-      expect(tools.where((t) => t.category == ToolCategory.security).length,
-          equals(6));
-      expect(tools.where((t) => t.category == ToolCategory.scan).length,
-          equals(2));
+        tools.where((t) => t.category == ToolCategory.organize).length,
+        equals(5),
+      );
       expect(
-          tools.where((t) => t.category == ToolCategory.ai).length, equals(2));
+        tools.where((t) => t.category == ToolCategory.optimize).length,
+        equals(2),
+      );
+      expect(
+        tools.where((t) => t.category == ToolCategory.convertToPdf).length,
+        equals(5),
+      );
+      expect(
+        tools.where((t) => t.category == ToolCategory.convertFromPdf).length,
+        equals(5),
+      );
+      expect(
+        tools.where((t) => t.category == ToolCategory.edit).length,
+        equals(6),
+      );
+      expect(
+        tools.where((t) => t.category == ToolCategory.security).length,
+        equals(6),
+      );
+      expect(
+        tools.where((t) => t.category == ToolCategory.scan).length,
+        equals(2),
+      );
+      expect(
+        tools.where((t) => t.category == ToolCategory.ai).length,
+        equals(2),
+      );
     });
 
     test('Tool routes are unique and formatted correctly', () {

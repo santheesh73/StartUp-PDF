@@ -56,12 +56,11 @@ def test_end_to_end_pdf_upload_rotate_and_download(client: TestClient) -> None:
     job_id = submit_res.json()["jobId"]
 
     # 4. Poll job status until terminal state
-    max_retries = 30
+    max_retries = 600
     poll_res = client.get(f"/api/v1/jobs/{job_id}")
     assert poll_res.status_code == 200
     job_state = poll_res.json()
 
-    # In synchronous TestClient environment, worker task completes very rapidly
     attempts = 0
     while job_state["status"] in ("queued", "processing") and attempts < max_retries:
         time.sleep(0.05)

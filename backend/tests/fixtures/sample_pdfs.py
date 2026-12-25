@@ -88,6 +88,69 @@ class SamplePdfFixtures:
         return bytes(out)
 
     @classmethod
+    def create_text_pdf(
+        cls,
+        text: str = "Hello, Startup-PDF!",
+        title: str = "Text Test Document",
+    ) -> bytes:
+        """Create a valid PDF containing extractable text in a content stream."""
+        content = f"BT /F1 12 Tf 50 700 Td ({text}) Tj ET\n".encode("latin-1")
+        length = len(content)
+
+        out = bytearray()
+        out.extend(b"%PDF-1.7\n%\xff\xff\xff\xff\n")
+        offsets: list[int] = []
+
+        # 1: Catalog
+        offsets.append(len(out))
+        out.extend(b"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n")
+
+        # 2: Pages root
+        offsets.append(len(out))
+        out.extend(b"2 0 obj\n<< /Type /Pages /Count 1 /Kids [ 3 0 R ] >>\nendobj\n")
+
+        # 3: Page
+        offsets.append(len(out))
+        out.extend(
+            b"3 0 obj\n"
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [ 0 0 612 792 ] "
+            b"/Contents 4 0 R "
+            b"/Resources << /Font << /F1 5 0 R >> >> >>\n"
+            b"endobj\n"
+        )
+
+        # 4: Contents stream
+        offsets.append(len(out))
+        out.extend(
+            f"4 0 obj\n<< /Length {length} >>\nstream\n".encode("ascii")
+            + content
+            + b"endstream\nendobj\n"
+        )
+
+        # 5: Font
+        offsets.append(len(out))
+        out.extend(
+            b"5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n"
+        )
+
+        # 6: Info
+        offsets.append(len(out))
+        info_str = f"6 0 obj\n<< /Title ({title}) /Producer (Startup-PDF Engine) >>\nendobj\n"
+        out.extend(info_str.encode("ascii"))
+
+        xref_offset = len(out)
+        total_objs = 7
+        out.extend(f"xref\n0 {total_objs}\n0000000000 65535 f \n".encode("ascii"))
+        for offset in offsets:
+            out.extend(f"{offset:010d} 00000 n \n".encode("ascii"))
+
+        out.extend(
+            f"trailer\n<< /Size {total_objs} /Root 1 0 R /Info 6 0 R >>\n"
+            f"startxref\n{xref_offset}\n%%EOF\n".encode("ascii")
+        )
+        return bytes(out)
+
+    @classmethod
     def create_corrupt_pdf(cls) -> bytes:
         """Return non-PDF invalid byte sequence."""
         return b"This is plainly not a PDF document payload. No magic bytes here."

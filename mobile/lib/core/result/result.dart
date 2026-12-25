@@ -6,14 +6,14 @@ sealed class Result<T, E> {
   bool get isFailure => this is Failure<T, E>;
 
   T? get dataOrNull => switch (this) {
-        Success(data: final d) => d,
-        Failure() => null,
-      };
+    Success(data: final d) => d,
+    Failure() => null,
+  };
 
   E? get errorOrNull => switch (this) {
-        Success() => null,
-        Failure(error: final e) => e,
-      };
+    Success() => null,
+    Failure(error: final e) => e,
+  };
 
   R fold<R>({
     required R Function(T data) onSuccess,

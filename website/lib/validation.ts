@@ -5,6 +5,8 @@
  * operation parameters, and filename sanitization.
  */
 
+import { getToolById } from "./catalog";
+
 export const MAX_UPLOAD_SIZE_BYTES = 50 * 1024 * 1024; // 50MB (mirrors backend settings)
 
 export interface FileValidationResult {
@@ -100,7 +102,7 @@ export function sanitizeFilename(name: string, fallback = "document_processed.pd
     sanitized = fallback;
   }
 
-  if (!sanitized.toLowerCase().endsWith(".pdf")) {
+  if (!/\.[a-z0-9]{2,5}$/i.test(sanitized)) {
     sanitized = `${sanitized}.pdf`;
   }
 
@@ -117,6 +119,28 @@ export function parsePageRanges(
   const trimmed = input.trim();
   if (!trimmed || trimmed.toLowerCase() === "all") {
     return { valid: true, pages: undefined };
+  }
+
+  const lower = trimmed.toLowerCase();
+  if (lower === "odd") {
+    if (!maxPages || maxPages < 1) {
+      return { valid: false, error: 'Cannot evaluate "odd" keyword without document page count.' };
+    }
+    const oddPages: number[] = [];
+    for (let i = 1; i <= maxPages; i += 2) oddPages.push(i);
+    return { valid: true, pages: oddPages };
+  }
+
+  if (lower === "even") {
+    if (!maxPages || maxPages < 1) {
+      return { valid: false, error: 'Cannot evaluate "even" keyword without document page count.' };
+    }
+    if (maxPages < 2) {
+      return { valid: false, error: 'Document has only 1 page; no even pages exist.' };
+    }
+    const evenPages: number[] = [];
+    for (let i = 2; i <= maxPages; i += 2) evenPages.push(i);
+    return { valid: true, pages: evenPages };
   }
 
   const parts = trimmed.split(/[,;\s]+/).filter(Boolean);
@@ -227,3 +251,133 @@ export function validateRotationParameters(parameters: Record<string, unknown>):
     pages,
   };
 }
+
+/**
+ * Validate page permutation order for organize-pages tool.
+ * Every page from 1 to totalPages must appear exactly once.
+ */
+export function parsePermutation(
+  input: string | number[],
+  totalPages: number
+): { valid: boolean; order?: number[]; error?: string } {
+  if (totalPages < 1) {
+    return { valid: false, error: "Document must contain at least 1 page." };
+  }
+
+  let numbers: number[];
+  if (Array.isArray(input)) {
+    numbers = input.map(Number);
+  } else if (typeof input === "string") {
+    const tokens = input.trim().split(/[,;\s]+/).filter(Boolean);
+    numbers = tokens.map((t) => parseInt(t, 10));
+  } else {
+    return { valid: false, error: "Permutation must be a comma-separated string or array of page numbers." };
+  }
+
+  if (numbers.some(isNaN)) {
+    return { valid: false, error: "Permutation contains non-numeric page values." };
+  }
+
+  if (numbers.length !== totalPages) {
+    return {
+      valid: false,
+      error: `Expected exactly ${totalPages} pages in permutation sequence, got ${numbers.length}.`,
+    };
+  }
+
+  const seen = new Set<number>();
+  for (const n of numbers) {
+    if (n < 1 || n > totalPages) {
+      return {
+        valid: false,
+        error: `Page ${n} in permutation is out of bounds (1..${totalPages}).`,
+      };
+    }
+    if (seen.has(n)) {
+      return {
+        valid: false,
+        error: `Duplicate page number ${n} in permutation sequence. Each page must appear exactly once.`,
+      };
+    }
+    seen.add(n);
+  }
+
+  return { valid: true, order: numbers };
+}
+
+/**
+ * Validate page removal or extraction parameters.
+ */
+export function validatePageSelectionParameters(
+  parameters: Record<string, unknown>,
+  totalPages?: number
+): { valid: boolean; pages?: number[]; error?: string } {
+  const rawPages = parameters.pages;
+  if (rawPages === undefined || rawPages === null) {
+    return { valid: false, error: "Missing required 'pages' parameter." };
+  }
+
+  if (Array.isArray(rawPages)) {
+    const nums = rawPages.map(Number);
+    if (nums.some((n) => isNaN(n) || n < 1)) {
+      return { valid: false, error: "All page numbers must be positive integers." };
+    }
+    if (totalPages && nums.some((n) => n > totalPages)) {
+      return { valid: false, error: `One or more pages exceed document total of ${totalPages}.` };
+    }
+    return { valid: true, pages: Array.from(new Set(nums)).sort((a, b) => a - b) };
+  }
+
+  if (typeof rawPages === "string") {
+    return parsePageRanges(rawPages, totalPages);
+  }
+
+  return { valid: false, error: "Invalid 'pages' format. Expected range string or array of integers." };
+}
+
+/** The file types that a tool accepts, from the catalog. */
+export function acceptedExtensions(toolId: string): string[] {
+  const types = getToolById(toolId)?.inputTypes.filter((type) => type.startsWith(".")) ?? [];
+  return types.length ? types : [".pdf"];
+}
+
+/**
+ * Validate input file for tool execution, handling both PDF and conversion formats.
+ */
+export function validateToolFile(
+  file: File | Blob,
+  toolId: string,
+  options: { maxSizeBytes?: number; filename?: string } = {}
+): FileValidationResult {
+  const name =
+    options.filename || (typeof File !== "undefined" && file instanceof File ? file.name : "");
+  const lowerName = name.toLowerCase();
+
+  const allowed = acceptedExtensions(toolId);
+  if (allowed.length === 1 && allowed[0] === ".pdf") {
+    return validatePdfFile(file, options);
+  }
+
+  const maxSize = options.maxSizeBytes ?? MAX_UPLOAD_SIZE_BYTES;
+  if (file.size === 0) {
+    return { valid: false, error: "Uploaded file is empty (0 bytes)." };
+  }
+  if (file.size > maxSize) {
+    const mbLimit = Math.round(maxSize / (1024 * 1024));
+    return {
+      valid: false,
+      error: `File size exceeds the server limit of ${mbLimit}MB.`,
+    };
+  }
+
+  if (name && !allowed.some((ext) => lowerName.endsWith(ext))) {
+    return {
+      valid: false,
+      error: `Invalid file extension for "${name}". Allowed formats for ${toolId}: ${allowed.join(", ")}`,
+    };
+  }
+
+  return { valid: true };
+}
+
+

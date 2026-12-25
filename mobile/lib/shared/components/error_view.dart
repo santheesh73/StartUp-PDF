@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../app/theme/app_theme.dart';
 import 'app_button.dart';
 
@@ -31,10 +32,7 @@ class ErrorView extends StatelessWidget {
             ? AppColors.stateError.withAlpha(25)
             : AppColors.stateError.withAlpha(15),
         borderRadius: AppRadius.radiusLg,
-        border: Border.all(
-          color: AppColors.stateError.withAlpha(60),
-          width: 1,
-        ),
+        border: Border.all(color: AppColors.stateError.withAlpha(60), width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

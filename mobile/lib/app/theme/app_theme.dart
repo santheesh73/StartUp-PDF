@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Centralized design tokens and palette definitions for Startup-PDF Mobile.
 class AppColors {
@@ -159,11 +159,11 @@ class AppTheme {
         foregroundColor: AppColors.textPrimaryLight,
         surfaceTintColor: Colors.transparent,
       ),
-      cardTheme: CardThemeData(
+      cardTheme: const CardThemeData(
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: AppRadius.radiusLg,
-          side: const BorderSide(color: AppColors.borderSubtleLight, width: 1),
+          side: BorderSide(color: AppColors.borderSubtleLight, width: 1),
         ),
         color: AppColors.elevatedLight,
       ),
@@ -172,7 +172,7 @@ class AppTheme {
           backgroundColor: AppColors.primary,
           foregroundColor: Colors.white,
           minimumSize: const Size.fromHeight(48),
-          shape: RoundedRectangleBorder(borderRadius: AppRadius.radiusMd),
+          shape: const RoundedRectangleBorder(borderRadius: AppRadius.radiusMd),
           textStyle: AppTypography.body.copyWith(fontWeight: FontWeight.w600),
           elevation: 0,
         ),
@@ -182,28 +182,28 @@ class AppTheme {
           foregroundColor: AppColors.textPrimaryLight,
           minimumSize: const Size.fromHeight(48),
           side: const BorderSide(color: AppColors.borderSubtleLight, width: 1),
-          shape: RoundedRectangleBorder(borderRadius: AppRadius.radiusMd),
+          shape: const RoundedRectangleBorder(borderRadius: AppRadius.radiusMd),
           textStyle: AppTypography.body.copyWith(fontWeight: FontWeight.w500),
         ),
       ),
-      inputDecorationTheme: InputDecorationTheme(
+      inputDecorationTheme: const InputDecorationTheme(
         filled: true,
         fillColor: AppColors.elevatedLight,
         border: OutlineInputBorder(
           borderRadius: AppRadius.radiusMd,
-          borderSide: const BorderSide(color: AppColors.borderSubtleLight),
+          borderSide: BorderSide(color: AppColors.borderSubtleLight),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: AppRadius.radiusMd,
-          borderSide: const BorderSide(color: AppColors.borderSubtleLight),
+          borderSide: BorderSide(color: AppColors.borderSubtleLight),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: AppRadius.radiusMd,
-          borderSide: const BorderSide(color: AppColors.primary, width: 2),
+          borderSide: BorderSide(color: AppColors.primary, width: 2),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: AppRadius.radiusMd,
-          borderSide: const BorderSide(color: AppColors.stateError),
+          borderSide: BorderSide(color: AppColors.stateError),
         ),
       ),
     );
@@ -228,11 +228,11 @@ class AppTheme {
         foregroundColor: AppColors.textPrimaryDark,
         surfaceTintColor: Colors.transparent,
       ),
-      cardTheme: CardThemeData(
+      cardTheme: const CardThemeData(
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: AppRadius.radiusLg,
-          side: const BorderSide(color: AppColors.borderSubtleDark, width: 1),
+          side: BorderSide(color: AppColors.borderSubtleDark, width: 1),
         ),
         color: AppColors.surfaceDark,
       ),
@@ -241,7 +241,7 @@ class AppTheme {
           backgroundColor: AppColors.primary,
           foregroundColor: Colors.white,
           minimumSize: const Size.fromHeight(48),
-          shape: RoundedRectangleBorder(borderRadius: AppRadius.radiusMd),
+          shape: const RoundedRectangleBorder(borderRadius: AppRadius.radiusMd),
           textStyle: AppTypography.body.copyWith(fontWeight: FontWeight.w600),
           elevation: 0,
         ),
@@ -251,28 +251,28 @@ class AppTheme {
           foregroundColor: AppColors.textPrimaryDark,
           minimumSize: const Size.fromHeight(48),
           side: const BorderSide(color: AppColors.borderSubtleDark, width: 1),
-          shape: RoundedRectangleBorder(borderRadius: AppRadius.radiusMd),
+          shape: const RoundedRectangleBorder(borderRadius: AppRadius.radiusMd),
           textStyle: AppTypography.body.copyWith(fontWeight: FontWeight.w500),
         ),
       ),
-      inputDecorationTheme: InputDecorationTheme(
+      inputDecorationTheme: const InputDecorationTheme(
         filled: true,
         fillColor: AppColors.surfaceDark,
         border: OutlineInputBorder(
           borderRadius: AppRadius.radiusMd,
-          borderSide: const BorderSide(color: AppColors.borderSubtleDark),
+          borderSide: BorderSide(color: AppColors.borderSubtleDark),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: AppRadius.radiusMd,
-          borderSide: const BorderSide(color: AppColors.borderSubtleDark),
+          borderSide: BorderSide(color: AppColors.borderSubtleDark),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: AppRadius.radiusMd,
-          borderSide: const BorderSide(color: AppColors.primaryLight, width: 2),
+          borderSide: BorderSide(color: AppColors.primaryLight, width: 2),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: AppRadius.radiusMd,
-          borderSide: const BorderSide(color: AppColors.stateErrorLight),
+          borderSide: BorderSide(color: AppColors.stateErrorLight),
         ),
       ),
     );

@@ -8,15 +8,15 @@ export default function HomePage() {
       {/* Hero Section */}
       <section className="w-full py-20 px-4 sm:px-6 lg:px-8 text-center max-w-5xl mx-auto">
         <div className="inline-flex items-center rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-medium text-brand-700 dark:border-brand-900 dark:bg-brand-950 dark:text-brand-300 mb-6">
-          Phase 7 Online Workspace &bull; ISO 32000-1 Verified Processing
+          33 PDF Tools &bull; Open Source
         </div>
         <h1 className="text-4xl sm:text-6xl font-extrabold tracking-tight text-zinc-900 dark:text-zinc-50">
           The Privacy-First PDF Productivity Platform
         </h1>
         <p className="mt-6 text-lg sm:text-xl text-zinc-600 dark:text-zinc-400 max-w-3xl mx-auto leading-relaxed">
-          Startup-PDF is engineered for document confidentiality. Our mobile app operates
-          entirely offline, and our online workspace provides transparent, contract-validated
-          PDF processing without tracking or hidden data extraction.
+          Startup-PDF is engineered for document confidentiality. Our online workspace
+          tells you when a file is uploaded, deletes it after a fixed time and does not track you.
+          An offline mobile app is in development.
         </p>
         <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
           <Link href="/workspace">
@@ -44,8 +44,8 @@ export default function HomePage() {
                 </div>
                 <CardTitle>Strictly Local on Mobile</CardTitle>
                 <CardDescription>
-                  Supported mobile operations execute 100% on-device. No network access is required,
-                  and failure never silently triggers a server fallback.
+                  The mobile app is in development. Its local tools run on your device and never
+                  upload a file without asking you.
                 </CardDescription>
               </CardHeader>
             </Card>
@@ -58,7 +58,7 @@ export default function HomePage() {
                 <CardTitle>Transparent Online Workspace</CardTitle>
                 <CardDescription>
                   When browser workflows require server processing, data transfer is explicit,
-                  strictly validated via OpenAPI contracts, and auto-cleaned after processing.
+                  and files are deleted automatically after a fixed time.
                 </CardDescription>
               </CardHeader>
             </Card>
@@ -70,8 +70,8 @@ export default function HomePage() {
                 </div>
                 <CardTitle>No Mocked Functionality</CardTitle>
                 <CardDescription>
-                  Features are only advertised as available once verified by real native or backend engines.
-                  We report capability and feasibility with complete honesty.
+                  A tool is shown as ready only after it has passed tests on real files. Tools we are
+                  still working on are marked clearly.
                 </CardDescription>
               </CardHeader>
             </Card>

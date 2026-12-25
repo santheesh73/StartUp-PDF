@@ -55,8 +55,10 @@ void main() {
       final res = PageRangeParser.parse('even', 1);
       expect(res.isFailure, isTrue);
       expect(res.errorOrNull, isA<InvalidInputError>());
-      expect(res.errorOrNull?.message,
-          contains('does not contain any even pages'));
+      expect(
+        res.errorOrNull?.message,
+        contains('does not contain any even pages'),
+      );
     });
 
     test('preserves user custom sequence when preserveOrder is true', () {
@@ -70,12 +72,16 @@ void main() {
       final res1 = PageRangeParser.parse('12', 10);
       expect(res1.isFailure, isTrue);
       expect(
-          res1.errorOrNull?.message, contains('exceeds document page count'));
+        res1.errorOrNull?.message,
+        contains('exceeds document page count'),
+      );
 
       final res2 = PageRangeParser.parse('1-15', 10);
       expect(res2.isFailure, isTrue);
       expect(
-          res2.errorOrNull?.message, contains('exceeds document page count'));
+        res2.errorOrNull?.message,
+        contains('exceeds document page count'),
+      );
     });
 
     test('fails on zero or negative page number', () {
@@ -94,7 +100,9 @@ void main() {
       final res = PageRangeParser.parse('1-3', 0);
       expect(res.isFailure, isTrue);
       expect(
-          res.errorOrNull?.message, contains('no pages or invalid page count'));
+        res.errorOrNull?.message,
+        contains('no pages or invalid page count'),
+      );
     });
 
     test('fails on malformed syntax like 1-2-3 or 1-', () {
@@ -145,9 +153,7 @@ void main() {
       expect(res.errorOrNull?.message, contains('duplicate'));
     });
 
-    test(
-        'parsePermutation rejects expressions with duplicate numbers and extra tokens',
-        () {
+    test('parsePermutation rejects expressions with duplicate numbers and extra tokens', () {
       final res = PageRangeParser.parsePermutation('1, 1, 2, 3', 3);
       expect(res.isFailure, isTrue);
       expect(res.errorOrNull?.message, contains('must contain all 3 pages'));

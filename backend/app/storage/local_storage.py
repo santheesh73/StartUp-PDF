@@ -1,7 +1,9 @@
 import json
 import re
+import shutil
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import BinaryIO
 from uuid import UUID, uuid4
 
 from app.core.config import settings
@@ -11,7 +13,8 @@ from app.storage.interface import FileMetadata, FileStorage
 
 def sanitize_filename(filename: str) -> str:
     """Sanitize client-provided filename to prevent path traversal and shell injection."""
-    cleaned = Path(filename).name
+    normalized = filename.replace("\\", "/")
+    cleaned = Path(normalized).name
     # Strip null bytes and control characters
     cleaned = re.sub(r"[\x00-\x1f\x7f]", "", cleaned)
     # Strip leading dots or slashes
@@ -27,22 +30,16 @@ def sanitize_filename(filename: str) -> str:
 
 
 def is_valid_pdf_content(content: bytes) -> bool:
-    """Validate that binary content conforms to minimum ISO 32000-1 structure."""
-    if len(content) < 32:
-        return False
-    # PDF specification allows header within first 1024 bytes
-    header_idx = content.find(b"%PDF-")
-    if header_idx == -1 or header_idx > 1024:
-        return False
-    # Check for EOF marker near the end
-    eof_idx = content.rfind(b"%%EOF")
-    if eof_idx == -1:
-        return False
-    return True
+    """Whether the start of a file is that of a PDF.
+
+    Damaged files must pass, because Repair PDF exists for them.
+    """
+    return 32 <= len(content) and b"%PDF-" in content[:1024]
 
 
 class LocalStorage(FileStorage):
-    """Local filesystem-backed private storage adapter."""
+    """Files on disk. Each has a `.meta.json` file, which is read again on every lookup,
+    because the API and the workers are separate programs."""
 
     def __init__(self, base_dir: Path | str | None = None) -> None:
         root = Path(base_dir or settings.STORAGE_DIR).resolve()
@@ -50,202 +47,147 @@ class LocalStorage(FileStorage):
         self.uploads_dir = root / "uploads"
         self.intermediates_dir = root / "intermediates"
         self.outputs_dir = root / "outputs"
+        for folder in (self.uploads_dir, self.intermediates_dir, self.outputs_dir):
+            folder.mkdir(parents=True, exist_ok=True)
 
-        self.uploads_dir.mkdir(parents=True, exist_ok=True)
-        self.intermediates_dir.mkdir(parents=True, exist_ok=True)
-        self.outputs_dir.mkdir(parents=True, exist_ok=True)
+    def _read_metadata(self, path: Path) -> FileMetadata | None:
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            return FileMetadata(
+                file_id=UUID(data["file_id"]),
+                filename=data["filename"],
+                size_bytes=data["size_bytes"],
+                content_type=data["content_type"],
+                category=data["category"],
+                created_at=datetime.fromisoformat(data["created_at"]),
+                expires_at=datetime.fromisoformat(data["expires_at"]),
+                storage_path=path.parent / Path(data["storage_path"]).name,
+            )
+        except (OSError, ValueError, KeyError, TypeError):
+            return None
 
-        self._registry: dict[UUID, FileMetadata] = {}
-        self._load_persisted_metadata()
+    def _find(self, file_id: UUID) -> FileMetadata | None:
+        for folder in (self.uploads_dir, self.outputs_dir):
+            meta = self._read_metadata(folder / f"{file_id}.meta.json")
+            if meta:
+                return meta
+        return None
 
-    def _load_persisted_metadata(self) -> None:
-        """Load any existing .meta.json descriptors on startup for crash resilience."""
-        for target_dir in [self.uploads_dir, self.outputs_dir]:
-            for meta_file in target_dir.glob("*.meta.json"):
-                try:
-                    with open(meta_file, encoding="utf-8") as f:
-                        data = json.load(f)
-                    file_id = UUID(data["file_id"])
-                    storage_path = Path(data["storage_path"])
-                    if storage_path.is_file():
-                        meta = FileMetadata(
-                            file_id=file_id,
-                            filename=data["filename"],
-                            size_bytes=data["size_bytes"],
-                            content_type=data["content_type"],
-                            category=data["category"],
-                            created_at=datetime.fromisoformat(data["created_at"]),
-                            expires_at=datetime.fromisoformat(data["expires_at"]),
-                            storage_path=storage_path,
-                        )
-                        self._registry[file_id] = meta
-                except Exception as err:
-                    logger.warning("Failed to load metadata file %s: %s", meta_file, err)
-
-    def _persist_metadata(self, meta: FileMetadata) -> None:
-        meta_path = meta.storage_path.with_suffix(".meta.json")
-        data = {
-            "file_id": str(meta.file_id),
+    def _save(
+        self, folder: Path, name: str, file_id: UUID, filename: str,
+        content: bytes | Path | BinaryIO, content_type: str, category: str, ttl: int | None,
+    ) -> FileMetadata:
+        now = datetime.now(UTC)
+        target = folder / name
+        scratch = self.intermediates_dir / f"{category}_{uuid4().hex}.tmp"
+        try:
+            if isinstance(content, bytes):
+                scratch.write_bytes(content)
+            elif isinstance(content, Path):
+                shutil.move(content, scratch)
+            else:
+                with open(scratch, "wb") as file:
+                    shutil.copyfileobj(content, file, 1 << 20)
+            size = scratch.stat().st_size
+            scratch.replace(target)
+        finally:
+            scratch.unlink(missing_ok=True)
+        meta = FileMetadata(
+            file_id=file_id,
+            filename=sanitize_filename(filename),
+            size_bytes=size,
+            content_type=content_type,
+            category=category,
+            created_at=now,
+            expires_at=now + timedelta(minutes=ttl or settings.FILE_RETENTION_MINUTES),
+            storage_path=target,
+        )
+        # Others may look for the file at any time, so the description appears in one step
+        scratch.write_text(json.dumps({
+            "file_id": str(file_id),
             "filename": meta.filename,
-            "size_bytes": meta.size_bytes,
-            "content_type": meta.content_type,
-            "category": meta.category,
-            "created_at": meta.created_at.isoformat(),
+            "size_bytes": size,
+            "content_type": content_type,
+            "category": category,
+            "created_at": now.isoformat(),
             "expires_at": meta.expires_at.isoformat(),
-            "storage_path": str(meta.storage_path),
-        }
-        with open(meta_path, "w", encoding="utf-8") as f:
-            json.dump(data, f)
+            "storage_path": name,
+        }), encoding="utf-8")
+        scratch.replace(folder / f"{file_id}.meta.json")
+        logger.info("Stored %s %s (%d bytes)", category, file_id, size)
+        return meta
 
     def save_upload(
-        self,
-        file_id: UUID,
-        filename: str,
-        content: bytes,
-        content_type: str = "application/pdf",
-        ttl_minutes: int | None = None,
+        self, file_id: UUID, filename: str, content: bytes | BinaryIO,
+        content_type: str = "application/pdf", ttl_minutes: int | None = None,
     ) -> FileMetadata:
-        effective_ttl = ttl_minutes or settings.FILE_RETENTION_MINUTES
-        safe_name = sanitize_filename(filename)
-        now = datetime.now(UTC)
-        expires_at = now + timedelta(minutes=effective_ttl)
-
-        target_path = self.uploads_dir / f"{file_id}.bin"
-        # Atomic write via scratch file
-        scratch_path = self.intermediates_dir / f"upload_{file_id}_{uuid4().hex[:8]}.tmp"
-        scratch_path.write_bytes(content)
-        scratch_path.replace(target_path)
-
-        meta = FileMetadata(
-            file_id=file_id,
-            filename=safe_name,
-            size_bytes=len(content),
-            content_type=content_type,
-            category="upload",
-            created_at=now,
-            expires_at=expires_at,
-            storage_path=target_path,
-        )
-        self._registry[file_id] = meta
-        self._persist_metadata(meta)
-        logger.info(
-            "Saved upload %s (%s, %d bytes) to private storage, expires at %s",
-            file_id,
-            safe_name,
-            len(content),
-            expires_at.isoformat(),
-        )
-        return meta
+        return self._save(self.uploads_dir, f"{file_id}.bin", file_id, filename, content,
+                          content_type, "upload", ttl_minutes)
 
     def save_output(
-        self,
-        file_id: UUID,
-        filename: str,
-        content: bytes,
-        content_type: str = "application/pdf",
-        ttl_minutes: int | None = None,
+        self, file_id: UUID, filename: str, content: bytes | Path,
+        content_type: str = "application/pdf", ttl_minutes: int | None = None,
     ) -> FileMetadata:
-        effective_ttl = ttl_minutes or settings.FILE_RETENTION_MINUTES
-        safe_name = sanitize_filename(filename)
-        now = datetime.now(UTC)
-        expires_at = now + timedelta(minutes=effective_ttl)
+        return self._save(self.outputs_dir, f"{file_id}.bin", file_id, filename, content,
+                          content_type, "output", ttl_minutes)
 
-        target_path = self.outputs_dir / f"{file_id}.pdf"
-        scratch_path = self.intermediates_dir / f"output_{file_id}_{uuid4().hex[:8]}.tmp"
-        scratch_path.write_bytes(content)
-        scratch_path.replace(target_path)
-
-        meta = FileMetadata(
-            file_id=file_id,
-            filename=safe_name,
-            size_bytes=len(content),
-            content_type=content_type,
-            category="output",
-            created_at=now,
-            expires_at=expires_at,
-            storage_path=target_path,
-        )
-        self._registry[file_id] = meta
-        self._persist_metadata(meta)
-        logger.info(
-            "Saved output artifact %s (%s, %d bytes), expires at %s",
-            file_id,
-            safe_name,
-            len(content),
-            expires_at.isoformat(),
-        )
-        return meta
-
-    def create_intermediate_path(
-        self,
-        prefix: str = "scratch",
-        suffix: str = ".pdf",
-    ) -> Path:
-        name = f"{prefix}_{uuid4().hex}{suffix}"
-        return self.intermediates_dir / name
+    def create_intermediate_path(self, prefix: str = "scratch", suffix: str = ".pdf") -> Path:
+        return self.intermediates_dir / f"{prefix}_{uuid4().hex}{suffix}"
 
     def get_metadata(self, file_id: UUID) -> FileMetadata | None:
-        meta = self._registry.get(file_id)
-        if not meta:
-            return None
-        if meta.is_expired:
+        meta = self._find(file_id)
+        if meta and meta.is_expired:
             self.delete_file(file_id)
             return None
         return meta
 
     def read_bytes(self, file_id: UUID) -> bytes:
-        meta = self.get_metadata(file_id)
-        if not meta or not meta.storage_path.is_file():
+        path = self.get_file_path(file_id)
+        if not path:
             raise FileNotFoundError(f"Storage artifact for file ID {file_id} not found.")
-        return meta.storage_path.read_bytes()
+        return path.read_bytes()
 
     def get_file_path(self, file_id: UUID) -> Path | None:
         meta = self.get_metadata(file_id)
-        if not meta or not meta.storage_path.is_file():
-            return None
-        return meta.storage_path
+        return meta.storage_path if meta and meta.storage_path.is_file() else None
 
     def delete_file(self, file_id: UUID) -> bool:
-        meta = self._registry.pop(file_id, None)
-        deleted = False
-        if meta and meta.storage_path.is_file():
-            try:
-                meta.storage_path.unlink()
-                deleted = True
-            except OSError as err:
-                logger.error("Failed to delete file %s: %s", meta.storage_path, err)
-            meta_path = meta.storage_path.with_suffix(".meta.json")
-            if meta_path.is_file():
-                try:
-                    meta_path.unlink()
-                except OSError:
-                    pass
-        return deleted
+        meta = self._find(file_id)
+        if not meta:
+            return False
+        try:
+            meta.storage_path.unlink(missing_ok=True)
+            (meta.storage_path.parent / f"{file_id}.meta.json").unlink(missing_ok=True)
+        except OSError:
+            logger.error("Could not delete file %s", file_id)
+            return False
+        return True
 
     def purge_expired(self) -> int:
-        now = datetime.now(UTC)
-        expired_ids = [fid for fid, meta in self._registry.items() if now > meta.expires_at]
-        purged_count = 0
-        for fid in expired_ids:
-            if self.delete_file(fid):
-                purged_count += 1
-
-        # Also purge any dangling temporary files older than retention policy
-        threshold_seconds = settings.FILE_RETENTION_MINUTES * 60
-        for scratch in self.intermediates_dir.glob("*"):
-            try:
-                mtime = scratch.stat().st_mtime
-                age = (now.timestamp() - mtime)
-                if age > threshold_seconds:
-                    if scratch.is_file():
-                        scratch.unlink()
-                        purged_count += 1
-            except OSError:
-                pass
-
-        if purged_count > 0:
-            logger.info("Purged %d expired storage artifacts", purged_count)
-        return purged_count
+        purged = 0
+        for folder in (self.uploads_dir, self.outputs_dir):
+            for path in folder.glob("*.meta.json"):
+                meta = self._read_metadata(path)
+                if meta and meta.is_expired:
+                    purged += self.delete_file(meta.file_id)
+        # Temporary files, and files without a readable description, left by a crash
+        oldest = datetime.now(UTC).timestamp() - settings.FILE_RETENTION_MINUTES * 60
+        for folder in (self.intermediates_dir, self.uploads_dir, self.outputs_dir):
+            for path in folder.iterdir():
+                try:
+                    if path.stat().st_mtime > oldest or not path.is_file():
+                        continue
+                    meta_path = path if path.name.endswith(".meta.json") else (
+                        path.with_suffix(".meta.json")
+                    )
+                    if folder == self.intermediates_dir or not self._read_metadata(meta_path):
+                        path.unlink()
+                        purged += 1
+                except OSError:
+                    continue
+        if purged:
+            logger.info("Purged %d expired files", purged)
+        return purged
 
     def cleanup_intermediate(self, path: Path) -> bool:
         try:
@@ -253,6 +195,6 @@ class LocalStorage(FileStorage):
             if resolved.is_relative_to(self.intermediates_dir) and resolved.is_file():
                 resolved.unlink()
                 return True
-        except OSError as err:
-            logger.warning("Failed to clean up scratch file %s: %s", path, err)
+        except OSError:
+            logger.warning("Could not delete a temporary file")
         return False

@@ -5,9 +5,8 @@ import {
   getToolsByCategory,
   getCategories,
   searchTools,
-  ONLINE_VERIFIED_TOOLS,
-  MOBILE_OFFLINE_TOOLS,
 } from "../lib/catalog";
+import toolCatalogData from "../../contracts/tool-catalog.json";
 
 describe("Catalog & Capability Resolution Tests", () => {
   it("loads exactly 33 canonical tools from the specification", () => {
@@ -15,31 +14,15 @@ describe("Catalog & Capability Resolution Tests", () => {
     expect(tools).toHaveLength(33);
   });
 
-  it("accurately classifies rotate-pdf as online_verified", () => {
-    const rotateTool = getToolById("rotate-pdf");
-    expect(rotateTool).toBeDefined();
-    expect(rotateTool?.capabilityStatus).toBe("online_verified");
-    expect(rotateTool?.isOnlineSupported).toBe(true);
-    expect(rotateTool?.capabilityBadgeText).toBe("Online Ready");
-    expect(ONLINE_VERIFIED_TOOLS.has("rotate-pdf")).toBe(true);
-  });
-
-  it("accurately classifies mobile offline tools and planned tools", () => {
-    const tools = getAllTools();
-
-    // Verify 13 mobile offline tools
-    expect(MOBILE_OFFLINE_TOOLS.size).toBe(13);
-    const mobileTools = tools.filter((t) => t.isMobileSupported);
-    expect(mobileTools).toHaveLength(13);
-
-    // Verify 20 planned tools (not yet verified in mobile or online engine)
-    const plannedTools = tools.filter((t) => t.capabilityStatus === "planned");
-    expect(plannedTools).toHaveLength(20);
-
-    for (const tool of plannedTools) {
-      expect(tool.isOnlineSupported).toBe(false);
-      expect(tool.isMobileSupported).toBe(false);
-      expect(tool.capabilityBadgeText).toBe("Planned");
+  it("shows the status that the shared catalog gives for the website and the app", () => {
+    for (const item of toolCatalogData.tools) {
+      const tool = getToolById(item.id);
+      const { website, mobile } = item.platformStatus;
+      expect(tool?.isOnlineSupported, item.id).toBe(website === "available");
+      expect(tool?.isMobileSupported, item.id).toBe(mobile === "available");
+      if (website !== "available" && mobile !== "available") {
+        expect(["In Development", "Planned"]).toContain(tool?.capabilityBadgeText);
+      }
     }
   });
 
@@ -85,15 +68,17 @@ describe("Catalog & Capability Resolution Tests", () => {
     });
 
     it("filters search results by capability mode", () => {
-      const onlineResults = searchTools("", "all", "online");
-      expect(onlineResults).toHaveLength(1);
-      expect(onlineResults[0].id).toBe("rotate-pdf");
-
-      const mobileResults = searchTools("", "all", "mobile");
-      expect(mobileResults).toHaveLength(13);
-
-      const plannedResults = searchTools("", "all", "planned");
-      expect(plannedResults).toHaveLength(20);
+      const count = (test: (t: (typeof toolCatalogData.tools)[number]) => boolean) =>
+        toolCatalogData.tools.filter(test).length;
+      const online = count((t) => t.platformStatus.website === "available");
+      const mobile = count((t) => t.platformStatus.mobile === "available");
+      const neither = count(
+        (t) => t.platformStatus.website !== "available" && t.platformStatus.mobile !== "available"
+      );
+      expect(online).toBeGreaterThan(0);
+      expect(searchTools("", "all", "online")).toHaveLength(online);
+      expect(searchTools("", "all", "mobile")).toHaveLength(mobile);
+      expect(searchTools("", "all", "planned")).toHaveLength(neither);
     });
 
     it("returns empty array when search query matches nothing", () => {

@@ -8,8 +8,7 @@ export default function DownloadPage() {
         Download Startup-PDF Mobile
       </h1>
       <p className="text-zinc-600 dark:text-zinc-400 max-w-xl mx-auto mb-10 leading-relaxed">
-        The mobile application is currently in development (Phase 1 Foundation).
-        Public app store releases will become available following engine integration in subsequent phases.
+        The mobile app is in development and not in the app stores yet.
       </p>
 
       <div className="max-w-md mx-auto rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 p-8 bg-zinc-50 dark:bg-zinc-900/40">
@@ -20,7 +19,7 @@ export default function DownloadPage() {
           You can clone the source repository and run the Flutter application directly on an Android emulator or iOS simulator.
         </p>
         <div className="bg-zinc-900 text-zinc-100 font-mono text-left text-xs p-4 rounded-lg overflow-x-auto mb-6">
-          <code>git clone &lt;repo&gt;<br />cd mobile<br />flutter pub get<br />flutter run</code>
+          <code>git clone https://github.com/santheesh73/StartUp-PDF.git<br />cd StartUp-PDF/mobile<br />flutter pub get<br />flutter run</code>
         </div>
         <Link href="/">
           <Button variant="outline" size="sm">Back to Home</Button>

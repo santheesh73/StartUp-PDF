@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+
 import '../../core/errors/app_error.dart';
 import '../../core/logging/app_logger.dart';
 import '../../core/result/result.dart';
@@ -15,12 +16,13 @@ class LocalFilePipeline {
   static const _logger = AppLogger('LocalFilePipeline');
 
   LocalFilePipeline({Directory? baseTempDir})
-      : baseTempDirectory = baseTempDir ?? Directory.systemTemp;
+    : baseTempDirectory = baseTempDir ?? Directory.systemTemp;
 
   Directory _getOperationScratchDir(String operationId) {
     final sanitizedId = operationId.replaceAll(RegExp(r'[^a-zA-Z0-9_\-]'), '_');
     return Directory(
-        '${baseTempDirectory.path}${Platform.pathSeparator}startup_pdf_scratch${Platform.pathSeparator}$sanitizedId');
+      '${baseTempDirectory.path}${Platform.pathSeparator}startup_pdf_scratch${Platform.pathSeparator}$sanitizedId',
+    );
   }
 
   /// Validate an input file before opening or processing.
@@ -53,9 +55,7 @@ class LocalFilePipeline {
 
       if (stat.size <= 0) {
         return const Failure(
-          PdfCorruptedError(
-            message: 'Document file is empty (0 bytes).',
-          ),
+          PdfCorruptedError(message: 'Document file is empty (0 bytes).'),
         );
       }
 
@@ -77,12 +77,17 @@ class LocalFilePipeline {
 
       if (!isPdf && allowImages && headerBytes.length >= 4) {
         final isJpeg = headerBytes[0] == 0xFF && headerBytes[1] == 0xD8;
-        final isPng = headerBytes[0] == 0x89 &&
+        final isPng =
+            headerBytes[0] == 0x89 &&
             headerBytes[1] == 0x50 &&
             headerBytes[2] == 0x4E &&
             headerBytes[3] == 0x47;
         final isBmp = headerBytes[0] == 0x42 && headerBytes[1] == 0x4D;
-        if (isJpeg || isPng || isBmp) {
+        final isWebp =
+            headerString.startsWith('RIFF') &&
+            headerString.length > 11 &&
+            headerString.contains('WEBP');
+        if (isJpeg || isPng || isBmp || isWebp) {
           return const Success(true);
         }
       }
@@ -156,7 +161,8 @@ class LocalFilePipeline {
 
     // 5. Ensure valid extension
     final lower = sanitized.toLowerCase();
-    final hasValidExt = lower.endsWith('.pdf') ||
+    final hasValidExt =
+        lower.endsWith('.pdf') ||
         lower.endsWith('.jpg') ||
         lower.endsWith('.jpeg') ||
         lower.endsWith('.png') ||
@@ -177,7 +183,8 @@ class LocalFilePipeline {
     bool allowImages = false,
   }) async {
     try {
-      final isImageExt = sourceFilePath.toLowerCase().endsWith('.jpg') ||
+      final isImageExt =
+          sourceFilePath.toLowerCase().endsWith('.jpg') ||
           sourceFilePath.toLowerCase().endsWith('.jpeg') ||
           sourceFilePath.toLowerCase().endsWith('.png') ||
           sourceFilePath.toLowerCase().endsWith('.bmp');
@@ -202,7 +209,8 @@ class LocalFilePipeline {
       await sourceFile.copy(destPath);
 
       _logger.debug(
-          'Created isolated working copy at $destPath (source untouched)');
+        'Created isolated working copy at $destPath (source untouched)',
+      );
       return Success(destPath);
     } catch (e) {
       return Failure(
@@ -216,8 +224,8 @@ class LocalFilePipeline {
 
   /// The default directory for persisted output documents when no custom directory is given.
   Directory get defaultOutputDirectory => Directory(
-        '${baseTempDirectory.path}${Platform.pathSeparator}startup_pdf_outputs',
-      );
+    '${baseTempDirectory.path}${Platform.pathSeparator}startup_pdf_outputs',
+  );
 
   /// Generate a safe, collision-free output file path.
   /// If [targetDirectory] is null, outputs into the default output directory.
@@ -236,8 +244,9 @@ class LocalFilePipeline {
 
       final safeName = sanitizeFileName(suggestedFileName);
       final lastDot = safeName.lastIndexOf('.');
-      final baseName =
-          lastDot != -1 ? safeName.substring(0, lastDot) : safeName;
+      final baseName = lastDot != -1
+          ? safeName.substring(0, lastDot)
+          : safeName;
       final ext = lastDot != -1 ? safeName.substring(lastDot) : '.pdf';
 
       var candidatePath = '${dir.path}${Platform.pathSeparator}$safeName';
@@ -270,8 +279,9 @@ class LocalFilePipeline {
         _logger.debug('Purged scratch directory for operation $operationId');
       }
     } catch (e) {
-      _logger
-          .warning('Failed to clean up scratch artifacts for $operationId: $e');
+      _logger.warning(
+        'Failed to clean up scratch artifacts for $operationId: $e',
+      );
     }
   }
 
@@ -285,7 +295,8 @@ class LocalFilePipeline {
       if (!await file.exists()) {
         return Failure(
           OutputValidationError(
-              message: 'Output file does not exist at $filePath'),
+            message: 'Output file does not exist at $filePath',
+          ),
         );
       }
 

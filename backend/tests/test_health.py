@@ -11,11 +11,11 @@ def test_health_check_returns_honest_status(client: TestClient) -> None:
     assert "timestamp" in data
     assert "engines" in data
 
-    # Verify that engines are honestly reported as under_evaluation or not_configured in Phase 1
+    # Verify that active engines are honestly reported
     engines = data["engines"]
-    assert engines["pdf_core"] == "under_evaluation"
-    assert engines["ocr"] == "not_configured"
-    assert engines["converters"] == "not_configured"
+    assert engines["pdf_core"] == "available"
+    assert engines["converters"] == "available"
+    assert engines["storage"] == "available"
 
 
 def test_root_endpoint(client: TestClient) -> None:
