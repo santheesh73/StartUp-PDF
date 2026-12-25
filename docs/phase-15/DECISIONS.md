@@ -64,3 +64,4 @@
 | 60 | Watermark has no default text. Rotating by 0 or 360 degrees and cropping nothing are refused. | A job must not claim a success without an effect. |
 | 61 | Redaction removes camera data and comments from all JPEG pictures of the file. | They can hold the text, and removing them does not change the picture. |
 | 62 | Requests other than uploads are limited to 10 MB. | A 150 MB request filled the memory of the API. |
+| 63 | LibreOffice gets a proxy that does not exist, like Chromium. | Most containers do not allow an empty network, and the settings of LibreOffice alone do not stop all requests. |

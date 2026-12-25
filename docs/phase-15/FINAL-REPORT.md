@@ -3,8 +3,7 @@
 **Status: `INCOMPLETE`**
 
 Of 33 tools, 31 work on the server and the website, and 18 in the mobile app. The report says
-`INCOMPLETE` because these things were never run or are not finished: the Docker images, the iOS app,
-CI on GitHub, and the two AI tools, which no installation has a key for.
+`INCOMPLETE` because the iOS app was never built, and the two AI tools have no key for a provider.
 
 Date: 25 December 2026. Branch `feat/phase-15-rebuild`, from `05025d6`.
 
@@ -14,7 +13,7 @@ Date: 25 December 2026. Branch `feat/phase-15-rebuild`, from `05025d6`.
 | 1 Stop the harm | Passed |
 | 2 PDF engine | Passed: 27 tools on all test files, 486 combinations, 0 unexpected |
 | 3 Jobs and safety | Passed |
-| 4 Website | Passed, but the images could not be built or started |
+| 4 Website | Passed. GitHub builds the images and starts the whole system |
 | 5 Unfinished tools | Passed for 8 tools. AI Summarizer and Translate PDF stay `in_development` |
 | 6 Mobile | Passed on Android with an emulator. iOS was not built |
 | 7 Automation | The checks pass locally. GitHub does not start CI |
@@ -70,7 +69,7 @@ against the real API and worker.
 | Four fixed lists of "available" tools | Fixed: evidence file and `scripts/validate_catalog.py` | `test_contracts_and_catalog.py`, `contracts.test.ts`, `tool_test.dart` |
 | Status per platform | Fixed | `scripts/validate_catalog.py` |
 | Tools without proof shown as available | Fixed | the same |
-| Copies of the tool list, missing catalog in the image | Fixed in code. The image itself was not built | `test_contracts_and_catalog.py` |
+| Copies of the tool list, missing catalog in the image | Fixed. The API starts in its image, and it refuses to start without the catalog | `test_contracts_and_catalog.py` |
 | Unsupported tools queued forever | Fixed: 422 `TOOL_NOT_AVAILABLE` | `test_jobs.py` |
 | Privacy page | Rewritten, and checked against the code again after Phase 3 and 7 | Read by hand |
 
@@ -104,7 +103,7 @@ answers, passwords are stored nowhere, and expired files disappear without a res
 | Addresses in the API contract | Fixed: generated from the server | `test_openapi_and_sessions.py` |
 | `httpx`, package discovery | Fixed | The installation from a fresh clone |
 | Weak production settings | Fixed: the server refuses to start | `test_job_safety.py::test_production_refuses_weak_settings` |
-| Images | **Written, never built** | None |
+| Images | Done: they build, the system starts, and the API reports a running worker | GitHub check "Docker images" |
 | Next.js 16, React 19, Zod 4 | Done, 0 advisories | `scripts/check.py audit` |
 | Sign-in | Done | `website/e2e/session.spec.ts` |
 | One flow for all tools, contact form, links, content policy | Done | `website/e2e`, `website/tests` |
@@ -141,7 +140,9 @@ CI, metrics, readiness, documentation and the review are done. What the review f
 | Redacted text stayed in encoded link addresses and in the camera data of photos | `test_security_tools.py` |
 | Names of layers, answered comments and shared patterns of deleted pages stayed in the file | `test_deleted_pages.py` |
 | A 150 MB request that is not an upload filled the memory of the API | `test_hostile_requests.py` |
-| The published API contract depended on the version of Python | `test_openapi_and_sessions.py` |
+| The published API contract depended on the version of Python. The first fix missed one of the names | `test_openapi_and_sessions.py`, on Python 3.11 and 3.13 |
+| With LibreOffice 26.2, a linked picture in an old `.doc` file made the server contact its address. LibreOffice 24.2 does not do this, so only GitHub showed it | `test_office_tools.py::test_documents_cannot_load_urls_or_local_files` |
+| HTML to PDF did not find Chromium in its default folder. The first run on GitHub showed it | `test_html.py::test_browser_in_its_usual_folder` |
 | "Open with" showed "Page Not Found" on Android | `mobile/test/app/platform_test.dart` |
 
 Reading the files and jobs of another user failed on every address of the API (`test_hostile_requests.py`).
@@ -164,13 +165,13 @@ python scripts/check.py
 | Browser | 37 passed |
 | Mobile | 213 tests and the analysis passed. The first run stopped at the formatting of one new test file. After that was corrected, this part was run again |
 | Android | Release APK and AAB built |
-| Docker | **Not run:** no Docker service |
+| Docker | Not run here, because there is no Docker service. GitHub runs it, see below |
 
 Also run:
 
 | Check | Result |
 | --- | --- |
-| Backend tests on Python 3.11 | 936 of 937 passed. The one failure, the contract, was fixed, and its test file then passed |
+| Backend tests on Python 3.11, as an ordinary user | 938 passed |
 | `flutter build apk --release` | Built, 77 MB, for three processor types |
 | `flutter build appbundle --release` | Built, 67 MB |
 | APK on an Android 10 emulator, network off | Works, described below |
@@ -188,9 +189,8 @@ Linux, not on the emulator.
 
 | What | Why |
 | --- | --- |
-| Docker images and `docker-compose.prod.yml` | `docker info` finds no daemon here, only the client |
+| Tools inside the Docker images | GitHub checks that the system starts and is ready. No document was processed in the containers |
 | iOS app | Needs a Mac with Xcode. The Swift code was never compiled |
-| CI on GitHub | "The job was not started because recent account payments have failed or your spending limit needs to be increased." |
 | App on a real phone, camera, other Android versions | Only one emulator (Android 10, without hardware acceleration) was possible |
 | AI tools in a deployment | No key. A real provider was tried once, with our own test text |
 | Results in Microsoft Office and Adobe Acrobat | Not available here. LibreOffice, PDFium, qpdf, Poppler and veraPDF were used |
@@ -222,11 +222,10 @@ No test was skipped or disabled.
 
 ## 6. Actions for the owner
 
-1. Fix the payment or spending limit under **Billing & plans** on GitHub, then run CI again.
-2. Build and start the images on a computer with Docker. [How to deploy](../deployment.md)
-3. Create the Android release key and store it safely. Without it, the app can never be updated.
-4. Build the iOS app on a Mac, with an Apple developer account.
-5. Try the Android app on a real phone, with the camera.
-6. Decide on an AI provider and add its key. Then test both AI tools before they become available.
-7. Set `AUTH_SECRET_KEY` and `JOB_SECRETS_KEY` for production, and use an encrypted disk.
-8. Review and merge the pull request. Nothing was merged or deployed.
+1. Try some documents in the Docker system before you publish it. [How to deploy](../deployment.md)
+2. Create the Android release key and store it safely. Without it, the app can never be updated.
+3. Build the iOS app on a Mac, with an Apple developer account.
+4. Try the Android app on a real phone, with the camera.
+5. Decide on an AI provider and add its key. Then test both AI tools before they become available.
+6. Set `AUTH_SECRET_KEY` and `JOB_SECRETS_KEY` for production, and use an encrypted disk.
+7. Review and merge the pull request. Nothing was merged or deployed.

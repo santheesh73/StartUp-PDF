@@ -2,9 +2,9 @@
 
 `docker-compose.prod.yml` starts three programs: the API, the worker and the website.
 
-**Not verified:** the images were written and checked by reading, but never built, because no Docker
-service was available. Run `python scripts/check.py docker` first. It builds them, starts them with
-test keys, waits until they are ready and removes them again. It needs the ports 3000 and 8000.
+`python scripts/check.py docker` builds the images, starts them with test keys, waits until they are
+ready and removes them again. It needs the ports 3000 and 8000. GitHub runs it for every push. It does
+not process a document, so try some tools yourself before you publish the system.
 
 ## Settings
 

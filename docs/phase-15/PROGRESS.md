@@ -10,7 +10,7 @@ Brief: [MASTER-PROMPT.md](MASTER-PROMPT.md). Decisions: [DECISIONS.md](DECISIONS
 | 1 Stop the harm | Done |
 | 2 PDF engine | Done: 23 tools pass on the server (`scripts/real_file_matrix.py`: 414 combinations, 0 unexpected) |
 | 3 Jobs and safety | Done: `backend/tests/test_job_safety.py` |
-| 4 Contracts and website | Done: 23 tools pass in the browser (`website/e2e`). Docker images are written but not built, because there is no Docker daemon here |
+| 4 Contracts and website | Done: 23 tools pass in the browser (`website/e2e`). The Docker images build and start on GitHub |
 | 5 Unfinished tools | Done: 8 converters proven on server and website, so 31 of 33 tools. AI Summarizer and Translate PDF work, but stay `in_development` because a deployment has no key. The matrix covers 27 tools: 486 combinations, 0 unexpected |
 | 6 Mobile | Done on Android: 18 tools, release APK and AAB built, and the APK tried on an emulator. iOS needs a Mac |
 | 7 Automation and final check | Done, see [FINAL-REPORT.md](FINAL-REPORT.md). GitHub does not start CI because of its billing |
@@ -27,7 +27,7 @@ Brief: [MASTER-PROMPT.md](MASTER-PROMPT.md). Decisions: [DECISIONS.md](DECISIONS
 | Chromium (Playwright) | Available |
 | veraPDF 1.30.4 | Downloaded from Maven Central, checksum verified (SHA-1 `4ebe57bb…`) |
 | qpdf 11.9.0, Poppler | Available |
-| Docker | Client only, no daemon: images cannot be built here |
+| Docker | Client only, no daemon. GitHub builds the images |
 | Android SDK 36, NDK 28.2 | Installed from `dl.google.com`. The emulator works without hardware acceleration (`ANDROID_I_WANT_MY_TCG=yes`), starts in 4 minutes |
 | iOS / Xcode | Needs a Mac |
 
@@ -44,7 +44,7 @@ Brief: [MASTER-PROMPT.md](MASTER-PROMPT.md). Decisions: [DECISIONS.md](DECISIONS
 
 ## Next step
 
-Nothing is left that can be done in this environment. The open points need the owner, a Mac, Docker or a
+Nothing is left that can be done in this environment. The open points need the owner, a Mac or a
 key: see "Actions for the owner" in the [final report](FINAL-REPORT.md).
 
 ## Resume

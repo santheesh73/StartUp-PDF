@@ -2,7 +2,10 @@
 
 Every conversion gets its own user profile and folder. Macros and linked content are
 switched off in the profile, and links to anything outside the document are removed from
-the document before LibreOffice opens it.
+the document before LibreOffice opens it. That is not possible for the old binary formats, and
+newer versions of LibreOffice ask the address of a linked picture although links are switched
+off. So all connections go to a proxy that does not exist, also where Linux does not allow an
+empty network, as in most containers.
 """
 
 import functools
@@ -41,7 +44,15 @@ _PDF_OPTIONS = json.dumps(
     }
 )
 _OFFICE = "/org.openoffice.Office"
+_PROXY = "/org.openoffice.Inet/Settings"
+_NOWHERE = "http://127.0.0.1:9"
 _PROFILE_SETTINGS = [
+    (_PROXY, "ooInetProxyType", "2"),
+    (_PROXY, "ooInetHTTPProxyName", "127.0.0.1"),
+    (_PROXY, "ooInetHTTPProxyPort", "9"),
+    (_PROXY, "ooInetHTTPSProxyName", "127.0.0.1"),
+    (_PROXY, "ooInetHTTPSProxyPort", "9"),
+    (_PROXY, "ooInetNoProxy", ""),
     (f"{_OFFICE}.Common/Security/Scripting", "MacroSecurityLevel", "3"),
     (f"{_OFFICE}.Common/Security/Scripting", "DisableMacrosExecution", "true"),
     (f"{_OFFICE}.Common/Security/Scripting", "BlockUntrustedRefererLinks", "true"),
@@ -117,6 +128,7 @@ def _convert(folder: Path, source: Path, target_filter: str, extension: str) -> 
             env={
                 "PATH": os.environ.get("PATH", os.defpath), "HOME": str(folder),
                 "TMPDIR": str(folder), "LANG": "C.UTF-8", "SAL_USE_VCLPLUGIN": "svp",
+                "http_proxy": _NOWHERE, "https_proxy": _NOWHERE, "all_proxy": _NOWHERE,
             },
         )
     except subprocess.TimeoutExpired as err:
