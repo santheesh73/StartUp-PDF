@@ -1,6 +1,7 @@
 """HTML to PDF with a real browser."""
 
 import base64
+import sys
 import threading
 from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -9,6 +10,7 @@ from typing import Any
 
 import pikepdf
 import pytest
+from playwright.sync_api import sync_playwright
 
 from app.core.config import settings
 from app.engines.pdf.document import ToolError
@@ -182,3 +184,20 @@ def test_problems_are_reported(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
         run_tool("html-to-pdf", source, tmp_path / "o")
     assert error.value.code == "HTML_ENGINE_UNAVAILABLE"
     assert not (tmp_path / "o").exists()
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="The folder has another name elsewhere")
+def test_browser_in_its_usual_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """`playwright install` puts the browser into the home folder. Seen first on GitHub."""
+    with sync_playwright() as playwright:
+        installed = Path(playwright.chromium.executable_path)
+    folder = next(p for p in installed.parents if p.name.startswith("chromium"))
+    cache = tmp_path / "home" / ".cache" / "ms-playwright"
+    cache.mkdir(parents=True)
+    (cache / folder.name).symlink_to(folder)
+    monkeypatch.setattr(settings, "CHROMIUM_PATH", "")
+    monkeypatch.delenv("PLAYWRIGHT_BROWSERS_PATH", raising=False)
+    monkeypatch.delenv("XDG_CACHE_HOME", raising=False)
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    output, _ = convert(tmp_path, "<p>From the usual folder</p>")
+    assert "From the usual folder" in pdfium_text(output, 1)

@@ -39,7 +39,12 @@ def html_to_pdf(inputs: list[Path], output: Path, parameters: dict[str, Any]) ->
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as temp:
         result = Path(temp) / "page.pdf"
-        keep = ("PATH", "PLAYWRIGHT_BROWSERS_PATH", "LD_LIBRARY_PATH")
+        # The last four tell Playwright where it has installed its browser. The browser itself
+        # gets an empty home folder from html_printer.
+        keep = (
+            "PATH", "LD_LIBRARY_PATH", "PLAYWRIGHT_BROWSERS_PATH", "HOME", "XDG_CACHE_HOME",
+            "LOCALAPPDATA",
+        )
         try:
             done = run_program(
                 [
@@ -51,7 +56,7 @@ def html_to_pdf(inputs: list[Path], output: Path, parameters: dict[str, Any]) ->
                 cwd=Path(__file__).resolve().parents[4],
                 env={
                     **{name: os.environ[name] for name in keep if name in os.environ},
-                    "HOME": temp, "TMPDIR": temp, "CHROMIUM_PATH": settings.CHROMIUM_PATH,
+                    "TMPDIR": temp, "CHROMIUM_PATH": settings.CHROMIUM_PATH,
                     "PYTHONDONTWRITEBYTECODE": "1",
                 },
             )

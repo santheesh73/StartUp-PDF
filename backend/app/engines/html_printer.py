@@ -8,6 +8,7 @@ request. As a second barrier the browser is offline and its proxy leads nowhere.
 import json
 import os
 import sys
+import tempfile
 from pathlib import Path
 
 ADDRESS = "http://document.invalid/"
@@ -50,7 +51,8 @@ def main(source: str, target: str, size: str, orientation: str) -> int:
 
         def start(sandbox: bool):  # type: ignore[no-untyped-def]
             return playwright.chromium.launch(
-                executable_path=program, args=FLAGS, chromium_sandbox=sandbox
+                executable_path=program, args=FLAGS, chromium_sandbox=sandbox,
+                env={**os.environ, "HOME": tempfile.gettempdir()},
             )
 
         try:
