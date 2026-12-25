@@ -106,6 +106,11 @@ def run(name: str) -> bool:
                            env={**os.environ, **COMPOSE}, stdout=log, stderr=log)
     print(f"{'passed' if ok else 'FAILED':8} {name} ({time.monotonic() - started:.0f} s)"
           + ("" if ok else f", see check-results/{name}.log"), flush=True)
+    if not ok:  # The log can be very long, so name the failed tests here
+        text = (RESULTS / f"{name}.log").read_text(encoding="utf-8", errors="replace")
+        for line in text.splitlines():
+            if line.startswith(("FAILED ", "ERROR ")):
+                print(f"         {line[:300]}", flush=True)
     return ok
 
 

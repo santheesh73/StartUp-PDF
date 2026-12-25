@@ -7,8 +7,13 @@ import yaml
 from app.core.config import settings
 from app.main import app
 
-# Python 3.13 renamed this status. The contract must not depend on the version of Python.
-_OLD_NAME, _NAME = "Unprocessable Entity", "Unprocessable Content"
+# Python 3.13 renamed these. The contract must not depend on the version of Python.
+_NEW_NAMES = {
+    "Request Entity Too Large": "Content Too Large",
+    "Request-URI Too Long": "URI Too Long",
+    "Requested Range Not Satisfiable": "Range Not Satisfiable",
+    "Unprocessable Entity": "Unprocessable Content",
+}
 
 
 def contract() -> dict[str, Any]:
@@ -23,9 +28,9 @@ def contract() -> dict[str, Any]:
     }
     for item in schema["paths"].values():
         for operation in item.values():
-            answer = operation["responses"].get("422", {})
-            if answer.get("description") == _OLD_NAME:
-                answer["description"] = _NAME
+            for answer in operation["responses"].values():
+                name = answer.get("description")
+                answer["description"] = _NEW_NAMES.get(name, name)
     return schema
 
 
