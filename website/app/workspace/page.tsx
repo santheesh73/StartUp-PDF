@@ -4,7 +4,7 @@ import { WorkspaceView } from "@/components/workspace/workspace-view";
 export const metadata: Metadata = {
   title: "Online PDF Workspace — Startup-PDF",
   description:
-    "Private, contract-validated online PDF manipulation tools. Rotate pages and manage documents with zero tracking.",
+    "Merge, split, convert, protect and edit PDF files online. Uploads are deleted automatically.",
 };
 
 export default function WorkspacePage() {

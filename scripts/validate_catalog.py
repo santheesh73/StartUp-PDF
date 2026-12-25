@@ -6,11 +6,12 @@ Automated verification script checking:
 - 8 canonical product categories
 - Required schema fields and enum values
 - Route uniqueness and ID uniqueness
-- No false availability claims
+- No availability claim without a real-file test in contracts/verified-tools.json
 - Cross-platform catalog synchronization (mobile, backend, documentation)
 """
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -81,6 +82,85 @@ def find_repo_root() -> Path:
     raise FileNotFoundError("Could not locate repository root with contracts/tool-catalog.json")
 
 
+def _evidence_exists(root: Path, test: str) -> bool:
+    """Check that `file::test name` names a test that is really in that file."""
+    path, _, name = test.partition("::")
+    file = root / path
+    if not name or not file.is_file():
+        return False
+    source = file.read_text(encoding="utf-8")
+    base = name.split("[")[0]
+    if file.suffix == ".py":
+        return re.search(rf"^(async )?def {re.escape(base)}\(", source, re.M) is not None
+    return name in source
+
+
+def check_evidence(root: Path) -> list[str]:
+    """Return every disagreement between the catalog and contracts/verified-tools.json."""
+    catalog = json.loads((root / "contracts" / "tool-catalog.json").read_text(encoding="utf-8"))
+    evidence = json.loads((root / "contracts" / "verified-tools.json").read_text(encoding="utf-8"))
+    proven = evidence["tools"]
+    problems = []
+    ids = {t["id"] for t in catalog["tools"]}
+    problems += [f"Evidence for unknown tool '{tid}'" for tid in proven if tid not in ids]
+    for tool in catalog["tools"]:
+        tid = tool["id"]
+        statuses = tool["platformStatus"]
+        for platform in ("server", "website", "mobile"):
+            status = statuses.get(platform)
+            tests = proven.get(tid, {}).get(platform, [])
+            if status not in VALID_STATUSES:
+                problems.append(f"Tool '{tid}' has an invalid {platform} status: {status}")
+            if status == "available" and not tests:
+                problems.append(f"Tool '{tid}' is available on {platform} without evidence")
+            problems += [
+                f"Evidence for '{tid}' on {platform} does not exist: {test}"
+                for test in tests
+                if not _evidence_exists(root, test)
+            ]
+        proven_somewhere = "available" in statuses.values()
+        if (tool["status"] == "available") != proven_somewhere:
+            problems.append(f"Tool '{tid}' status disagrees with its platformStatus")
+        if tool["availability"] != tool["status"]:
+            problems.append(f"Tool '{tid}' availability disagrees with its status")
+    mobile = root / "mobile" / "lib" / "data" / "local" / "tool_catalog_data.dart"
+    if mobile.is_file():
+        names = {"planned": "planned", "inDevelopment": "in_development", "available": "available"}
+        found = re.findall(
+            r"id: '([a-z0-9-]+)'.*?status: ToolStatus\.(\w+)",
+            mobile.read_text(encoding="utf-8"),
+            re.S,
+        )
+        shown = {tid: names.get(status, status) for tid, status in found}
+        for tool in catalog["tools"]:
+            if shown.get(tool["id"]) != tool["platformStatus"]["mobile"]:
+                problems.append(f"The mobile app shows another status for '{tool['id']}'")
+    return problems
+
+
+def inventory(catalog: dict) -> str:
+    """The list of tools for people, made from the catalog."""
+    names = {"available": "Yes", "in_development": "In development", "planned": "No"}
+    lines = [
+        "# Tools", "",
+        "Made from `contracts/tool-catalog.json` by "
+        "`python scripts/validate_catalog.py --write-inventory`. Do not edit.", "",
+        '"Yes" means that tests with real files prove it. '
+        "`contracts/verified-tools.json` names them.",
+    ]
+    for category in CANONICAL_CATEGORIES:
+        lines += ["", f"## {category}", "", "| Tool | Server | Website | Mobile | Limits |",
+                  "| --- | --- | --- | --- | --- |"]
+        for tool in catalog["tools"]:
+            if tool["category"] == category:
+                shown = " | ".join(
+                    names[tool["platformStatus"][p]] for p in ("server", "website", "mobile")
+                )
+                lines.append(f"| {tool['name']} (`{tool['id']}`) | {shown} | "
+                             f"{' '.join(tool['limitations'])} |")
+    return "\n".join(lines) + "\n"
+
+
 def validate_catalog() -> int:
     root = find_repo_root()
     catalog_path = root / "contracts" / "tool-catalog.json"
@@ -141,7 +221,7 @@ def validate_catalog() -> int:
             "inputTypes", "outputTypes", "executionModes", "requiresNetwork",
             "supportsBatch", "preservesOriginal", "requiresPassword",
             "requiresUserConfirmation", "capabilities", "availability",
-            "limitations", "status"
+            "limitations", "status", "platformStatus"
         ]:
             if prop not in t:
                 print(f"[!] FAILED: Tool '{tid}' missing required field: {prop}")
@@ -168,52 +248,22 @@ def validate_catalog() -> int:
             print(f"[!] FAILED: Tool '{tid}' has invalid availability: {t['availability']}")
             return 1
 
-        verified_tools = {
-            "merge-pdf",
-            "split-pdf",
-            "remove-pages",
-            "extract-pages",
-            "organize-pages",
-            "rotate-pdf",
-            "page-numbers",
-            "watermark",
-            "crop-pdf",
-            "jpg-to-pdf",
-            "pdf-to-jpg",
-            "compress-pdf",
-            "scan-to-pdf",
-            "repair-pdf",
-            "unlock-pdf",
-            "protect-pdf",
-            "redact-pdf",
-            "ocr-pdf",
-            "edit-pdf",
-            "pdf-forms",
-            "sign-pdf",
-            "compare-pdf",
-            "pdf-to-pdfa",
-        }
-
-        if tid in verified_tools:
-            if t["status"] != "available" or t["availability"] != "available":
-                print(f"[!] FAILED: Verified tool '{tid}' must be marked as available")
-                return 1
-        else:
-            if t["status"] == "available" or t["availability"] == "available":
-                print(f"[!] FAILED: Tool '{tid}' falsely advertised as available")
-                return 1
-
     print("[+] All tool properties, routes, execution modes, and statuses validated")
 
-    # Verify documentation consistency
+    problems = check_evidence(root)
+    if problems:
+        for problem in problems:
+            print(f"[!] FAILED: {problem}")
+        return 1
+    print("[+] Every available tool has evidence in contracts/verified-tools.json")
+
     inventory_doc = root / "docs" / "product" / "tool-inventory.md"
-    if inventory_doc.is_file():
-        doc_content = inventory_doc.read_text(encoding="utf-8")
-        for tid in REQUIRED_TOOL_IDS:
-            if tid not in doc_content:
-                print(f"[!] FAILED: Tool '{tid}' missing from docs/product/tool-inventory.md")
-                return 1
-        print("[+] docs/product/tool-inventory.md verified consistent with catalog")
+    if "--write-inventory" in sys.argv:
+        inventory_doc.write_text(inventory(data), encoding="utf-8")
+    if inventory_doc.read_text(encoding="utf-8") != inventory(data):
+        print("[!] FAILED: docs/product/tool-inventory.md is old. Add --write-inventory")
+        return 1
+    print("[+] docs/product/tool-inventory.md verified consistent with catalog")
 
     # Verify mobile catalog consistency
     mobile_catalog = root / "mobile" / "lib" / "data" / "local" / "tool_catalog_data.dart"

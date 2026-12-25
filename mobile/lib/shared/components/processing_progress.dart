@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../app/theme/app_theme.dart';
 
 class ProcessingProgress extends StatelessWidget {
@@ -57,17 +58,21 @@ class ProcessingProgress extends StatelessWidget {
               ? LinearProgressIndicator(
                   value: progress!.clamp(0.0, 1.0),
                   minHeight: 6,
-                  backgroundColor:
-                      isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
-                  valueColor:
-                      const AlwaysStoppedAnimation<Color>(AppColors.primary),
+                  backgroundColor: isDark
+                      ? AppColors.surfaceDark
+                      : AppColors.surfaceLight,
+                  valueColor: const AlwaysStoppedAnimation<Color>(
+                    AppColors.primary,
+                  ),
                 )
               : LinearProgressIndicator(
                   minHeight: 6,
-                  backgroundColor:
-                      isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
-                  valueColor:
-                      const AlwaysStoppedAnimation<Color>(AppColors.primary),
+                  backgroundColor: isDark
+                      ? AppColors.surfaceDark
+                      : AppColors.surfaceLight,
+                  valueColor: const AlwaysStoppedAnimation<Color>(
+                    AppColors.primary,
+                  ),
                 ),
         ),
         if (onCancel != null) ...[

@@ -7,7 +7,7 @@
       "name": "Merge PDF",
       "displayName": "Merge PDF",
       "category": "organize",
-      "description": "Combine multiple PDF documents into a single cohesive document with custom page sequencing.",
+      "description": "Combine several PDF files into one, in the order you choose.",
       "icon": "merge",
       "route": "/tools/merge-pdf",
       "inputTypes": [
@@ -29,33 +29,38 @@
       "requiresPassword": false,
       "requiresUserConfirmation": false,
       "capabilities": [
-        "multi-file-input",
-        "page-ordering",
-        "bookmark-preservation"
+        "custom-order",
+        "bookmark-preservation",
+        "form-field-preservation"
       ],
       "availability": "available",
       "limitations": [
-        "Encrypted input files must be unlocked prior to merging."
+        "Protected files must be unlocked first.",
+        "At most 10 files at a time."
       ],
       "status": "available",
       "candidateEngines": [
-        "PDFium native bindings",
-        "Dart pdf",
-        "pikepdf (backend)"
+        "pikepdf (server)",
+        "PDFium (mobile)"
       ],
-      "licensingAndSecurityNotes": "Requires memory-efficient streaming to prevent OOM when combining large files. BSD/Apache preferred.",
+      "licensingAndSecurityNotes": "pikepdf is MPL-2.0 and PDFium BSD-3-Clause.",
       "acceptanceCriteria": [
         "Preserve outlines and bookmarks from source documents where non-conflicting",
         "Produce standard ISO 32000 compliant PDF output",
         "Zero data transmission over network in mobile execution"
-      ]
+      ],
+      "platformStatus": {
+        "server": "available",
+        "website": "available",
+        "mobile": "available"
+      }
     },
     {
       "id": "split-pdf",
       "name": "Split PDF",
       "displayName": "Split PDF",
       "category": "organize",
-      "description": "Divide a PDF into individual files by page ranges or into single-page documents.",
+      "description": "Divide a PDF into one file per page or per page range.",
       "icon": "scissors",
       "route": "/tools/split-pdf",
       "inputTypes": [
@@ -80,32 +85,36 @@
       "requiresUserConfirmation": false,
       "capabilities": [
         "range-splitting",
-        "single-page-burst",
-        "even-odd-split"
+        "single-page-files"
       ],
       "availability": "available",
       "limitations": [
-        "Output packaging into ZIP archives must prevent directory traversal."
+        "More than one resulting file is delivered as a ZIP archive.",
+        "Bookmarks and links to pages that are not in a file are removed from it."
       ],
       "status": "available",
       "candidateEngines": [
-        "PDFium",
-        "pikepdf",
-        "Dart pdf"
+        "pikepdf (server)",
+        "PDFium (mobile)"
       ],
-      "licensingAndSecurityNotes": "Output packaging into ZIP archives must prevent directory traversal (ZipSlip).",
+      "licensingAndSecurityNotes": "pikepdf is MPL-2.0 and PDFium BSD-3-Clause.",
       "acceptanceCriteria": [
         "Support custom ranges (e.g., 1-3, 5, 8-12)",
         "Retain font descriptors and embedded assets for split slices",
         "Preserve original source file intact"
-      ]
+      ],
+      "platformStatus": {
+        "server": "available",
+        "website": "available",
+        "mobile": "available"
+      }
     },
     {
       "id": "remove-pages",
       "name": "Remove Pages",
       "displayName": "Remove Pages",
       "category": "organize",
-      "description": "Delete unwanted or blank pages from a PDF document.",
+      "description": "Delete pages from a PDF, including their hidden content.",
       "icon": "trash-2",
       "route": "/tools/remove-pages",
       "inputTypes": [
@@ -128,30 +137,35 @@
       "requiresUserConfirmation": false,
       "capabilities": [
         "page-deletion",
-        "blank-page-detection"
+        "custom-ranges"
       ],
       "availability": "available",
       "limitations": [
-        "Cannot delete all pages in a document; at least one page must remain."
+        "At least one page must remain.",
+        "Bookmarks and links to deleted pages are removed."
       ],
       "status": "available",
       "candidateEngines": [
-        "PDFium",
-        "pikepdf",
-        "Dart pdf"
+        "pikepdf (server)",
+        "PDFium (mobile)"
       ],
-      "licensingAndSecurityNotes": "Re-index internal page dictionaries and references to prevent orphan objects.",
+      "licensingAndSecurityNotes": "pikepdf is MPL-2.0 and PDFium BSD-3-Clause.",
       "acceptanceCriteria": [
         "Prevent deletion of all pages (must keep at least 1 valid page)",
         "Accurately update page count and metadata in PDF header/trailer"
-      ]
+      ],
+      "platformStatus": {
+        "server": "available",
+        "website": "available",
+        "mobile": "available"
+      }
     },
     {
       "id": "extract-pages",
       "name": "Extract Pages",
       "displayName": "Extract Pages",
       "category": "organize",
-      "description": "Extract selected pages into a standalone new PDF document.",
+      "description": "Save the pages you choose as a new PDF.",
       "icon": "copy",
       "route": "/tools/extract-pages",
       "inputTypes": [
@@ -179,26 +193,31 @@
       ],
       "availability": "available",
       "limitations": [
-        "Selected page indices must exist within the document bounds."
+        "Pages keep the order of the original document.",
+        "Bookmarks and links to other pages are removed."
       ],
       "status": "available",
       "candidateEngines": [
-        "PDFium",
-        "pikepdf",
-        "Dart pdf"
+        "pikepdf (server)",
+        "PDFium (mobile)"
       ],
-      "licensingAndSecurityNotes": "Safe handling of shared resources (fonts/xobjects) across extracted pages.",
+      "licensingAndSecurityNotes": "pikepdf is MPL-2.0 and PDFium BSD-3-Clause.",
       "acceptanceCriteria": [
         "Extract arbitrary page lists (contiguous and non-contiguous)",
         "Cleanly decouple unused font subsets to minimize output file size"
-      ]
+      ],
+      "platformStatus": {
+        "server": "available",
+        "website": "available",
+        "mobile": "available"
+      }
     },
     {
       "id": "organize-pages",
       "name": "Organize/Reorder Pages",
       "displayName": "Organize/Reorder Pages",
       "category": "organize",
-      "description": "Visually drag and drop, duplicate, or reorder pages within a PDF file.",
+      "description": "Put the pages of a PDF in a new order.",
       "icon": "grid",
       "route": "/tools/organize-pages",
       "inputTypes": [
@@ -220,30 +239,34 @@
       "requiresPassword": false,
       "requiresUserConfirmation": false,
       "capabilities": [
-        "visual-reorder",
-        "duplicate-page",
-        "interactive-grid"
+        "page-reorder"
       ],
       "availability": "available",
       "limitations": [
-        "High memory consumption during thumbnail rendering requires strict cache bounds."
+        "Enter the new order as page numbers. Every page must appear once."
       ],
       "status": "available",
       "candidateEngines": [
-        "PDFium UI render + pikepdf/pdf manipulation"
+        "pikepdf (server)",
+        "PDFium (mobile)"
       ],
-      "licensingAndSecurityNotes": "High memory consumption during thumbnail rendering; requires thumbnail caching with strict limits.",
+      "licensingAndSecurityNotes": "pikepdf is MPL-2.0 and PDFium BSD-3-Clause.",
       "acceptanceCriteria": [
         "Allow interactive thumbnail reordering before saving",
         "Generate immutable copy on export"
-      ]
+      ],
+      "platformStatus": {
+        "server": "available",
+        "website": "available",
+        "mobile": "available"
+      }
     },
     {
       "id": "compress-pdf",
       "name": "Compress PDF",
       "displayName": "Compress PDF",
       "category": "optimize",
-      "description": "Reduce PDF file size by downsampling images, removing duplicate fonts, and stream deflation.",
+      "description": "Make a PDF smaller by compressing its data and reducing its images.",
       "icon": "minimize-2",
       "route": "/tools/compress-pdf",
       "inputTypes": [
@@ -265,31 +288,37 @@
       "requiresUserConfirmation": false,
       "capabilities": [
         "image-downsampling",
-        "stream-deflate",
-        "font-deduplication",
+        "stream-compression",
         "compression-levels"
       ],
       "availability": "available",
       "limitations": [
-        "Extreme compression may lower photographic image quality."
+        "Reducing images lowers their quality.",
+        "If the result is not smaller, you receive the original file.",
+        "Digital signatures become invalid."
       ],
       "status": "available",
       "candidateEngines": [
-        "pikepdf / qpdf",
-        "PDFium"
+        "pikepdf and Pillow (server)",
+        "PDFium (mobile)"
       ],
-      "licensingAndSecurityNotes": "QPDF (Apache 2.0) preferred over Ghostscript (AGPL) to avoid viral copyleft licensing.",
+      "licensingAndSecurityNotes": "pikepdf is MPL-2.0, Pillow MIT-CMU and PDFium BSD-3-Clause.",
       "acceptanceCriteria": [
         "Provide selectable compression levels (Low, Medium, High)",
         "Preserve text layer and vector line art fidelity"
-      ]
+      ],
+      "platformStatus": {
+        "server": "available",
+        "website": "available",
+        "mobile": "available"
+      }
     },
     {
       "id": "repair-pdf",
       "name": "Repair PDF",
       "displayName": "Repair PDF",
       "category": "optimize",
-      "description": "Rebuild corrupted cross-reference tables (XRef) and recover readable content from broken PDFs.",
+      "description": "Recover a damaged PDF as far as its content can still be read.",
       "icon": "tool",
       "route": "/tools/repair-pdf",
       "inputTypes": [
@@ -311,31 +340,33 @@
       "requiresUserConfirmation": false,
       "capabilities": [
         "xref-reconstruction",
-        "stream-recovery",
-        "corrupt-salvage"
+        "damaged-file-recovery"
       ],
       "availability": "available",
       "limitations": [
-        "Irreversibly truncated or zeroed file bytes cannot be magically recovered."
+        "Content that is missing from the file cannot be recovered."
       ],
       "status": "available",
       "candidateEngines": [
-        "StandardPdfEngine (salvage & xref reconstruction)",
-        "qpdf / pikepdf",
-        "pdfcpu"
+        "pikepdf"
       ],
-      "licensingAndSecurityNotes": "Untrusted/malformed inputs must not cause buffer overflows or infinite loops.",
+      "licensingAndSecurityNotes": "pikepdf is MPL-2.0 and PDFium BSD-3-Clause.",
       "acceptanceCriteria": [
         "Reconstruct broken XRef stream headers",
         "Gracefully report unrecoverable corrupted files without crashing"
-      ]
+      ],
+      "platformStatus": {
+        "server": "available",
+        "website": "available",
+        "mobile": "planned"
+      }
     },
     {
       "id": "jpg-to-pdf",
       "name": "JPG to PDF",
       "displayName": "JPG to PDF",
       "category": "convert-to-pdf",
-      "description": "Convert JPEG, PNG, WEBP, and BMP images into high-quality PDF documents.",
+      "description": "Turn JPG, PNG, WebP and BMP images into a PDF with one image per page.",
       "icon": "image",
       "route": "/tools/jpg-to-pdf",
       "inputTypes": [
@@ -364,33 +395,38 @@
       "requiresPassword": false,
       "requiresUserConfirmation": false,
       "capabilities": [
-        "multi-image-merge",
-        "orientation-auto",
+        "multiple-images",
+        "automatic-orientation",
         "margin-control",
-        "fit-to-page"
+        "page-size"
       ],
       "availability": "available",
       "limitations": [
-        "Massive megapixel images may require downscaling to avoid memory spikes."
+        "At most 10 images at a time.",
+        "Transparent areas become white."
       ],
       "status": "available",
       "candidateEngines": [
-        "Dart pdf / image",
-        "Pillow + pikepdf",
-        "pdf-lib"
+        "Pillow and pikepdf (server)",
+        "PDFium (mobile)"
       ],
-      "licensingAndSecurityNotes": "Preserve EXIF rotation orientation; mitigate memory spikes with massive megapixel inputs.",
+      "licensingAndSecurityNotes": "pikepdf is MPL-2.0, Pillow MIT-CMU and PDFium BSD-3-Clause.",
       "acceptanceCriteria": [
         "Support multi-image batch conversion into a single PDF",
         "Configurable page orientation (Auto, Portrait, Landscape)"
-      ]
+      ],
+      "platformStatus": {
+        "server": "available",
+        "website": "available",
+        "mobile": "available"
+      }
     },
     {
       "id": "word-to-pdf",
       "name": "Word to PDF",
       "displayName": "Word to PDF",
       "category": "convert-to-pdf",
-      "description": "Convert Microsoft Word (.doc, .docx) documents into standardized PDF files.",
+      "description": "Convert Word documents (.docx, .doc) to PDF.",
       "icon": "file-text",
       "route": "/tools/word-to-pdf",
       "inputTypes": [
@@ -412,30 +448,36 @@
       "requiresPassword": false,
       "requiresUserConfirmation": false,
       "capabilities": [
-        "docx-parsing",
-        "typography-layout",
-        "table-formatting"
+        "text-and-tables",
+        "images",
+        "older-doc-files"
       ],
-      "availability": "planned",
+      "availability": "available",
       "limitations": [
-        "Complex Word macros and proprietary fonts may fall back to standard equivalents."
+        "Fonts that the server does not have are replaced by similar ones, which can move line breaks.",
+        "Documents with macros or a password are refused, and linked content from other places is not loaded."
       ],
-      "status": "planned",
+      "status": "available",
       "candidateEngines": [
-        "LibreOffice headless in Docker"
+        "LibreOffice (separate program)"
       ],
-      "licensingAndSecurityNotes": "LibreOffice binary execution requires isolated sandboxing in Docker; prevent macro execution.",
+      "licensingAndSecurityNotes": "LibreOffice is MPL-2.0. It runs without macros and without a network.",
       "acceptanceCriteria": [
         "Faithful font matching and table layout rendering",
         "Strictly refuse execution of embedded VBA macros"
-      ]
+      ],
+      "platformStatus": {
+        "server": "available",
+        "website": "available",
+        "mobile": "planned"
+      }
     },
     {
       "id": "powerpoint-to-pdf",
       "name": "PowerPoint to PDF",
       "displayName": "PowerPoint to PDF",
       "category": "convert-to-pdf",
-      "description": "Convert Microsoft PowerPoint (.ppt, .pptx) presentations to PDF slides.",
+      "description": "Convert PowerPoint presentations (.pptx, .ppt) to PDF, one page per slide.",
       "icon": "presentation",
       "route": "/tools/powerpoint-to-pdf",
       "inputTypes": [
@@ -457,30 +499,36 @@
       "requiresPassword": false,
       "requiresUserConfirmation": false,
       "capabilities": [
-        "slide-to-page",
-        "aspect-ratio-preservation",
-        "vector-shape-rendering"
+        "one-page-per-slide",
+        "images",
+        "older-ppt-files"
       ],
-      "availability": "planned",
+      "availability": "available",
       "limitations": [
-        "Animated slide transitions and embedded audio/video are not rendered to static PDF."
+        "Animations, sound and video are not part of the PDF.",
+        "Fonts that the server does not have are replaced by similar ones."
       ],
-      "status": "planned",
+      "status": "available",
       "candidateEngines": [
-        "LibreOffice headless in Docker"
+        "LibreOffice (separate program)"
       ],
-      "licensingAndSecurityNotes": "Server resource limits required (memory caps per conversion worker).",
+      "licensingAndSecurityNotes": "LibreOffice is MPL-2.0. It runs without macros and without a network.",
       "acceptanceCriteria": [
         "Map slides 1:1 to PDF pages in landscape aspect ratio",
         "Render vector shapes and embedded slide media"
-      ]
+      ],
+      "platformStatus": {
+        "server": "available",
+        "website": "available",
+        "mobile": "planned"
+      }
     },
     {
       "id": "excel-to-pdf",
       "name": "Excel to PDF",
       "displayName": "Excel to PDF",
       "category": "convert-to-pdf",
-      "description": "Convert Microsoft Excel (.xls, .xlsx) spreadsheets into printable PDF reports.",
+      "description": "Convert Excel workbooks (.xlsx, .xls) to PDF.",
       "icon": "table",
       "route": "/tools/excel-to-pdf",
       "inputTypes": [
@@ -506,34 +554,38 @@
         "fit-columns-to-page",
         "gridline-toggle"
       ],
-      "availability": "planned",
+      "availability": "available",
       "limitations": [
-        "External dynamic data exchange (DDE) and external live data queries are disabled."
+        "Formulas are calculated again, and links to other files or websites are not loaded.",
+        "Text that is cut off at the next cell in Excel is also cut off in the PDF."
       ],
-      "status": "planned",
+      "status": "available",
       "candidateEngines": [
-        "LibreOffice headless in Docker"
+        "LibreOffice (separate program)"
       ],
-      "licensingAndSecurityNotes": "Spreadsheet formula evaluation sandboxed; avoid external dynamic data exchange (DDE).",
+      "licensingAndSecurityNotes": "LibreOffice is MPL-2.0. It runs without macros and without a network.",
       "acceptanceCriteria": [
         "Automatic print area pagination and column fitting",
         "Sheet-by-sheet or workbook-wide conversion options"
-      ]
+      ],
+      "platformStatus": {
+        "server": "available",
+        "website": "available",
+        "mobile": "planned"
+      }
     },
     {
       "id": "html-to-pdf",
       "name": "HTML to PDF",
       "displayName": "HTML to PDF",
       "category": "convert-to-pdf",
-      "description": "Render HTML documents or web pages to formatted PDF with CSS print stylesheets.",
+      "description": "Print an HTML file to PDF, the way a browser prints it.",
       "icon": "globe",
       "route": "/tools/html-to-pdf",
       "inputTypes": [
         "text/html",
-        "application/zip",
         ".html",
-        ".htm",
-        ".zip"
+        ".htm"
       ],
       "outputTypes": [
         "application/pdf",
@@ -548,30 +600,36 @@
       "requiresPassword": false,
       "requiresUserConfirmation": false,
       "capabilities": [
-        "css-paged-media",
-        "print-media-query",
-        "header-footer-injection"
+        "print-styles",
+        "page-size",
+        "embedded-images"
       ],
-      "availability": "planned",
+      "availability": "available",
       "limitations": [
-        "Local network resolution (SSRF) and file:// system URLs are completely prohibited."
+        "Only content inside the file is used. Images, styles and fonts from other addresses are not loaded.",
+        "Scripts do not run, so parts of a page that scripts create are missing."
       ],
-      "status": "planned",
+      "status": "available",
       "candidateEngines": [
-        "Playwright / Chromium headless sandboxed"
+        "Chromium (through Playwright)"
       ],
-      "licensingAndSecurityNotes": "Critical SSRF risk. Disable network access, file:// protocol loading, and local device resolution.",
+      "licensingAndSecurityNotes": "Playwright is Apache-2.0, Chromium BSD-3-Clause. All requests are refused.",
       "acceptanceCriteria": [
         "Support CSS @media print rules and page margins",
         "Total isolation: zero external resource loading or SSRF vulnerabilities"
-      ]
+      ],
+      "platformStatus": {
+        "server": "available",
+        "website": "available",
+        "mobile": "planned"
+      }
     },
     {
       "id": "pdf-to-jpg",
       "name": "PDF to JPG",
       "displayName": "PDF to JPG",
       "category": "convert-from-pdf",
-      "description": "Render PDF pages into high-resolution JPG or PNG image files.",
+      "description": "Save the pages of a PDF as JPG images.",
       "icon": "file-image",
       "route": "/tools/pdf-to-jpg",
       "inputTypes": [
@@ -596,30 +654,35 @@
       "requiresUserConfirmation": false,
       "capabilities": [
         "dpi-selection",
-        "format-selection",
-        "page-range-render"
+        "quality-selection",
+        "page-range"
       ],
       "availability": "available",
       "limitations": [
-        "Very high DPI (>600) on large documents requires significant memory."
+        "More than one image is delivered as a ZIP archive.",
+        "The images do not contain text that can be selected."
       ],
       "status": "available",
       "candidateEngines": [
-        "PDFium (pdfx)",
-        "pdf2image + pdftoppm"
+        "PDFium"
       ],
-      "licensingAndSecurityNotes": "PDFium Apache 2.0 engine handles rendering without copyleft issues.",
+      "licensingAndSecurityNotes": "PDFium is BSD-3-Clause.",
       "acceptanceCriteria": [
         "Configurable DPI (72, 150, 300 DPI)",
         "Export individual images packaged into a single ZIP archive"
-      ]
+      ],
+      "platformStatus": {
+        "server": "available",
+        "website": "available",
+        "mobile": "available"
+      }
     },
     {
       "id": "pdf-to-word",
       "name": "PDF to Word",
       "displayName": "PDF to Word",
       "category": "convert-from-pdf",
-      "description": "Extract text, layout, and tables from PDF and reconstruct into an editable .docx file.",
+      "description": "Turn a PDF into an editable Word document (.docx) with an approximate layout.",
       "icon": "file-text",
       "route": "/tools/pdf-to-word",
       "inputTypes": [
@@ -639,31 +702,37 @@
       "requiresPassword": false,
       "requiresUserConfirmation": false,
       "capabilities": [
-        "flow-reconstruction",
-        "table-detection",
-        "font-mapping"
+        "headings-and-lists",
+        "simple-tables",
+        "images"
       ],
-      "availability": "planned",
+      "availability": "available",
       "limitations": [
-        "Scanned PDFs require OCR preprocessing before layout reconstruction."
+        "The layout is approximate. Compare the document with the original.",
+        "Pages that are images need OCR first."
       ],
-      "status": "planned",
+      "status": "available",
       "candidateEngines": [
-        "pdf2docx",
-        "LibreOffice"
+        "pdfplumber",
+        "python-docx"
       ],
-      "licensingAndSecurityNotes": "PyMuPDF uses AGPL; pdf2docx therefore inherits copyleft restrictions. Review alternative parsers.",
+      "licensingAndSecurityNotes": "Both are MIT.",
       "acceptanceCriteria": [
         "Reconstruct paragraph flow and tabular structures",
         "Retain embedded images in accurate document coordinates"
-      ]
+      ],
+      "platformStatus": {
+        "server": "available",
+        "website": "available",
+        "mobile": "planned"
+      }
     },
     {
       "id": "pdf-to-powerpoint",
       "name": "PDF to PowerPoint",
       "displayName": "PDF to PowerPoint",
       "category": "convert-from-pdf",
-      "description": "Convert PDF pages into editable PowerPoint (.pptx) slides.",
+      "description": "Turn every PDF page into a slide (.pptx). The slides are images.",
       "icon": "presentation",
       "route": "/tools/pdf-to-powerpoint",
       "inputTypes": [
@@ -683,31 +752,36 @@
       "requiresPassword": false,
       "requiresUserConfirmation": false,
       "capabilities": [
-        "slide-generation",
-        "image-extraction",
-        "textbox-creation"
+        "one-slide-per-page",
+        "text-in-notes"
       ],
-      "availability": "planned",
+      "availability": "available",
       "limitations": [
-        "Complex vector graphics may be placed as background slide rasters."
+        "The slides are images, so their text cannot be edited. It is in the notes of each slide.",
+        "All slides have the size of the first page."
       ],
-      "status": "planned",
+      "status": "available",
       "candidateEngines": [
-        "pdf2image + python-pptx",
-        "LibreOffice"
+        "pypdfium2",
+        "python-pptx"
       ],
-      "licensingAndSecurityNotes": "Slide layouts may require OCR or vector rasterization fallback for complex graphics.",
+      "licensingAndSecurityNotes": "PDFium is BSD-3-Clause and python-pptx MIT.",
       "acceptanceCriteria": [
         "1:1 slide generation from PDF page sequence",
         "Include text boxes and slide graphics"
-      ]
+      ],
+      "platformStatus": {
+        "server": "available",
+        "website": "available",
+        "mobile": "planned"
+      }
     },
     {
       "id": "pdf-to-excel",
       "name": "PDF to Excel",
       "displayName": "PDF to Excel",
       "category": "convert-from-pdf",
-      "description": "Detect tables and numerical data grids inside PDF and export directly to .xlsx workbook.",
+      "description": "Copy the tables of a PDF into an Excel workbook (.xlsx).",
       "icon": "table",
       "route": "/tools/pdf-to-excel",
       "inputTypes": [
@@ -728,30 +802,36 @@
       "requiresUserConfirmation": false,
       "capabilities": [
         "table-detection",
-        "cell-boundary-parsing",
-        "numeric-type-inference"
+        "continued-tables",
+        "numbers-as-numbers"
       ],
-      "availability": "planned",
+      "availability": "available",
       "limitations": [
-        "Borderless tables or overlapping data columns may require manual column hints."
+        "Only tables are taken over. A document without tables gives an error.",
+        "Complicated tables and tables without lines can be divided wrongly. Check the result."
       ],
-      "status": "planned",
+      "status": "available",
       "candidateEngines": [
         "pdfplumber",
-        "camelot-py"
+        "openpyxl"
       ],
-      "licensingAndSecurityNotes": "Tabula requires Java runtime; pdfplumber (MIT) is preferred for pure Python lightweight execution.",
+      "licensingAndSecurityNotes": "Both are MIT.",
       "acceptanceCriteria": [
         "Recognize table bounding boxes and borders",
         "Preserve numeric and decimal cell formatting"
-      ]
+      ],
+      "platformStatus": {
+        "server": "available",
+        "website": "available",
+        "mobile": "planned"
+      }
     },
     {
       "id": "pdf-to-markdown",
       "name": "PDF to Markdown",
       "displayName": "PDF to Markdown",
       "category": "convert-from-pdf",
-      "description": "Extract text, headings, lists, tables, and code snippets into clean CommonMark Markdown.",
+      "description": "Turn the text of a PDF into a Markdown file with headings, lists and tables.",
       "icon": "code",
       "route": "/tools/pdf-to-markdown",
       "inputTypes": [
@@ -766,37 +846,42 @@
         "local",
         "server"
       ],
-      "requiresNetwork": false,
+      "requiresNetwork": true,
       "supportsBatch": true,
       "preservesOriginal": true,
       "requiresPassword": false,
       "requiresUserConfirmation": false,
       "capabilities": [
-        "heading-detection",
-        "table-to-pipe-syntax",
-        "list-formatting"
+        "headings",
+        "lists",
+        "tables"
       ],
-      "availability": "in_development",
+      "availability": "available",
       "limitations": [
-        "Multi-column academic layouts require reading order reconstruction heuristics."
+        "Headings are recognized by their size, so some can be missed. Images are left out.",
+        "Pages that are images need OCR first."
       ],
-      "status": "in_development",
+      "status": "available",
       "candidateEngines": [
-        "pymupdf4llm / marker (backend)",
-        "Dart pdf text extractor"
+        "pdfplumber"
       ],
-      "licensingAndSecurityNotes": "Marker and PyMuPDF licensing must be reviewed. Output must be clean UTF-8 text.",
+      "licensingAndSecurityNotes": "pdfplumber is MIT.",
       "acceptanceCriteria": [
         "Extract semantic header levels (# H1, ## H2)",
         "Format detected tables in Markdown pipe syntax"
-      ]
+      ],
+      "platformStatus": {
+        "server": "available",
+        "website": "available",
+        "mobile": "in_development"
+      }
     },
     {
       "id": "rotate-pdf",
       "name": "Rotate PDF",
       "displayName": "Rotate PDF",
       "category": "edit",
-      "description": "Rotate all or specific pages of a PDF document by 90, 180, or 270 degrees.",
+      "description": "Rotate all or some pages of a PDF by 90, 180 or 270 degrees.",
       "icon": "rotate-cw",
       "route": "/tools/rotate-pdf",
       "inputTypes": [
@@ -819,31 +904,34 @@
       "requiresUserConfirmation": false,
       "capabilities": [
         "90-degree-rotations",
-        "page-specific-rotation",
-        "metadata-update"
+        "page-specific-rotation"
       ],
       "availability": "available",
       "limitations": [
-        "Rotations must be orthogonal multiples of 90 degrees."
+        "Pages turn in steps of 90 degrees."
       ],
       "status": "available",
       "candidateEngines": [
-        "PDFium",
-        "pikepdf",
-        "Dart syncfusion_flutter_pdf"
+        "pikepdf (server)",
+        "PDFium (mobile)"
       ],
-      "licensingAndSecurityNotes": "Modifies internal /Rotate attribute without full document re-encoding.",
+      "licensingAndSecurityNotes": "pikepdf is MPL-2.0 and PDFium BSD-3-Clause.",
       "acceptanceCriteria": [
         "Permit 90, 180, and 270 degree rotation angles",
         "Update bounding box and annotation coordinate transformations"
-      ]
+      ],
+      "platformStatus": {
+        "server": "available",
+        "website": "available",
+        "mobile": "available"
+      }
     },
     {
       "id": "page-numbers",
       "name": "Page Numbers",
       "displayName": "Page Numbers",
       "category": "edit",
-      "description": "Stamp customized page numbering (e.g. 'Page X of Y') on headers or footers.",
+      "description": "Add page numbers at the top or bottom of the pages.",
       "icon": "hash",
       "route": "/tools/page-numbers",
       "inputTypes": [
@@ -865,33 +953,36 @@
       "requiresPassword": false,
       "requiresUserConfirmation": false,
       "capabilities": [
-        "custom-format-string",
+        "custom-format",
         "position-alignment",
-        "margin-control",
-        "font-customization"
+        "page-range"
       ],
       "availability": "available",
       "limitations": [
-        "Large margins might clip numbers on non-standard page sizes."
+        "Numbers are placed on top of the page and can cover existing content at the edge."
       ],
       "status": "available",
       "candidateEngines": [
-        "Dart pdf",
-        "pikepdf / reportlab",
-        "pdf-lib"
+        "pikepdf, ReportLab and HarfBuzz (server)",
+        "PDFium (mobile)"
       ],
-      "licensingAndSecurityNotes": "Ensure stamped content overlays the existing content stream without overwriting underlying vectors.",
+      "licensingAndSecurityNotes": "pikepdf is MPL-2.0, ReportLab BSD, HarfBuzz MIT and PDFium BSD-3-Clause. The fonts are OFL.",
       "acceptanceCriteria": [
         "Configurable position (Header/Footer, Left, Center, Right)",
         "Configurable font size, color, margin, and numbering format"
-      ]
+      ],
+      "platformStatus": {
+        "server": "available",
+        "website": "available",
+        "mobile": "available"
+      }
     },
     {
       "id": "watermark",
       "name": "Watermark",
       "displayName": "Watermark",
       "category": "edit",
-      "description": "Stamp text or transparent image watermarks across all or selected pages.",
+      "description": "Add a text watermark across the pages.",
       "icon": "stamp",
       "route": "/tools/watermark",
       "inputTypes": [
@@ -914,33 +1005,37 @@
       "requiresUserConfirmation": false,
       "capabilities": [
         "text-watermark",
-        "image-watermark",
-        "opacity-slider",
+        "opacity",
         "rotation-angle",
-        "under-over-layer"
+        "page-range"
       ],
       "availability": "available",
       "limitations": [
-        "Opaque image watermarks placed above text will obscure underlying content."
+        "Only text watermarks are supported.",
+        "A watermark does not protect a document. It can be removed with other software."
       ],
       "status": "available",
       "candidateEngines": [
-        "pikepdf",
-        "pdf-lib",
-        "Dart pdf"
+        "pikepdf, ReportLab and HarfBuzz (server)",
+        "PDFium (mobile)"
       ],
-      "licensingAndSecurityNotes": "Must support transparency (alpha channels) and diagonal rotation angles.",
+      "licensingAndSecurityNotes": "pikepdf is MPL-2.0, ReportLab BSD, HarfBuzz MIT and PDFium BSD-3-Clause. The fonts are OFL.",
       "acceptanceCriteria": [
         "Support text watermarks with customizable opacity and rotation",
         "Support image watermarks with scale and position controls"
-      ]
+      ],
+      "platformStatus": {
+        "server": "available",
+        "website": "available",
+        "mobile": "available"
+      }
     },
     {
       "id": "crop-pdf",
       "name": "Crop PDF",
       "displayName": "Crop PDF",
       "category": "edit",
-      "description": "Trim page margins, remove unwanted whitespace, or crop selected regions.",
+      "description": "Cut off the margins of pages.",
       "icon": "crop",
       "route": "/tools/crop-pdf",
       "inputTypes": [
@@ -962,31 +1057,35 @@
       "requiresPassword": false,
       "requiresUserConfirmation": false,
       "capabilities": [
-        "visual-crop-box",
         "margin-trim",
-        "apply-to-all-pages"
+        "page-range"
       ],
       "availability": "available",
       "limitations": [
-        "Visual crop adjusts CropBox; underlying content remains in file unless sanitized."
+        "Cropped content is hidden, not deleted. Use Redact PDF to remove private content."
       ],
       "status": "available",
       "candidateEngines": [
-        "PDFium",
-        "pikepdf / qpdf"
+        "pikepdf (server)",
+        "PDFium (mobile)"
       ],
-      "licensingAndSecurityNotes": "Adjusts /CropBox and /MediaBox keys; note that data outside CropBox remains in file unless sanitized.",
+      "licensingAndSecurityNotes": "pikepdf is MPL-2.0 and PDFium BSD-3-Clause.",
       "acceptanceCriteria": [
         "Visual box crop interface",
         "Option to apply crop uniformly or to selected pages"
-      ]
+      ],
+      "platformStatus": {
+        "server": "available",
+        "website": "available",
+        "mobile": "available"
+      }
     },
     {
       "id": "edit-pdf",
       "name": "Edit PDF",
       "displayName": "Edit PDF",
       "category": "edit",
-      "description": "Add freehand annotations, shapes, text callouts, highlights, and comments to PDF pages.",
+      "description": "Add text, shapes, highlights and drawings to PDF pages.",
       "icon": "edit-3",
       "route": "/tools/edit-pdf",
       "inputTypes": [
@@ -1010,32 +1109,36 @@
       "capabilities": [
         "freehand-pen",
         "highlight-tool",
-        "shapes-rect-circle",
-        "text-callouts",
+        "shapes",
+        "text",
         "undo-redo"
       ],
       "availability": "available",
       "limitations": [
-        "Direct reflow editing of existing compiled PDF vector text requires structural reconstruction."
+        "New content is placed on top of the page. Existing text does not move."
       ],
       "status": "available",
       "candidateEngines": [
-        "PDFium annotation APIs",
-        "pdf-lib",
-        "Flutter canvas overlay"
+        "pikepdf, ReportLab and HarfBuzz (server)",
+        "PDFium (mobile)"
       ],
-      "licensingAndSecurityNotes": "Annotations must be written into compliant PDF annotation streams (/Annots).",
+      "licensingAndSecurityNotes": "pikepdf is MPL-2.0, ReportLab BSD, HarfBuzz MIT and PDFium BSD-3-Clause. The fonts are OFL.",
       "acceptanceCriteria": [
         "Support text, freehand drawing, highlighter, and rectangle shapes",
         "Maintain undo/redo history prior to document finalization"
-      ]
+      ],
+      "platformStatus": {
+        "server": "available",
+        "website": "available",
+        "mobile": "available"
+      }
     },
     {
       "id": "pdf-forms",
       "name": "PDF Forms",
       "displayName": "PDF Forms",
       "category": "edit",
-      "description": "Fill out interactive AcroForms / XFA fields or design new interactive form fields.",
+      "description": "Fill in the fields of a PDF form.",
       "icon": "check-square",
       "route": "/tools/pdf-forms",
       "inputTypes": [
@@ -1057,32 +1160,35 @@
       "requiresPassword": false,
       "requiresUserConfirmation": false,
       "capabilities": [
-        "fill-acroforms",
-        "flatten-form-fields",
-        "export-fdf-json"
+        "fill-form-fields",
+        "flatten-form-fields"
       ],
       "availability": "available",
       "limitations": [
-        "Proprietary Adobe dynamic XML Forms Architecture (XFA) has limited open-source support."
+        "XFA forms are not fully supported."
       ],
       "status": "available",
       "candidateEngines": [
-        "PDFium form fill",
-        "pikepdf",
-        "pdf-lib"
+        "pikepdf (server)",
+        "PDFium (mobile)"
       ],
-      "licensingAndSecurityNotes": "AcroForm support standard; XFA requires caution due to proprietary Adobe specs.",
+      "licensingAndSecurityNotes": "pikepdf is MPL-2.0 and PDFium BSD-3-Clause.",
       "acceptanceCriteria": [
         "Detect and populate text fields, checkboxes, and radio buttons",
         "Option to flatten forms to render them read-only"
-      ]
+      ],
+      "platformStatus": {
+        "server": "available",
+        "website": "available",
+        "mobile": "available"
+      }
     },
     {
       "id": "unlock-pdf",
       "name": "Unlock PDF",
       "displayName": "Unlock PDF",
       "category": "security",
-      "description": "Remove owner and user security passwords from protected PDFs given valid credentials.",
+      "description": "Remove the password from a PDF that you can open.",
       "icon": "unlock",
       "route": "/tools/unlock-pdf",
       "inputTypes": [
@@ -1104,32 +1210,34 @@
       "requiresPassword": true,
       "requiresUserConfirmation": false,
       "capabilities": [
-        "password-prompt",
-        "permission-stripping",
         "decryption"
       ],
       "availability": "available",
       "limitations": [
-        "Cannot decrypt without knowing or providing the valid decryption password."
+        "You must know the password. Unlock only documents that you are allowed to unlock."
       ],
       "status": "available",
       "candidateEngines": [
-        "StandardPdfEngine (ISO 32000-1 \u00a77.6)",
-        "pikepdf / qpdf",
-        "PDFium"
+        "pikepdf (server)",
+        "PDFium (mobile)"
       ],
-      "licensingAndSecurityNotes": "Passphrases must NEVER be logged or cached to disk in plaintext.",
+      "licensingAndSecurityNotes": "pikepdf is MPL-2.0 and PDFium BSD-3-Clause.",
       "acceptanceCriteria": [
         "Prompt user securely for decryption passphrase",
         "Strip encryption dictionary upon verified authorization"
-      ]
+      ],
+      "platformStatus": {
+        "server": "available",
+        "website": "available",
+        "mobile": "available"
+      }
     },
     {
       "id": "protect-pdf",
       "name": "Protect PDF",
       "displayName": "Protect PDF",
       "category": "security",
-      "description": "Encrypt PDF documents with AES-256 standard and set granular permission flags.",
+      "description": "Encrypt a PDF with a password (AES-256).",
       "icon": "lock",
       "route": "/tools/protect-pdf",
       "inputTypes": [
@@ -1152,32 +1260,36 @@
       "requiresUserConfirmation": false,
       "capabilities": [
         "aes-256-encryption",
-        "user-password",
+        "open-password",
         "owner-password",
-        "granular-permissions"
+        "permissions"
       ],
       "availability": "available",
       "limitations": [
-        "Forgotten passwords cannot be recovered; users must safely store their keys."
+        "A forgotten password cannot be recovered.",
+        "Permissions depend on the PDF reader. Some readers ignore them."
       ],
       "status": "available",
       "candidateEngines": [
-        "StandardPdfEngine (ISO 32000-1 \u00a77.6)",
-        "pikepdf / qpdf",
-        "Dart syncfusion_flutter_pdf"
+        "pikepdf"
       ],
-      "licensingAndSecurityNotes": "Must use AES-256 standard; avoid legacy RC4 40/128-bit ciphers.",
+      "licensingAndSecurityNotes": "pikepdf is MPL-2.0 and PDFium BSD-3-Clause.",
       "acceptanceCriteria": [
         "Support separate User (read) and Owner (permissions) passwords",
         "Configure flags for printing, copying text, and modifying content"
-      ]
+      ],
+      "platformStatus": {
+        "server": "available",
+        "website": "available",
+        "mobile": "in_development"
+      }
     },
     {
       "id": "sign-pdf",
       "name": "Sign PDF",
       "displayName": "Sign PDF",
       "category": "security",
-      "description": "Add digital signatures (PAdES / PKCS#7) with X.509 certificates or visual handwritten signatures.",
+      "description": "Add a visible signature or a digital signature to a PDF.",
       "icon": "pen-tool",
       "route": "/tools/sign-pdf",
       "inputTypes": [
@@ -1199,33 +1311,37 @@
       "requiresPassword": false,
       "requiresUserConfirmation": false,
       "capabilities": [
-        "visual-signature-draw",
-        "x509-pades-signature",
-        "timestamping",
-        "signature-verification"
+        "visual-signature",
+        "digital-signature",
+        "signature-check"
       ],
       "availability": "available",
       "limitations": [
-        "Cryptographic digital signatures require a valid PKCS#12 (.p12/.pfx) or X.509 certificate."
+        "A visible signature is only a picture and proves nothing about the document.",
+        "With a self-signed certificate, the identity of the signer is not verified."
       ],
       "status": "available",
       "candidateEngines": [
-        "pyHanko (backend)",
-        "Dart cryptography + pdf",
-        "PDFium visual stamps"
+        "pyHanko (server)",
+        "PDFium (mobile, pictures only)"
       ],
-      "licensingAndSecurityNotes": "Cryptographic private keys must never leave local keystore or client control.",
+      "licensingAndSecurityNotes": "pyHanko is MIT. A private key is encrypted while the job waits and deleted when it ends.",
       "acceptanceCriteria": [
         "Visual signature drawing and placement",
         "Cryptographic digital certificate timestamping (PAdES B-B to B-LT)"
-      ]
+      ],
+      "platformStatus": {
+        "server": "available",
+        "website": "available",
+        "mobile": "available"
+      }
     },
     {
       "id": "redact-pdf",
       "name": "Redact PDF",
       "displayName": "Redact PDF",
       "category": "security",
-      "description": "Permanently purge sensitive text, coordinates, and image regions (not just black overlays).",
+      "description": "Permanently remove private text or areas from a PDF.",
       "icon": "shield-alert",
       "route": "/tools/redact-pdf",
       "inputTypes": [
@@ -1246,34 +1362,38 @@
       "requiresPassword": false,
       "requiresUserConfirmation": true,
       "capabilities": [
-        "permanent-vector-purge",
-        "metadata-sanitization",
         "search-and-redact",
-        "pattern-redact"
+        "region-redaction",
+        "metadata-sanitization"
       ],
       "availability": "available",
       "limitations": [
-        "Redaction is mathematically irreversible; source data is permanently deleted."
+        "Redacted pages become images, so their text can no longer be selected.",
+        "The text search cannot see the text in scanned images. Mark the area, or run OCR first.",
+        "Redaction cannot be undone. Keep your original file.",
+        "Always check the result before you share it."
       ],
       "status": "available",
       "candidateEngines": [
-        "StandardPdfEngine (content stream purge)",
-        "pikepdf",
-        "qpdf",
-        "PDFium redaction"
+        "pikepdf and PDFium"
       ],
-      "licensingAndSecurityNotes": "CRITICAL: Must genuinely delete underlying vector text and raster data; overlaying a black box is a severe vulnerability.",
+      "licensingAndSecurityNotes": "Pages with redactions become images, and the result is searched for the removed text before it is delivered.",
       "acceptanceCriteria": [
         "Deep structural purge of underlying text stream and glyphs",
         "Sanitize PDF metadata and document change history"
-      ]
+      ],
+      "platformStatus": {
+        "server": "available",
+        "website": "available",
+        "mobile": "in_development"
+      }
     },
     {
       "id": "compare-pdf",
       "name": "Compare PDF",
       "displayName": "Compare PDF",
       "category": "security",
-      "description": "Side-by-side visual difference and structural text comparison of two document revisions.",
+      "description": "Compare two versions of a PDF and get a report of the differences in text and appearance.",
       "icon": "git-compare",
       "route": "/tools/compare-pdf",
       "inputTypes": [
@@ -1295,32 +1415,36 @@
       "requiresPassword": false,
       "requiresUserConfirmation": false,
       "capabilities": [
-        "visual-pixel-diff",
-        "text-delta-highlight",
-        "side-by-side-synchronization"
+        "text-differences",
+        "visual-differences",
+        "pdf-report"
       ],
       "availability": "available",
       "limitations": [
-        "Documents with completely different pagination require manual alignment offsets."
+        "Protected files must be unlocked first."
       ],
       "status": "available",
       "candidateEngines": [
-        "PDFium pixel diff",
-        "diff-match-patch",
-        "pdfplumber"
+        "PDFium and ReportLab (server)",
+        "PDFium (mobile)"
       ],
-      "licensingAndSecurityNotes": "Dual file processing increases memory usage proportionally.",
+      "licensingAndSecurityNotes": "PDFium is BSD-3-Clause and ReportLab BSD.",
       "acceptanceCriteria": [
         "Generate color-coded diff highlights (Green = Added, Red = Deleted)",
         "Provide side-by-side synchronized view"
-      ]
+      ],
+      "platformStatus": {
+        "server": "available",
+        "website": "available",
+        "mobile": "available"
+      }
     },
     {
       "id": "pdf-to-pdfa",
       "name": "Convert PDF to PDF/A",
       "displayName": "Convert PDF to PDF/A",
       "category": "security",
-      "description": "Transform documents into ISO-compliant PDF/A format for long-term legal archiving.",
+      "description": "Convert a PDF to PDF/A for long-term archiving. Every result is checked with veraPDF.",
       "icon": "archive",
       "route": "/tools/pdf-to-pdfa",
       "inputTypes": [
@@ -1341,40 +1465,47 @@
       "requiresPassword": false,
       "requiresUserConfirmation": false,
       "capabilities": [
-        "pdfa-1b-2b-compliance",
-        "icc-color-embedding",
-        "font-embedding-enforcement"
+        "pdfa-1b-2b-3b",
+        "verapdf-validation"
       ],
       "availability": "available",
       "limitations": [
-        "Embedded audio, video, JavaScript, and external font links must be stripped."
+        "Not every PDF can be converted. If the result does not pass the check, you receive an error and no file."
       ],
       "status": "available",
       "candidateEngines": [
-        "Ghostscript / QPDF",
-        "VeraPDF validator"
+        "pikepdf",
+        "veraPDF (validator)"
       ],
-      "licensingAndSecurityNotes": "Compliance must be formally verified against ISO 19005 specifications.",
+      "licensingAndSecurityNotes": "veraPDF is used as a separate program under MPL-2.0. Results that it rejects are not delivered.",
       "acceptanceCriteria": [
         "Embed all missing font glyphs and color profiles (ICC)",
         "Pass VeraPDF standard validation profile"
-      ]
+      ],
+      "platformStatus": {
+        "server": "available",
+        "website": "available",
+        "mobile": "in_development"
+      }
     },
     {
       "id": "scan-to-pdf",
       "name": "Scan to PDF",
       "displayName": "Scan to PDF",
       "category": "scan",
-      "description": "Capture images directly from mobile camera or scanner and compile into a searchable PDF.",
+      "description": "Turn photos or scans of a document into a PDF, with text recognition if you want it.",
       "icon": "camera",
       "route": "/tools/scan-to-pdf",
       "inputTypes": [
         "image/jpeg",
         "image/png",
-        "image/heic",
+        "image/webp",
+        "image/bmp",
         ".jpg",
+        ".jpeg",
         ".png",
-        ".heic"
+        ".webp",
+        ".bmp"
       ],
       "outputTypes": [
         "application/pdf",
@@ -1389,33 +1520,38 @@
       "requiresPassword": false,
       "requiresUserConfirmation": false,
       "capabilities": [
-        "camera-capture",
-        "perspective-correction",
-        "binarization-filter",
-        "auto-edge-detection"
+        "multiple-images",
+        "automatic-orientation",
+        "text-recognition"
       ],
       "availability": "available",
       "limitations": [
-        "Camera capture requires mobile hardware camera and scoped permissions."
+        "The website uses images that you choose. It does not use your camera.",
+        "At most 10 images at a time.",
+        "Recognized text can contain mistakes."
       ],
       "status": "available",
       "candidateEngines": [
-        "ML Kit Document Scanner (mobile)",
-        "Tesseract OCR",
-        "PDFium"
+        "Pillow, pikepdf and Tesseract (server)",
+        "PDFium (mobile)"
       ],
-      "licensingAndSecurityNotes": "Mobile camera permissions must be scoped; temporary frames wiped immediately from disk.",
+      "licensingAndSecurityNotes": "Tesseract is Apache-2.0 and runs as a separate program on the same server.",
       "acceptanceCriteria": [
         "Automatic edge detection and perspective correction",
         "Clean contrast and compression optimization"
-      ]
+      ],
+      "platformStatus": {
+        "server": "available",
+        "website": "available",
+        "mobile": "available"
+      }
     },
     {
       "id": "ocr-pdf",
       "name": "OCR PDF",
       "displayName": "OCR PDF",
       "category": "scan",
-      "description": "Extract text and embed an invisible searchable text layer over scanned PDF pages.",
+      "description": "Recognize the text on scanned pages, so that it can be searched and copied.",
       "icon": "search",
       "route": "/tools/ocr-pdf",
       "inputTypes": [
@@ -1436,32 +1572,36 @@
       "requiresPassword": false,
       "requiresUserConfirmation": false,
       "capabilities": [
-        "invisible-text-overlay",
-        "multi-language-support",
-        "hocr-generation"
+        "invisible-text-layer",
+        "english-and-tamil",
+        "page-range"
       ],
       "availability": "available",
       "limitations": [
-        "High-resolution OCR processing is CPU and memory intensive."
+        "Recognized text can contain mistakes.",
+        "Pages that already have text are left as they are."
       ],
       "status": "available",
       "candidateEngines": [
-        "StandardPdfEngine (invisible text layer overlay)",
-        "Tesseract OCR",
-        "ocrmypdf (backend)"
+        "PDFium, Tesseract and pikepdf"
       ],
-      "licensingAndSecurityNotes": "Tesseract is Apache 2.0. Large language traineddata files must be downloaded on demand.",
+      "licensingAndSecurityNotes": "Tesseract is Apache-2.0 and runs as a separate program on the same server.",
       "acceptanceCriteria": [
         "Produce searchable, selectable PDF text layer",
         "Maintain coordinate alignment with original scanned glyphs"
-      ]
+      ],
+      "platformStatus": {
+        "server": "available",
+        "website": "available",
+        "mobile": "in_development"
+      }
     },
     {
       "id": "ai-summarizer",
       "name": "AI Summarizer",
       "displayName": "AI Summarizer",
       "category": "ai",
-      "description": "Generate key summaries, action points, and executive takeaways from document text.",
+      "description": "Get a short summary of a document, written by an AI.",
       "icon": "sparkles",
       "route": "/tools/ai-summarizer",
       "inputTypes": [
@@ -1469,8 +1609,6 @@
         ".pdf"
       ],
       "outputTypes": [
-        "application/json",
-        ".json",
         "text/plain",
         ".txt"
       ],
@@ -1478,37 +1616,41 @@
         "local",
         "server"
       ],
-      "requiresNetwork": false,
+      "requiresNetwork": true,
       "supportsBatch": false,
       "preservesOriginal": true,
       "requiresPassword": false,
       "requiresUserConfirmation": true,
       "capabilities": [
-        "executive-summary",
-        "bulleted-takeaways",
-        "q-and-a-extraction"
+        "summary-length",
+        "long-documents"
       ],
-      "availability": "planned",
+      "availability": "in_development",
       "limitations": [
-        "On-device models (LiteRT/Nano) have context length limits; cloud fallback requires consent."
+        "The text of the document is sent to an AI provider, only after you agree.",
+        "The summary can contain mistakes. Compare it with the document."
       ],
-      "status": "planned",
+      "status": "in_development",
       "candidateEngines": [
-        "On-device Gemini Nano / LiteRT (mobile)",
-        "Gemini API (server-side with explicit user consent)"
+        "Provider with an OpenAI-compatible API"
       ],
-      "licensingAndSecurityNotes": "Requires explicit opt-in dialog before transmitting any document text off-device.",
+      "licensingAndSecurityNotes": "Text is sent only with the user's consent each time.",
       "acceptanceCriteria": [
         "Strict consent boundary check prior to invocation",
         "Produce bulleted summaries and section breakdowns"
-      ]
+      ],
+      "platformStatus": {
+        "server": "in_development",
+        "website": "in_development",
+        "mobile": "planned"
+      }
     },
     {
       "id": "translate-pdf",
       "name": "Translate PDF",
       "displayName": "Translate PDF",
       "category": "ai",
-      "description": "Translate document text between languages while preserving original layout and styles.",
+      "description": "Translate the text of a document with an AI into a new PDF.",
       "icon": "languages",
       "route": "/tools/translate-pdf",
       "inputTypes": [
@@ -1523,30 +1665,35 @@
         "local",
         "server"
       ],
-      "requiresNetwork": false,
+      "requiresNetwork": true,
       "supportsBatch": false,
       "preservesOriginal": true,
       "requiresPassword": false,
       "requiresUserConfirmation": true,
       "capabilities": [
-        "multi-language-translation",
-        "layout-preservation",
-        "font-glyph-fallback"
+        "indian-languages",
+        "long-documents"
       ],
-      "availability": "planned",
+      "availability": "in_development",
       "limitations": [
-        "Translated text expansion/contraction may require font size auto-scaling."
+        "The text of the document is sent to an AI provider, only after you agree.",
+        "The layout and images of the original are not kept, and the translation can contain mistakes."
       ],
-      "status": "planned",
+      "status": "in_development",
       "candidateEngines": [
-        "ML Kit On-Device Translation (mobile)",
-        "Cloud Translation API (server-side)"
+        "Provider with an OpenAI-compatible API",
+        "ReportLab"
       ],
-      "licensingAndSecurityNotes": "Privacy warning must precede remote translation; on-device model preferred for offline use.",
+      "licensingAndSecurityNotes": "Text is sent only with the user's consent each time.",
       "acceptanceCriteria": [
         "Replace source text with target translation in corresponding coordinate boxes",
         "Graceful fallback if target font lacks required glyphs"
-      ]
+      ],
+      "platformStatus": {
+        "server": "in_development",
+        "website": "in_development",
+        "mobile": "planned"
+      }
     }
   ]
 }

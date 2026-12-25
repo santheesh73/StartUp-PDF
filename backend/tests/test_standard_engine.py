@@ -21,7 +21,7 @@ async def test_standard_engine_supports_rotate_pdf() -> None:
     assert engine.supports_tool("watermark") is True
     assert engine.supports_tool("crop-pdf") is True
     assert engine.supports_tool("pdf-to-jpg") is True
-    assert engine.supports_tool("compress-pdf") is False
+    assert engine.supports_tool("compress-pdf") is True
     assert engine.supports_tool("ocr-pdf") is True
 
 

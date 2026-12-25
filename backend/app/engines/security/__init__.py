@@ -1,4 +1,4 @@
-"""Security, Repair, Encryption, Redaction, and OCR Subsystem."""
+"""Signatures, comparison and security inspection."""
 
 from app.engines.security.comparison import (
     ComparisonError,
@@ -8,12 +8,6 @@ from app.engines.security.comparison import (
     PdfComparisonEngine,
     TextDiffChunk,
 )
-from app.engines.security.crypto import (
-    DecryptionResult,
-    EncryptionResult,
-    PdfSecurityEngine,
-    SecurityError,
-)
 from app.engines.security.inspection import (
     ActiveContentIndicators,
     DecodedPermissions,
@@ -21,21 +15,6 @@ from app.engines.security.inspection import (
     PdfSecurityInspectionEngine,
     SecurityInspectionError,
     SecurityRiskIndicator,
-)
-from app.engines.security.ocr import (
-    DocumentInspectionResult,
-    OcrEngineAdapter,
-    OcrResult,
-)
-from app.engines.security.redaction import (
-    PdfRedactionEngine,
-    RedactionError,
-    RedactionResult,
-)
-from app.engines.security.repair import (
-    PdfRepairEngine,
-    RepairError,
-    RepairResult,
 )
 from app.engines.security.signatures import (
     DigitalSignatureOptions,
@@ -47,19 +26,6 @@ from app.engines.security.signatures import (
 )
 
 __all__ = [
-    "PdfRepairEngine",
-    "RepairResult",
-    "RepairError",
-    "PdfSecurityEngine",
-    "EncryptionResult",
-    "DecryptionResult",
-    "SecurityError",
-    "PdfRedactionEngine",
-    "RedactionResult",
-    "RedactionError",
-    "OcrEngineAdapter",
-    "OcrResult",
-    "DocumentInspectionResult",
     "PdfSignatureEngine",
     "SignatureError",
     "VisualSignatureOptions",

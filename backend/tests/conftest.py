@@ -1,4 +1,5 @@
 import sys
+import threading
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -9,10 +10,10 @@ from fastapi.testclient import TestClient
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from app.api import deps
-from app.api.v1.endpoints import jobs as jobs_endpoint
 from app.core.config import settings
 from app.db import database as db_module
 from app.main import app
+from app.worker import Worker
 
 
 @pytest.fixture(autouse=True)
@@ -32,6 +33,9 @@ def isolated_test_environment(tmp_path: Path) -> Iterator[None]:
     settings.TEMP_STORAGE_DIR = str(test_temp)
     settings.DB_PATH = str(test_db)
 
+    # Lifecycle tests may use tools that have not passed their gate yet
+    settings.ALLOW_UNVERIFIED_TOOLS = True
+
     db_module._default_db = None
     for fn in (
         deps.get_storage,
@@ -43,19 +47,13 @@ def isolated_test_environment(tmp_path: Path) -> Iterator[None]:
     ):
         fn.cache_clear()
 
-    # Keep module-level test alias synchronized with fresh isolated JobService
-    # Mutate _job_store in place so existing `from ... import _job_store` bindings stay valid
-    jobs_endpoint._job_store.clear()
-    fresh_job_svc = deps.get_job_service()
-    fresh_job_svc._job_store = jobs_endpoint._job_store
-    jobs_endpoint.job_service = fresh_job_svc
-
     try:
         yield
     finally:
         settings.STORAGE_DIR = orig_storage
         settings.TEMP_STORAGE_DIR = orig_temp
         settings.DB_PATH = orig_db
+        settings.ALLOW_UNVERIFIED_TOOLS = False
         db_module._default_db = None
         for fn in (
             deps.get_storage,
@@ -69,5 +67,22 @@ def isolated_test_environment(tmp_path: Path) -> Iterator[None]:
 
 
 @pytest.fixture
-def client() -> TestClient:
-    return TestClient(app)
+def no_worker() -> None:
+    """Jobs stay queued because nothing processes them."""
+
+
+@pytest.fixture
+def client(request: pytest.FixtureRequest) -> Iterator[TestClient]:
+    """The API, with a real worker beside it unless the test asks for `no_worker`."""
+    if "no_worker" in request.fixturenames:
+        yield TestClient(app)
+        return
+    worker = Worker(poll_seconds=0.02)
+    thread = threading.Thread(target=worker.run)
+    worker.repo.heartbeat(worker.id)  # It is running before the first request
+    thread.start()
+    try:
+        yield TestClient(app)
+    finally:
+        worker.stopping.set()
+        thread.join()

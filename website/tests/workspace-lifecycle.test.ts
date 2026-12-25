@@ -17,7 +17,7 @@ describe("Workspace End-to-End Processing Lifecycle Tests", () => {
   });
 
   it("completes full happy-path lifecycle: validate -> upload -> create -> poll -> download", async () => {
-    const tool = getToolById("rotate-pdf");
+    const tool = getToolById("organize-pages");
     expect(tool?.isOnlineSupported).toBe(true);
 
     // 1. Client-Side Validation
@@ -195,35 +195,26 @@ describe("Workspace End-to-End Processing Lifecycle Tests", () => {
     expect(job.status).toBe("expired");
   });
 
-  it("handles backend engine under evaluation for unintegrated tools", async () => {
-    const jobId = "66666666-6666-6666-6666-666666666666";
-
+  it("reports a tool that the server refuses as not available", async () => {
     globalThis.fetch = vi.fn().mockResolvedValue({
-      ok: true,
+      ok: false,
+      status: 422,
       headers: new Headers({ "content-type": "application/json" }),
       json: async () => ({
-        jobId,
-        toolId: "merge-pdf",
-        status: "queued",
-        progressPercent: 0,
-        createdAt: new Date().toISOString(),
-        error: {
-          code: "ENGINE_UNDER_EVALUATION",
-          message: "Tool 'merge-pdf' is valid but underlying processing engine is under evaluation.",
-          details: { candidateEngines: ["pikepdf", "qpdf", "PDFium"] },
-          retryable: false,
-        },
+        code: "TOOL_NOT_AVAILABLE",
+        message: "The tool 'ai-summarizer' is not available on this server.",
+        details: { toolId: "ai-summarizer" },
+        retryable: false,
       }),
     });
 
-    const job = await client.createJob({
-      toolId: "merge-pdf",
-      parameters: {},
-      files: [{ fileId: "123e4567-e89b-12d3-a456-426614174000", filename: "doc.pdf" }],
-    });
-
-    expect(job.error?.code).toBe("ENGINE_UNDER_EVALUATION");
-    expect(job.error?.retryable).toBe(false);
+    await expect(
+      client.createJob({
+        toolId: "ai-summarizer",
+        parameters: {},
+        files: [{ fileId: "123e4567-e89b-12d3-a456-426614174000", filename: "doc.pdf" }],
+      })
+    ).rejects.toMatchObject({ code: "TOOL_NOT_AVAILABLE", retryable: false });
   });
 
   it("handles network failure and raises typed retryable ApiError", async () => {

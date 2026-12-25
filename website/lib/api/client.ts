@@ -64,12 +64,44 @@ import {
 import { isPdfSignatureValid, sanitizeFilename } from "../validation";
 
 const DEFAULT_TIMEOUT_MS = 30_000;
+// A 50 MB file takes minutes on a slow connection
+const TRANSFER_TIMEOUT_MS = 15 * 60_000;
+const MAX_POLL_FAILURES = 5;
+
+type Send = (url: string, init: RequestInit) => Promise<Response>;
+
+/** fetch() cannot report how much of a request has been sent, so uploads use XMLHttpRequest. */
+function sendWithProgress(onProgress: (fraction: number) => void): Send {
+  return (url, init) =>
+    new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open(init.method ?? "GET", url);
+      new Headers(init.headers).forEach((value, name) => xhr.setRequestHeader(name, value));
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable) onProgress(event.loaded / event.total);
+      };
+      xhr.onload = () =>
+        resolve(
+          new Response(xhr.responseText, {
+            status: xhr.status,
+            headers: { "content-type": xhr.getResponseHeader("content-type") ?? "" },
+          })
+        );
+      xhr.onerror = () => reject(new TypeError("The upload was interrupted."));
+      xhr.onabort = () => reject(new DOMException("Aborted", "AbortError"));
+      init.signal?.addEventListener("abort", () => xhr.abort(), { once: true });
+      xhr.send(init.body as FormData);
+    });
+}
 
 export class StartupPdfApiClient {
   private readonly baseUrl: string;
   private readonly timeoutMs: number;
   private readonly defaultHeaders: Record<string, string>;
   private authToken: string | null;
+  private refreshing: Promise<boolean> | null = null;
+  /** Called when a request needs a sign-in and the session could not be renewed. */
+  onSignInNeeded: (() => void) | null = null;
 
   constructor(config: ApiClientConfig = {}) {
     // Configurable API base URL: check config -> NEXT_PUBLIC_API_BASE_URL -> NEXT_PUBLIC_API_URL -> /api/v1
@@ -103,12 +135,60 @@ export class StartupPdfApiClient {
     return this.authToken ? { Authorization: `Bearer ${this.authToken}` } : {};
   }
 
+  /** Send a request. If the access token has expired, renew it once and send again. */
+  private async authorizedFetch(
+    url: string,
+    init: RequestInit,
+    send: Send = (u, i) => fetch(u, i)
+  ): Promise<Response> {
+    const attempt = () =>
+      send(url, {
+        ...init,
+        headers: { ...(init.headers as Record<string, string>), ...this.buildAuthHeaders() },
+      });
+    const token = this.authToken;
+    const response = await attempt();
+    if (response.status !== 401) return response;
+    // Another request may have renewed the token in the meantime
+    if (this.authToken === token && !(await this.renewSession())) {
+      this.onSignInNeeded?.();
+      return response;
+    }
+    return attempt();
+  }
+
+  /** Renew the session with the cookie. Returns false if there is no valid session. */
+  renewSession(): Promise<boolean> {
+    const renew = async () => {
+      try {
+        await this.refreshSession();
+        return true;
+      } catch (err) {
+        if (err instanceof ApiError && [400, 401, 403, 422].includes(err.status)) {
+          this.setAuthToken(null);
+          return false;
+        }
+        throw err;
+      }
+    };
+    // A refresh token works once, so two tabs must not use it at the same time
+    const locks = typeof navigator === "undefined" ? undefined : navigator.locks;
+    this.refreshing ??= (
+      locks ? locks.request("startup-pdf-session", renew).then((renewed) => renewed) : renew()
+    ).finally(() => {
+      this.refreshing = null;
+    });
+    return this.refreshing;
+  }
+
   private async request<T>(
     path: string,
-    options: RequestInit & { timeoutMs?: number } = {}
+    options: RequestInit & { timeoutMs?: number; send?: Send } = {}
   ): Promise<T> {
     const url = `${this.baseUrl}${path.startsWith("/") ? path : `/${path}`}`;
-    const timeout = options.timeoutMs ?? this.timeoutMs;
+    const { timeoutMs, send, ...init } = options;
+    const timeout = timeoutMs ?? this.timeoutMs;
+    const usesCookie = /^\/auth\/(login|refresh|logout)$/.test(path);
 
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), timeout);
@@ -119,15 +199,18 @@ export class StartupPdfApiClient {
     }
 
     try {
-      const response = await fetch(url, {
-        ...options,
+      const prepared: RequestInit = {
+        ...init,
         signal: controller.signal,
-        headers: {
-          ...this.defaultHeaders,
-          ...this.buildAuthHeaders(),
-          ...options.headers,
-        },
-      });
+        headers: { ...this.defaultHeaders, ...(options.headers as Record<string, string>) },
+      };
+      const response = usesCookie
+        ? await fetch(url, {
+            ...prepared,
+            credentials: "include",
+            headers: { ...prepared.headers, ...this.buildAuthHeaders() },
+          })
+        : await this.authorizedFetch(url, prepared, send);
 
       const contentType = response.headers.get("content-type") || "";
       const isJson = contentType.includes("application/json");
@@ -186,8 +269,10 @@ export class StartupPdfApiClient {
       }
       if (err instanceof Error && err.name === "AbortError") {
         throw new ApiError({
-          code: "REQUEST_TIMEOUT",
-          message: `Request timed out after ${timeout}ms`,
+          code: options.signal?.aborted ? "REQUEST_ABORTED" : "REQUEST_TIMEOUT",
+          message: options.signal?.aborted
+            ? "The request was cancelled."
+            : "The server did not answer in time.",
           status: 408,
           retryable: true,
         });
@@ -236,16 +321,11 @@ export class StartupPdfApiClient {
   }
 
   /**
-   * Rotate refresh token and update the in-memory Bearer access token.
+   * Get a new access token with the refresh token, which only the browser's cookie holds.
    */
-  async refreshSession(
-    refreshToken: string,
-    signal?: AbortSignal
-  ): Promise<AuthLoginResponse> {
+  async refreshSession(signal?: AbortSignal): Promise<AuthLoginResponse> {
     const res = await this.request<AuthLoginResponse>("/auth/refresh", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ refreshToken }),
       signal,
     });
     this.setAuthToken(res.accessToken);
@@ -359,7 +439,11 @@ export class StartupPdfApiClient {
   async uploadFile(
     file: File | Blob,
     filename?: string,
-    options: { correlationId?: string; signal?: AbortSignal } = {}
+    options: {
+      correlationId?: string;
+      signal?: AbortSignal;
+      onProgress?: (fraction: number) => void;
+    } = {}
   ): Promise<FileUploadResponse> {
     const formData = new FormData();
     if (typeof File !== "undefined" && file instanceof File) {
@@ -378,6 +462,8 @@ export class StartupPdfApiClient {
       headers,
       body: formData,
       signal: options.signal,
+      timeoutMs: TRANSFER_TIMEOUT_MS,
+      send: options.onProgress ? sendWithProgress(options.onProgress) : undefined,
     });
     return FileUploadResponseSchema.parse(raw);
   }
@@ -681,6 +767,7 @@ export class StartupPdfApiClient {
 
     let currentDelay = intervalMs;
     let attempts = 0;
+    let failures = 0;
 
     while (attempts < maxAttempts) {
       if (options.signal?.aborted) {
@@ -692,15 +779,23 @@ export class StartupPdfApiClient {
         });
       }
 
-      const job = await this.getJob(jobId, options.signal);
-      options.onProgress?.(job);
+      let job: JobResponse | null = null;
+      try {
+        job = await this.getJob(jobId, options.signal);
+        failures = 0;
+      } catch (err) {
+        // The job goes on while the connection is interrupted
+        const retry = err instanceof ApiError && err.retryable && !options.signal?.aborted;
+        if (!retry || ++failures >= MAX_POLL_FAILURES) throw err;
+      }
+      if (job) options.onProgress?.(job);
 
       if (
-        job.status === "succeeded" ||
-        job.status === "failed" ||
-        job.status === "cancelled" ||
-        job.status === "expired" ||
-        job.status === "completed"
+        job?.status === "succeeded" ||
+        job?.status === "failed" ||
+        job?.status === "cancelled" ||
+        job?.status === "expired" ||
+        job?.status === "completed"
       ) {
         return job;
       }
@@ -756,20 +851,17 @@ export class StartupPdfApiClient {
     options: DownloadOptions = {}
   ): Promise<DownloadResult> {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), this.timeoutMs);
+    const timeout = setTimeout(() => controller.abort(), TRANSFER_TIMEOUT_MS);
 
     if (options.signal) {
       options.signal.addEventListener("abort", () => controller.abort());
     }
 
     try {
-      const response = await fetch(url, {
+      const response = await this.authorizedFetch(url, {
         method: "GET",
         signal: controller.signal,
-        headers: {
-          Accept: "application/pdf, application/octet-stream",
-          ...this.buildAuthHeaders(),
-        },
+        headers: { Accept: "*/*" },
       });
 
       if (!response.ok) {
@@ -797,26 +889,24 @@ export class StartupPdfApiClient {
 
       let filename = options.overrideFilename;
       if (!filename) {
-        const disposition = response.headers.get("content-disposition");
-        if (disposition) {
-          const match = disposition.match(/filename=["']?([^"';]+)["']?/i);
-          if (match && match[1]) {
-            filename = match[1].trim();
-          }
-        }
+        const disposition = response.headers.get("content-disposition") ?? "";
+        const encoded = disposition.match(/filename\*=UTF-8''([^;]+)/i);
+        const plain = disposition.match(/filename=["']?([^"';]+)["']?/i);
+        filename = encoded ? decodeURIComponent(encoded[1]) : plain?.[1].trim();
       }
       filename = sanitizeFilename(filename || `startup_pdf_${artifactId.slice(0, 8)}.pdf`);
 
       const blob = await response.blob();
-      let isValidPdf = true;
+      const type = response.headers.get("content-type") ?? "application/pdf";
+      let isValidPdf = type.includes("application/pdf");
 
-      if (options.validatePdfSignature !== false) {
+      if (isValidPdf && options.validatePdfSignature !== false) {
         const buffer = await blob.slice(0, 1024).arrayBuffer();
         isValidPdf = isPdfSignatureValid(buffer);
         if (!isValidPdf) {
           throw new ApiError({
             code: "CORRUPTED_OUTPUT_SIGNATURE",
-            message: "Downloaded document failed ISO 32000-1 %PDF- signature validation.",
+            message: "The downloaded file is not a PDF. Try the download again.",
             status: 502,
             retryable: false,
           });

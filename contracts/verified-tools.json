@@ -1,0 +1,434 @@
+{
+  "description": "Evidence that a tool works on a platform. A tool may be 'available' on a platform only if every test listed here exists and passes. The website runs its tools on the server, so its evidence includes the server tests.",
+  "tools": {
+    "merge-pdf": {
+      "server": [
+        "backend/tests/real/test_page_tools.py::test_merge_real_files",
+        "backend/tests/real/test_page_tools.py::test_merge_keeps_bookmarks_and_links_real_files",
+        "backend/tests/real/test_page_tools.py::test_merge_two_forms_with_equal_names_real_files",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::merge-pdf joins two files in the chosen order"
+      ],
+      "mobile": [
+        "mobile/test/engine/page_tools_test.dart::keeps the size, rotation and look of all files in order",
+        "mobile/test/engine/page_tools_test.dart::every tool refuses protected and damaged files and writes nothing",
+        "mobile/test/features/app_test.dart::works from the first tap to the saved file"
+      ]
+    },
+    "split-pdf": {
+      "server": [
+        "backend/tests/real/test_page_tools.py::test_deleted_pages_leave_no_trace_real_files",
+        "backend/tests/real/test_page_tools.py::test_remaining_bookmarks_still_work_real_files",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::split-pdf returns one file per range"
+      ],
+      "mobile": [
+        "mobile/test/engine/page_tools_test.dart::split-pdf, extract-pages, remove-pages leave nothing behind",
+        "mobile/test/engine/page_tools_test.dart::every tool refuses protected and damaged files and writes nothing",
+        "mobile/test/features/app_test.dart::works from the first tap to the saved file"
+      ]
+    },
+    "extract-pages": {
+      "server": [
+        "backend/tests/real/test_page_tools.py::test_deleted_pages_leave_no_trace_real_files",
+        "backend/tests/real/test_page_tools.py::test_remaining_bookmarks_still_work_real_files",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::extract-pages keeps only the chosen page"
+      ],
+      "mobile": [
+        "mobile/test/engine/page_tools_test.dart::split-pdf, extract-pages, remove-pages leave nothing behind",
+        "mobile/test/engine/page_tools_test.dart::extract-pages writes one file per page",
+        "mobile/test/engine/page_tools_test.dart::every tool refuses protected and damaged files and writes nothing",
+        "mobile/test/features/app_test.dart::works from the first tap to the saved file"
+      ]
+    },
+    "remove-pages": {
+      "server": [
+        "backend/tests/real/test_page_tools.py::test_deleted_pages_leave_no_trace_real_files",
+        "backend/tests/real/test_page_tools.py::test_removing_the_form_page_removes_its_values_real_files",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::remove-pages leaves nothing of the page in the file"
+      ],
+      "mobile": [
+        "mobile/test/engine/page_tools_test.dart::split-pdf, extract-pages, remove-pages leave nothing behind",
+        "mobile/test/engine/page_tools_test.dart::remove-pages keeps at least one page",
+        "mobile/test/engine/page_tools_test.dart::every tool refuses protected and damaged files and writes nothing",
+        "mobile/test/features/app_test.dart::works from the first tap to the saved file"
+      ]
+    },
+    "organize-pages": {
+      "server": [
+        "backend/tests/real/test_page_tools.py::test_organize_real_files",
+        "backend/tests/real/test_organize.py::test_organize_pages_real_files",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::organize-pages puts the pages in the new order"
+      ],
+      "mobile": [
+        "mobile/test/engine/page_tools_test.dart::organize-pages and rotate-pdf",
+        "mobile/test/engine/page_tools_test.dart::organize-pages needs every page once",
+        "mobile/test/engine/page_tools_test.dart::every tool refuses protected and damaged files and writes nothing",
+        "mobile/test/features/app_test.dart::works from the first tap to the saved file"
+      ]
+    },
+    "rotate-pdf": {
+      "server": [
+        "backend/tests/real/test_page_tools.py::test_rotate_real_files",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::rotate-pdf turns only the chosen page"
+      ],
+      "mobile": [
+        "mobile/test/engine/page_tools_test.dart::organize-pages and rotate-pdf",
+        "mobile/test/engine/page_tools_test.dart::every tool refuses protected and damaged files and writes nothing",
+        "mobile/test/features/app_test.dart::works from the first tap to the saved file"
+      ]
+    },
+    "crop-pdf": {
+      "server": [
+        "backend/tests/real/test_page_tools.py::test_crop_real_files",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::crop-pdf makes the page smaller"
+      ],
+      "mobile": [
+        "mobile/test/engine/content_tools_test.dart::crop-pdf cuts what the user sees",
+        "mobile/test/engine/page_tools_test.dart::every tool refuses protected and damaged files and writes nothing",
+        "mobile/test/features/app_test.dart::works from the first tap to the saved file"
+      ]
+    },
+    "page-numbers": {
+      "server": [
+        "backend/tests/real/test_page_tools.py::test_page_numbers_real_files",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::page-numbers writes a number on every page"
+      ],
+      "mobile": [
+        "mobile/test/engine/content_tools_test.dart::page-numbers and watermark are visible in the right place",
+        "mobile/test/engine/page_tools_test.dart::every tool refuses protected and damaged files and writes nothing",
+        "mobile/test/features/app_test.dart::works from the first tap to the saved file"
+      ]
+    },
+    "watermark": {
+      "server": [
+        "backend/tests/real/test_page_tools.py::test_watermark_real_files",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::watermark writes the text on every page"
+      ],
+      "mobile": [
+        "mobile/test/engine/content_tools_test.dart::page-numbers and watermark are visible in the right place",
+        "mobile/test/engine/content_tools_test.dart::a long watermark fits on the page",
+        "mobile/test/engine/page_tools_test.dart::every tool refuses protected and damaged files and writes nothing",
+        "mobile/test/features/app_test.dart::works from the first tap to the saved file"
+      ]
+    },
+    "compress-pdf": {
+      "server": [
+        "backend/tests/real/test_document_tools.py::test_compress_real_files",
+        "backend/tests/real/test_document_tools.py::test_compress_large_photo_real_files",
+        "backend/tests/real/test_document_tools.py::test_compress_never_returns_a_damaged_file",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::compress-pdf reports the size that it reached"
+      ],
+      "mobile": [
+        "mobile/test/engine/image_tools_test.dart::compress-pdf never makes a file larger",
+        "mobile/test/engine/image_tools_test.dart::compress-pdf makes a file with photos much smaller",
+        "mobile/test/engine/page_tools_test.dart::every tool refuses protected and damaged files and writes nothing",
+        "mobile/test/features/app_test.dart::works from the first tap to the saved file"
+      ]
+    },
+    "repair-pdf": {
+      "server": [
+        "backend/tests/real/test_security_tools.py::test_repair_damaged_real_files",
+        "backend/tests/real/test_security_tools.py::test_repair_keeps_good_real_files",
+        "backend/tests/real/test_security_tools.py::test_repair_hopeless_files"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::repair-pdf recovers damaged files and names what is lost"
+      ]
+    },
+    "protect-pdf": {
+      "server": [
+        "backend/tests/real/test_security_tools.py::test_protect_and_unlock_real_files",
+        "backend/tests/real/test_security_tools.py::test_protect_title_is_unreadable_real_files",
+        "backend/tests/real/test_security_tools.py::test_protect_permissions_real_files",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::protect-pdf encrypts and unlock-pdf opens the result again"
+      ]
+    },
+    "unlock-pdf": {
+      "server": [
+        "backend/tests/real/test_security_tools.py::test_unlock_real_files",
+        "backend/tests/real/test_security_tools.py::test_unlock_wrong_password_real_files",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::protect-pdf encrypts and unlock-pdf opens the result again"
+      ],
+      "mobile": [
+        "mobile/test/engine/page_tools_test.dart::says when there is no protection",
+        "mobile/test/engine/page_tools_test.dart::encrypted_aes256.pdf",
+        "mobile/test/engine/page_tools_test.dart::every tool refuses protected and damaged files and writes nothing",
+        "mobile/test/features/app_test.dart::works from the first tap to the saved file"
+      ]
+    },
+    "redact-pdf": {
+      "server": [
+        "backend/tests/real/test_security_tools.py::test_redact_text_real_files",
+        "backend/tests/real/test_security_tools.py::test_redact_covers_the_right_place_real_files",
+        "backend/tests/real/test_security_tools.py::test_redact_regions_real_files",
+        "backend/tests/real/test_security_tools.py::test_redact_nothing_found_real_files",
+        "backend/tests/real/test_security_tools.py::test_redact_form_values_real_files",
+        "backend/tests/real/test_security_tools.py::test_redact_only_hidden_text_real_files",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::redact-pdf removes the text from the whole file",
+        "website/e2e/tools.spec.ts::redact-pdf fails when the text is not in the document"
+      ]
+    },
+    "sign-pdf": {
+      "server": [
+        "backend/tests/real/test_document_tools.py::test_sign_digitally_real_files",
+        "backend/tests/real/test_document_tools.py::test_sign_visually_real_files",
+        "backend/tests/real/test_document_tools.py::test_sign_with_own_certificate_real_files",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::sign-pdf adds a digital signature that the website can check"
+      ],
+      "mobile": [
+        "mobile/test/engine/content_tools_test.dart::sign-pdf puts the signature at the chosen place",
+        "mobile/test/engine/page_tools_test.dart::every tool refuses protected and damaged files and writes nothing",
+        "mobile/test/features/app_test.dart::works from the first tap to the saved file"
+      ]
+    },
+    "compare-pdf": {
+      "server": [
+        "backend/tests/real/test_document_tools.py::test_compare_same_file_real_files",
+        "backend/tests/real/test_document_tools.py::test_compare_changes_real_files",
+        "backend/tests/real/test_document_tools.py::test_compare_inserted_page_real_files",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::compare-pdf reports the differences"
+      ],
+      "mobile": [
+        "mobile/test/engine/content_tools_test.dart::finds no difference in the same file",
+        "mobile/test/engine/content_tools_test.dart::finds changed text and changed looks",
+        "mobile/test/engine/page_tools_test.dart::every tool refuses protected and damaged files and writes nothing",
+        "mobile/test/features/app_test.dart::works from the first tap to the saved file"
+      ]
+    },
+    "pdf-to-jpg": {
+      "server": [
+        "backend/tests/real/test_document_tools.py::test_pdf_to_jpg_real_files",
+        "backend/tests/real/test_document_tools.py::test_pdf_to_jpg_selected_page_real_files",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::pdf-to-jpg returns one image per page"
+      ],
+      "mobile": [
+        "mobile/test/engine/image_tools_test.dart::pdf-to-jpg shows the real page",
+        "mobile/test/engine/page_tools_test.dart::every tool refuses protected and damaged files and writes nothing",
+        "mobile/test/features/app_test.dart::works from the first tap to the saved file"
+      ]
+    },
+    "jpg-to-pdf": {
+      "server": [
+        "backend/tests/real/test_document_tools.py::test_images_to_pdf_match_the_source_real_files",
+        "backend/tests/real/test_document_tools.py::test_images_with_margin_and_page_size_real_files"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::jpg-to-pdf makes a page of an image"
+      ],
+      "mobile": [
+        "mobile/test/engine/image_tools_test.dart::jpg-to-pdf shows every kind of picture",
+        "mobile/test/engine/image_tools_test.dart::jpg-to-pdf reads WebP and grey pictures",
+        "mobile/test/engine/image_tools_test.dart::jpg-to-pdf turns phone photos upright",
+        "mobile/test/engine/image_tools_test.dart::jpg-to-pdf puts transparent pictures on white",
+        "mobile/test/features/app_test.dart::works from the first tap to the saved file"
+      ]
+    },
+    "scan-to-pdf": {
+      "server": [
+        "backend/tests/real/test_document_tools.py::test_images_to_pdf_match_the_source_real_files",
+        "backend/tests/real/test_document_tools.py::test_scan_to_pdf_with_ocr_real_files"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::scan-to-pdf makes a page of a photo"
+      ],
+      "mobile": [
+        "mobile/test/engine/image_tools_test.dart::scan-to-pdf turns pages and cleans the background",
+        "mobile/test/features/app_test.dart::works from the first tap to the saved file"
+      ]
+    },
+    "ocr-pdf": {
+      "server": [
+        "backend/tests/real/test_document_tools.py::test_ocr_scan_real_files",
+        "backend/tests/real/test_document_tools.py::test_ocr_text_lies_on_the_words_real_files",
+        "backend/tests/real/test_document_tools.py::test_ocr_tamil_real_files",
+        "backend/tests/real/test_document_tools.py::test_ocr_refuses_real_files",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::ocr-pdf makes the words of a scan searchable"
+      ]
+    },
+    "pdf-to-pdfa": {
+      "server": [
+        "backend/tests/real/test_pdfa.py::test_result_is_pdfa_and_looks_the_same",
+        "backend/tests/real/test_pdfa.py::test_nothing_is_claimed_without_the_validator",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::pdf-to-pdfa returns a file that names its level"
+      ]
+    },
+    "edit-pdf": {
+      "server": [
+        "backend/tests/real/test_edit_tools.py::test_edit_text_and_shapes_real_files",
+        "backend/tests/real/test_edit_tools.py::test_every_shape_is_visible_at_its_place_real_files",
+        "backend/tests/real/test_edit_tools.py::test_insert_picture_real_files",
+        "backend/tests/real/test_edit_tools.py::test_replace_text_real_files",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::edit-pdf adds text and a drawing"
+      ],
+      "mobile": [
+        "mobile/test/engine/content_tools_test.dart::edit-pdf draws at the chosen place",
+        "mobile/test/engine/page_tools_test.dart::every tool refuses protected and damaged files and writes nothing",
+        "mobile/test/features/app_test.dart::works from the first tap to the saved file"
+      ]
+    },
+    "pdf-forms": {
+      "server": [
+        "backend/tests/real/test_edit_tools.py::test_pdf_forms_real_files",
+        "backend/tests/real/test_edit_tools.py::test_all_field_types_real_files",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::pdf-forms fills text, checkbox and dropdown fields"
+      ],
+      "mobile": [
+        "mobile/test/engine/content_tools_test.dart::fills text, checkbox and dropdown fields",
+        "mobile/test/engine/content_tools_test.dart::refuses what it cannot do",
+        "mobile/test/engine/page_tools_test.dart::every tool refuses protected and damaged files and writes nothing",
+        "mobile/test/features/app_test.dart::works from the first tap to the saved file"
+      ]
+    },
+    "word-to-pdf": {
+      "server": [
+        "backend/tests/real/test_office_tools.py::test_tamil_office_documents",
+        "backend/tests/real/test_office_tools.py::test_macros_encryption_and_foreign_files_are_refused",
+        "backend/tests/real/test_office_tools.py::test_legacy_binary_formats",
+        "backend/tests/real/test_office_tools.py::test_word_to_pdf_keeps_unicode_text_and_images",
+        "backend/tests/real/test_office_tools.py::test_documents_cannot_load_urls_or_local_files"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::word-to-pdf converts a document with Tamil text"
+      ]
+    },
+    "powerpoint-to-pdf": {
+      "server": [
+        "backend/tests/real/test_office_tools.py::test_tamil_office_documents",
+        "backend/tests/real/test_office_tools.py::test_macros_encryption_and_foreign_files_are_refused",
+        "backend/tests/real/test_office_tools.py::test_legacy_binary_formats",
+        "backend/tests/real/test_office_tools.py::test_powerpoint_to_pdf_makes_one_page_per_slide"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::powerpoint-to-pdf makes one page per slide"
+      ]
+    },
+    "excel-to-pdf": {
+      "server": [
+        "backend/tests/real/test_office_tools.py::test_tamil_office_documents",
+        "backend/tests/real/test_office_tools.py::test_macros_encryption_and_foreign_files_are_refused",
+        "backend/tests/real/test_office_tools.py::test_legacy_binary_formats",
+        "backend/tests/real/test_office_tools.py::test_excel_to_pdf_calculates_formulas_and_draws_charts",
+        "backend/tests/real/test_office_tools.py::test_excel_to_pdf_selects_sheets",
+        "backend/tests/real/test_office_tools.py::test_workbook_formulas_cannot_load_urls_or_local_files"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::excel-to-pdf converts only the chosen sheet"
+      ]
+    },
+    "html-to-pdf": {
+      "server": [
+        "backend/tests/real/test_html.py::test_a_page_is_printed_as_it_looks",
+        "backend/tests/real/test_html.py::test_nothing_inside_or_outside_can_be_reached",
+        "backend/tests/real/test_html.py::test_the_page_cannot_lead_elsewhere",
+        "backend/tests/real/test_html.py::test_scripts_do_not_run"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::html-to-pdf prints a page and reports blocked files"
+      ]
+    },
+    "pdf-to-word": {
+      "server": [
+        "backend/tests/real/test_office_tools.py::test_text_of_real_files_is_kept",
+        "backend/tests/real/test_office_tools.py::test_word_there_and_back_opens_in_libreoffice",
+        "backend/tests/real/test_office_tools.py::test_unusable_files_fail",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::pdf-to-word returns an editable document"
+      ]
+    },
+    "pdf-to-excel": {
+      "server": [
+        "backend/tests/real/test_office_tools.py::test_excel_there_and_back",
+        "backend/tests/real/test_office_tools.py::test_pdf_to_excel_ruled_table_with_typed_values",
+        "backend/tests/real/test_office_tools.py::test_pdf_to_excel_without_a_table_fails",
+        "backend/tests/real/test_office_tools.py::test_unusable_files_fail",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::pdf-to-excel returns table cells"
+      ]
+    },
+    "pdf-to-powerpoint": {
+      "server": [
+        "backend/tests/real/test_office_tools.py::test_pdf_to_powerpoint_looks_like_the_pdf",
+        "backend/tests/real/test_office_tools.py::test_text_of_real_files_is_kept",
+        "backend/tests/real/test_office_tools.py::test_unusable_files_fail",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::pdf-to-powerpoint returns one slide per page"
+      ]
+    },
+    "pdf-to-markdown": {
+      "server": [
+        "backend/tests/real/test_office_tools.py::test_pdf_to_markdown_headings_lists_and_tables",
+        "backend/tests/real/test_office_tools.py::test_text_of_real_files_is_kept",
+        "backend/tests/real/test_office_tools.py::test_unusable_files_fail",
+        "backend/tests/real/test_page_tools.py::test_lost_pages_are_never_returned_as_blank_pages"
+      ],
+      "website": [
+        "website/e2e/tools.spec.ts::pdf-to-markdown returns headings and tables"
+      ]
+    }
+  }
+}

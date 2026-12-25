@@ -1,54 +1,39 @@
-"""Capability-Aware PDF Content Editing Engine (ISO 32000-1 Permissive).
-
-Supports practical PDF content edits while being honest about PDF architecture:
-- Text overlays (positioning, multiline, alignment, Standard-14 styles, colors)
-- Optional exact-match native stream string replacement when requested & safe
-- PNG/JPEG image insertion (aspect-ratio preservation, placement, scaling)
-- Shapes & geometric vector overlays (rectangles, lines, arrows, ellipses/circles)
-- Annotations (highlight, underline, strikeout, freehand ink paths) written both visually
-  and into standard ISO 32000-1 /Annots dictionaries
-- Coordinate normalization supporting /Rotate 0, 90, 180, 270 pages
-- Non-destructive operation: always writes new output without altering source bytes
-"""
+"""Adding text, images, shapes and annotations to PDF pages."""
 
 import base64
-import io
+import binascii
 import math
-import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Any
 
-from PIL import Image
+from pikepdf import Array, Dictionary, Name, Page, Pdf
+from reportlab.lib.colors import Color, HexColor
+from reportlab.lib.utils import ImageReader
+from reportlab.pdfgen.canvas import Canvas
 
-from app.engines.conversion.pdf_extractor import (
-    decompress_flate_stream,
-    escape_pdf_literal,
-)
 from app.engines.intelligence.inspector import PdfDocumentInspectionService
-from app.engines.intelligence.validator import PdfValidationService
-from app.engines.pdf_utils import (
-    PdfStructureError,
-    extract_inline_dict,
-    extract_int,
-    extract_objects,
-    extract_rect,
-    extract_ref,
-    extract_refs_array,
-    find_catalog_id,
-    hex_to_rgb_floats,
-    normalize_visual_box_to_pdf,
-    parse_trailer_refs,
-    resolve_page_ids,
-    serialize_pdf,
-    set_dict_entry,
-    strip_dict_stream,
-    validate_pdf_header,
-)
+from app.engines.pdf.document import ToolError, document_bytes, open_document
+from app.engines.pdf.document import number as checked_number
+from app.engines.pdf.images import Renderer, decode_image
+from app.engines.pdf.overlay import Overlay
+from app.engines.pdf.pages import visual_matrix, visual_size
+from app.engines.pdf.replace import occurrences, replace_text
+from app.engines.pdf.text import draw_text, is_visible, text_width
+
+MAX_OPERATIONS = 1000
+MAX_POINTS = 20000
+SHAPES = ("rectangle", "rect", "ellipse", "circle", "line", "arrow", "freehand", "ink")
+MARKUP = {"highlight": "Highlight", "underline": "Underline", "strikeout": "StrikeOut"}
+Operation = dict[str, Any]
+Box = tuple[float, float, float, float]
+Paint = Callable[[Canvas], None]
 
 
-class PdfEditError(ValueError):
-    """Raised when an edit operation has invalid coordinates, pages, or inputs."""
+class PdfEditError(ToolError):
+    """An edit operation has a wrong value."""
+
+    default_code = "INVALID_PARAMETERS"
 
 
 @dataclass
@@ -63,37 +48,28 @@ class EditResult:
 
 
 class PdfEditingEngine:
-    """ISO 32000-1 PDF content editing engine implementing overlay and vector edits."""
-
-    SUPPORTED_FONT_VARIANTS = {
-        "regular": "Helvetica",
-        "bold": "Helvetica-Bold",
-        "italic": "Helvetica-Oblique",
-        "bold_italic": "Helvetica-BoldOblique",
-    }
-
     @classmethod
     def assess_editability(cls, content: bytes, page_number: int = 1) -> dict[str, Any]:
-        """Determine what editing modes are supported on the specified page."""
-        insp = PdfDocumentInspectionService.inspect(content)
-        if page_number < 1 or page_number > insp.pageCount:
+        """What can be edited on this page."""
+        document = PdfDocumentInspectionService.inspect(content)
+        if document.isEncrypted:
+            raise PdfEditError("Unlock the document first.", "PASSWORD_REQUIRED")
+        if page_number < 1 or page_number > document.pageCount:
             raise PdfEditError(
-                f"Page number {page_number} out of bounds (1..{insp.pageCount})."
+                f"Page number {page_number} out of bounds (1..{document.pageCount})."
             )
-        page_info = insp.pages[page_number - 1]
+        page = document.pages[page_number - 1]
         return {
             "pageNumber": page_number,
-            "hasExtractableText": page_info.hasExtractableText,
-            "appearsScanned": page_info.appearsScanned,
+            "hasExtractableText": page.hasExtractableText,
+            "appearsScanned": page.appearsScanned,
             "nativeTextReflowSupported": False,
-            "nativeExactTextReplaceSupported": (
-                page_info.hasExtractableText and not insp.isEncrypted
-            ),
-            "overlayEditingSupported": not insp.isEncrypted,
+            "nativeExactTextReplaceSupported": page.hasExtractableText,
+            "overlayEditingSupported": True,
             "limitationNote": (
-                "PDFs store text as positioned glyph drawing commands rather than reflowable "
-                "paragraphs. New text, shapes, images, and annotations are applied cleanly as "
-                "capability-aware content overlays and ISO 32000-1 /Annots dictionaries."
+                "A PDF stores text at fixed positions, so text does not move when you change it. "
+                "New text, shapes, images and annotations are placed on top of the page. Existing "
+                "words can be replaced only if the document stores them in a simple way."
             ),
         }
 
@@ -101,716 +77,363 @@ class PdfEditingEngine:
     def apply_edits(
         cls,
         content: bytes,
-        operations: list[dict[str, Any]],
+        operations: list[Operation],
         *,
-        image_resolver: Any | None = None,
+        image_resolver: Callable[[str], bytes] | None = None,
     ) -> EditResult:
-        """Apply an ordered list of edit operations cleanly onto base PDF bytes."""
-        validate_pdf_header(content)
-        insp = PdfDocumentInspectionService.inspect(content)
-        if insp.isEncrypted:
-            raise PdfEditError(
-                "Cannot edit an encrypted PDF directly. Unlock the document first."
-            )
-        if not operations:
+        """Apply the operations in their order. Text is replaced first."""
+        if not isinstance(operations, list) or not operations:
             raise PdfEditError("No edit operations supplied.")
-
-        objects = extract_objects(content)
-        catalog_id = find_catalog_id(objects, content)
-        trailer_refs = parse_trailer_refs(content)
-        info_id = trailer_refs["info"]
-        pages_root_id = extract_ref(objects[catalog_id][1], "Pages")
-        if pages_root_id is None:
-            raise PdfStructureError("Document Catalog missing /Pages tree.")
-        page_ids = resolve_page_ids(objects, pages_root_id)
-        pages_root_body = objects[pages_root_id][1]
-        root_mbox = extract_rect(pages_root_body, "MediaBox") or [0.0, 0.0, 612.0, 792.0]
-        root_rot = extract_int(pages_root_body, "Rotate") or 0
-
-        max_id = max(objects.keys()) if objects else catalog_id
-
-        def alloc_id() -> int:
-            nonlocal max_id
-            max_id += 1
-            return max_id
-
-        # Allocate Standard 14 Helvetica font family objects
-        font_refs: dict[str, int] = {}
-        font_alias_map = {
-            "regular": "F_ED_REG",
-            "bold": "F_ED_BLD",
-            "italic": "F_ED_ITL",
-            "bold_italic": "F_ED_BIT",
-        }
-        for style, base_font in cls.SUPPORTED_FONT_VARIANTS.items():
-            fid = alloc_id()
-            font_refs[style] = fid
-            objects[fid] = (
-                0,
-                f"<< /Type /Font /Subtype /Type1 /BaseFont /{base_font} >>".encode("ascii"),
-            )
-
-        # Group operations per 0-based page index
-        page_streams: dict[int, list[str]] = {i: [] for i in range(len(page_ids))}
-        page_images: dict[int, dict[str, int]] = {i: {} for i in range(len(page_ids))}
-        page_extgstates: dict[int, dict[str, int]] = {i: {} for i in range(len(page_ids))}
-        page_annots: dict[int, list[int]] = {i: [] for i in range(len(page_ids))}
-        extg_cache: dict[float, int] = {}
-
-        def get_extg(page_idx: int, opacity: float) -> str:
-            clamped = round(max(0.05, min(1.0, opacity)), 2)
-            if clamped not in extg_cache:
-                gs_id = alloc_id()
-                objects[gs_id] = (
-                    0,
-                    f"<< /Type /ExtGState /ca {clamped:.2f} /CA {clamped:.2f} >>".encode("ascii"),
-                )
-                extg_cache[clamped] = gs_id
-            gs_id = extg_cache[clamped]
-            alias = f"GS_{int(clamped * 100)}"
-            page_extgstates[page_idx][alias] = gs_id
-            return alias
-
-        applied_count = 0
-        overlay_count = 0
-        native_count = 0
-        annots_count = 0
-        warnings: list[str] = []
-
-        for op_idx, op in enumerate(operations):
-            op_type = str(op.get("type", "")).strip().lower()
-            page_num = int(op.get("pageNumber") or op.get("page") or 1)
-            if page_num < 1 or page_num > len(page_ids):
-                raise PdfEditError(
-                    f"Operation {op_idx} specifies invalid page {page_num} "
-                    f"(document has {len(page_ids)} pages)."
-                )
-            p_idx = page_num - 1
-            pid = page_ids[p_idx]
-            _, pbody = objects[pid]
-            mbox = extract_rect(pbody, "MediaBox") or root_mbox
-            p_rot = extract_int(pbody, "Rotate")
-            rot = ((p_rot if p_rot is not None else root_rot) or 0) % 360
-            pw = max(1.0, mbox[2] - mbox[0])
-            ph = max(1.0, mbox[3] - mbox[1])
-            eff_w = ph if rot in (90, 270) else pw
-            eff_h = pw if rot in (90, 270) else ph
-            coord_space = str(op.get("coordinateSpace", "visual_top_left"))
-
-            def to_uy(
-                vy: float,
-                vh: float = 0.0,
-                cs: str = coord_space,
-                eh: float = eff_h,
-            ) -> float:
-                if cs == "pdf_bottom_left":
-                    return vy
-                return eh - vy - vh
-
-            # 1. Exact native stream text replace (when explicitly requested)
-            if op_type == "replace_text":
-                search_str = str(op.get("searchText", ""))
-                repl_str = str(op.get("replaceText", ""))
-                if not search_str:
-                    raise PdfEditError("replace_text requires non-empty searchText.")
-                replaced = cls._native_replace_page_text(pbody, objects, search_str, repl_str)
-                if not replaced:
-                    warnings.append(
-                        f"Page {page_num}: literal text '{search_str}' not directly editable in "
-                        "content stream (encoded font or scanned); native replace skipped."
-                    )
-                else:
-                    native_count += 1
-                    applied_count += 1
-                continue
-
-            # 2. Text overlay
-            if op_type in ("add_text", "text"):
-                raw_text = str(op.get("text", ""))
-                if not raw_text.strip():
-                    raise PdfEditError(f"Operation {op_idx} ({op_type}) requires non-empty text.")
-                vx = float(op.get("x", 50.0))
-                vy = float(op.get("y", 50.0))
-                font_size = float(op.get("fontSize", 14.0))
-                if font_size <= 0 or font_size > 200:
-                    raise PdfEditError(f"Invalid fontSize {font_size} (must be 1..200).")
-                cls._validate_coords(vx, vy, eff_w, eff_h)
-
-                bold = bool(op.get("bold", False))
-                italic = bool(op.get("italic", False))
-                style_key = (
-                    "bold_italic"
-                    if (bold and italic)
-                    else ("bold" if bold else ("italic" if italic else "regular"))
-                )
-                font_alias = font_alias_map[style_key]
-                align = str(op.get("align", "left")).lower()
-                box_w = float(op.get("width", 0.0))
-                r, g, b = hex_to_rgb_floats(str(op.get("color", "#0F172A")))
-                opacity = float(op.get("opacity", 1.0))
-                gs_alias = get_extg(p_idx, opacity)
-
-                lines = raw_text.splitlines() or [raw_text]
-                line_height = font_size * 1.25
-                cmds = [f"q /{gs_alias} gs {r} {g} {b} rg"]
-                for line_i, line_str in enumerate(lines):
-                    approx_w = len(line_str) * font_size * 0.52
-                    draw_x = vx
-                    if align == "center":
-                        ref_w = box_w if box_w > 0 else 0.0
-                        draw_x = vx + (ref_w - approx_w) / 2.0
-                    elif align == "right":
-                        ref_w = box_w if box_w > 0 else 0.0
-                        draw_x = vx + ref_w - approx_w
-                    draw_x = max(0.0, min(eff_w - 4.0, draw_x))
-
-                    if coord_space == "pdf_bottom_left":
-                        uy = vy - (line_i * line_height)
+        if len(operations) > MAX_OPERATIONS:
+            raise PdfEditError(f"At most {MAX_OPERATIONS} edit operations are allowed.")
+        overlays = native = annotations = 0
+        replaced: dict[int, list[tuple[str, str]]] = {}
+        with open_document(content) as pdf, Overlay(pdf) as overlay:
+            for position, operation in enumerate(operations, start=1):
+                if not isinstance(operation, dict):
+                    raise PdfEditError(f"Operation {position} is not an object.")
+                kind = str(operation.get("type") or "").strip().lower()
+                index = _page_index(pdf, operation, position)
+                page = pdf.pages[index]
+                sheet = _Sheet(page, operation)
+                if kind == "replace_text":
+                    old = str(operation.get("searchText") or "")
+                    new = str(operation.get("replaceText") or "")
+                    if not old.strip():
+                        raise PdfEditError("replace_text needs a 'searchText'.")
+                    replace_text(pdf, page, old, new)
+                    replaced.setdefault(index, []).append((old, new))
+                    native += 1
+                elif kind in ("add_text", "text"):
+                    overlay.draw(index, _on_canvas(_text(operation, sheet)))
+                    overlays += 1
+                elif kind in ("add_image", "image"):
+                    overlay.draw(index, _on_canvas(_image(operation, sheet, image_resolver)))
+                    overlays += 1
+                elif kind in SHAPES:
+                    paint, box, subtype, extra = _shape(kind, operation, sheet)
+                    if operation.get("asAnnotation") or kind in ("freehand", "ink"):
+                        overlay.annotate(index, _on_canvas(paint), box, {
+                            "/Subtype": Name(f"/{subtype}"),
+                            "/C": Array(sheet.colour("strokeColor", "color").rgb()),
+                            "/CA": sheet.opacity(1.0), **extra,
+                        })
+                        annotations += 1
                     else:
-                        uy = eff_h - (vy + font_size + (line_i * line_height))
-
-                    escaped = escape_pdf_literal(line_str)
-                    cmds.append(
-                        f"BT /{font_alias} {font_size:.2f} Tf "
-                        f"1 0 0 1 {draw_x:.2f} {uy:.2f} Tm ({escaped}) Tj ET"
-                    )
-                cmds.append("Q")
-                page_streams[p_idx].append("\n".join(cmds))
-                applied_count += 1
-                overlay_count += 1
-                continue
-
-            # 3. Image insertion
-            if op_type in ("add_image", "image"):
-                img_bytes = cls._resolve_image_bytes(op, image_resolver=image_resolver)
-                img_obj_id, nat_w, nat_h = cls._embed_image_xobject(alloc_id, objects, img_bytes)
-                img_alias = f"Im_{img_obj_id}"
-                page_images[p_idx][img_alias] = img_obj_id
-
-                vx = float(op.get("x", 50.0))
-                vy = float(op.get("y", 50.0))
-                req_w = op.get("width")
-                req_h = op.get("height")
-                preserve_ar = bool(op.get("preserveAspectRatio", True))
-                ar = nat_w / max(1, nat_h)
-
-                if req_w is not None and req_h is not None:
-                    vw = float(req_w)
-                    vh = float(req_h)
-                    if preserve_ar:
-                        vh = vw / ar
-                elif req_w is not None:
-                    vw = float(req_w)
-                    vh = vw / ar
-                elif req_h is not None:
-                    vh = float(req_h)
-                    vw = vh * ar
+                        overlay.draw(index, _on_canvas(paint))
+                    overlays += 1
+                elif kind in MARKUP:
+                    paint, box, colour = _markup(kind, operation, sheet)
+                    overlay.annotate(index, _on_canvas(paint), box, {
+                        "/Subtype": Name(f"/{MARKUP[kind]}"),
+                        "/C": Array(colour.rgb()),
+                        "/QuadPoints": Array(sheet.quad(box)),
+                    })
+                    overlays += 1
+                    annotations += 1
                 else:
-                    vw = min(float(nat_w), eff_w * 0.5)
-                    vh = vw / ar
-
-                if vw <= 0 or vh <= 0:
-                    raise PdfEditError("Inserted image dimensions must be positive.")
-                cls._validate_coords(vx, vy, eff_w, eff_h)
-
-                uy = to_uy(vy, vh)
-                opacity = float(op.get("opacity", 1.0))
-                gs_alias = get_extg(p_idx, opacity)
-                page_streams[p_idx].append(
-                    f"q /{gs_alias} gs {vw:.2f} 0 0 {vh:.2f} {vx:.2f} {uy:.2f} cm "
-                    f"/{img_alias} Do Q"
-                )
-                applied_count += 1
-                overlay_count += 1
-                continue
-
-            # 4. Geometric shapes & freehand drawing
-            if op_type in (
-                "rectangle", "rect", "ellipse", "circle", "line", "arrow", "freehand", "ink"
-            ):
-                r_s, g_s, b_s = hex_to_rgb_floats(str(op.get("strokeColor", "#1D4ED8")))
-                fill_hex = op.get("fillColor")
-                stroke_w = max(0.5, min(32.0, float(op.get("strokeWidth", 2.0))))
-                opacity = float(op.get("opacity", 1.0))
-                gs_alias = get_extg(p_idx, opacity)
-
-                if op_type in ("rectangle", "rect"):
-                    vx = float(op.get("x", 50.0))
-                    vy = float(op.get("y", 50.0))
-                    vw = float(op.get("width", 120.0))
-                    vh = float(op.get("height", 80.0))
-                    cls._validate_coords(vx, vy, eff_w, eff_h)
-                    uy = to_uy(vy, vh)
-                    paint_op = "S"
-                    fill_cmd = ""
-                    if fill_hex:
-                        r_f, g_f, b_f = hex_to_rgb_floats(str(fill_hex))
-                        fill_cmd = f"{r_f} {g_f} {b_f} rg "
-                        paint_op = "B"
-                    page_streams[p_idx].append(
-                        f"q /{gs_alias} gs {stroke_w:.2f} w {r_s} {g_s} {b_s} RG {fill_cmd}"
-                        f"{vx:.2f} {uy:.2f} {vw:.2f} {vh:.2f} re {paint_op} Q"
-                    )
-                    if op.get("asAnnotation", False):
-                        rect = cls._visual_box_to_annot_rect(vx, vy, vw, vh, mbox, rot, coord_space)
-                        aid = alloc_id()
-                        objects[aid] = (
-                            0,
-                            cls._build_annot_dict("Square", rect, (r_s, g_s, b_s)),
-                        )
-                        page_annots[p_idx].append(aid)
-                        annots_count += 1
-
-                elif op_type in ("ellipse", "circle"):
-                    vx = float(op.get("x", 50.0))
-                    vy = float(op.get("y", 50.0))
-                    vw = float(op.get("width", 100.0))
-                    vh = (
-                        vw
-                        if op_type == "circle" and "height" not in op
-                        else float(op.get("height", 100.0))
-                    )
-                    cls._validate_coords(vx, vy, eff_w, eff_h)
-                    uy = to_uy(vy, vh)
-                    cx = vx + vw / 2.0
-                    cy = uy + vh / 2.0
-                    rx = vw / 2.0
-                    ry = vh / 2.0
-                    k = 0.55228475
-                    paint_op = "S"
-                    fill_cmd = ""
-                    if fill_hex:
-                        r_f, g_f, b_f = hex_to_rgb_floats(str(fill_hex))
-                        fill_cmd = f"{r_f} {g_f} {b_f} rg "
-                        paint_op = "B"
-                    path = (
-                        f"{cx + rx:.2f} {cy:.2f} m "
-                        f"{cx + rx:.2f} {cy + k * ry:.2f} "
-                        f"{cx + k * rx:.2f} {cy + ry:.2f} {cx:.2f} {cy + ry:.2f} c "
-                        f"{cx - k * rx:.2f} {cy + ry:.2f} "
-                        f"{cx - rx:.2f} {cy + k * ry:.2f} {cx - rx:.2f} {cy:.2f} c "
-                        f"{cx - rx:.2f} {cy - k * ry:.2f} "
-                        f"{cx - k * rx:.2f} {cy - ry:.2f} {cx:.2f} {cy - ry:.2f} c "
-                        f"{cx + k * rx:.2f} {cy - ry:.2f} "
-                        f"{cx + rx:.2f} {cy - k * ry:.2f} {cx + rx:.2f} {cy:.2f} c"
-                    )
-                    page_streams[p_idx].append(
-                        f"q /{gs_alias} gs {stroke_w:.2f} w {r_s} {g_s} {b_s} RG "
-                        f"{fill_cmd}{path} {paint_op} Q"
-                    )
-                    if op.get("asAnnotation", False):
-                        rect = cls._visual_box_to_annot_rect(vx, vy, vw, vh, mbox, rot, coord_space)
-                        aid = alloc_id()
-                        objects[aid] = (
-                            0,
-                            cls._build_annot_dict("Circle", rect, (r_s, g_s, b_s)),
-                        )
-                        page_annots[p_idx].append(aid)
-                        annots_count += 1
-
-                elif op_type in ("line", "arrow"):
-                    x1 = float(op.get("x1", op.get("x", 50.0)))
-                    y1 = float(op.get("y1", op.get("y", 50.0)))
-                    x2 = float(op.get("x2", x1 + 120.0))
-                    y2 = float(op.get("y2", y1 + 40.0))
-                    cls._validate_coords(x1, y1, eff_w, eff_h)
-                    cls._validate_coords(x2, y2, eff_w, eff_h)
-                    uy1 = eff_h - y1 if coord_space != "pdf_bottom_left" else y1
-                    uy2 = eff_h - y2 if coord_space != "pdf_bottom_left" else y2
-
-                    segs = [f"{x1:.2f} {uy1:.2f} m {x2:.2f} {uy2:.2f} l S"]
-                    if op_type == "arrow":
-                        ang = math.atan2(uy2 - uy1, x2 - x1)
-                        head_len = max(8.0, stroke_w * 4.0)
-                        a1 = ang + math.pi * 0.82
-                        a2 = ang - math.pi * 0.82
-                        ax1, ay1 = x2 + head_len * math.cos(a1), uy2 + head_len * math.sin(a1)
-                        ax2, ay2 = x2 + head_len * math.cos(a2), uy2 + head_len * math.sin(a2)
-                        segs.append(
-                            f"{ax1:.2f} {ay1:.2f} m {x2:.2f} {uy2:.2f} l {ax2:.2f} {ay2:.2f} l S"
-                        )
-                    page_streams[p_idx].append(
-                        f"q /{gs_alias} gs 1 J 1 j {stroke_w:.2f} w {r_s} {g_s} {b_s} RG "
-                        + " ".join(segs)
-                        + " Q"
-                    )
-
-                elif op_type in ("freehand", "ink"):
-                    raw_pts = op.get("points", [])
-                    if not isinstance(raw_pts, list) or len(raw_pts) < 2:
-                        raise PdfEditError("Freehand stroke requires at least 2 [x, y] points.")
-                    u_pts: list[tuple[float, float]] = []
-                    for pt in raw_pts:
-                        px_v, py_v = float(pt[0]), float(pt[1])
-                        cls._validate_coords(px_v, py_v, eff_w, eff_h)
-                        uy_v = eff_h - py_v if coord_space != "pdf_bottom_left" else py_v
-                        u_pts.append((px_v, uy_v))
-
-                    path_cmds = [f"{u_pts[0][0]:.2f} {u_pts[0][1]:.2f} m"]
-                    for ux_pt, uy_pt in u_pts[1:]:
-                        path_cmds.append(f"{ux_pt:.2f} {uy_pt:.2f} l")
-                    page_streams[p_idx].append(
-                        f"q /{gs_alias} gs 1 J 1 j {stroke_w:.2f} w {r_s} {g_s} {b_s} RG "
-                        + " ".join(path_cmds)
-                        + " S Q"
-                    )
-                    # Add genuine /Ink annotation object
-                    xs = [p[0] for p in raw_pts]
-                    ys = [p[1] for p in raw_pts]
-                    min_x, max_x = min(xs), max(xs)
-                    min_y, max_y = min(ys), max(ys)
-                    rect = cls._visual_box_to_annot_rect(
-                        min_x,
-                        min_y,
-                        max(4.0, max_x - min_x),
-                        max(4.0, max_y - min_y),
-                        mbox,
-                        rot,
-                        coord_space,
-                    )
-                    aid = alloc_id()
-                    ink_coords = " ".join(f"{ux:.2f} {uy:.2f}" for ux, uy in u_pts)
-                    objects[aid] = (
-                        0,
-                        f"<< /Type /Annot /Subtype /Ink /Rect [ {rect[0]:.2f} {rect[1]:.2f} "
-                        f"{rect[2]:.2f} {rect[3]:.2f} ] /C [ {r_s} {g_s} {b_s} ] "
-                        f"/InkList [ [ {ink_coords} ] ] /F 4 >>".encode("ascii"),
-                    )
-                    page_annots[p_idx].append(aid)
-                    annots_count += 1
-
-                applied_count += 1
-                overlay_count += 1
-                continue
-
-            # 5. Text Markup Annotations (Highlight, Underline, Strikeout)
-            if op_type in ("highlight", "underline", "strikeout"):
-                vx = float(op.get("x", 50.0))
-                vy = float(op.get("y", 50.0))
-                vw = float(op.get("width", 140.0))
-                vh = float(op.get("height", 18.0))
-                cls._validate_coords(vx, vy, eff_w, eff_h)
-                if vw <= 0 or vh <= 0:
-                    raise PdfEditError("Markup annotation width and height must be positive.")
-                uy = to_uy(vy, vh)
-
-                default_hex = "#FACC15" if op_type == "highlight" else "#EF4444"
-                r_m, g_m, b_m = hex_to_rgb_floats(str(op.get("color", default_hex)))
-                opacity = float(op.get("opacity", 0.35 if op_type == "highlight" else 1.0))
-                gs_alias = get_extg(p_idx, opacity)
-
-                if op_type == "highlight":
-                    subtype = "Highlight"
-                    page_streams[p_idx].append(
-                        f"q /{gs_alias} gs {r_m} {g_m} {b_m} rg "
-                        f"{vx:.2f} {uy:.2f} {vw:.2f} {vh:.2f} re f Q"
-                    )
-                elif op_type == "underline":
-                    subtype = "Underline"
-                    page_streams[p_idx].append(
-                        f"q /{gs_alias} gs 1.5 w {r_m} {g_m} {b_m} RG "
-                        f"{vx:.2f} {uy:.2f} m {vx + vw:.2f} {uy:.2f} l S Q"
-                    )
-                else:
-                    subtype = "StrikeOut"
-                    mid_y = uy + vh * 0.5
-                    page_streams[p_idx].append(
-                        f"q /{gs_alias} gs 1.5 w {r_m} {g_m} {b_m} RG "
-                        f"{vx:.2f} {mid_y:.2f} m {vx + vw:.2f} {mid_y:.2f} l S Q"
-                    )
-
-                rect = cls._visual_box_to_annot_rect(vx, vy, vw, vh, mbox, rot, coord_space)
-                aid = alloc_id()
-                objects[aid] = (
-                    0,
-                    cls._build_annot_dict(subtype, rect, (r_m, g_m, b_m), include_quads=True),
-                )
-                page_annots[p_idx].append(aid)
-                annots_count += 1
-                applied_count += 1
-                overlay_count += 1
-                continue
-
-            raise PdfEditError(f"Unsupported edit operation type: '{op_type}'.")
-
-        # Write accumulated streams, resources, and annotations onto each modified page
-        for p_idx, cmds in page_streams.items():
-            if not cmds and not page_annots[p_idx]:
-                continue
-            pid = page_ids[p_idx]
-            p_gen, pbody = objects[pid]
-            mbox = extract_rect(pbody, "MediaBox") or root_mbox
-            p_rot = extract_int(pbody, "Rotate")
-            rot = ((p_rot if p_rot is not None else root_rot) or 0) % 360
-
-            if cmds:
-                x0, y0, x1, y1 = mbox
-                if rot == 90:
-                    ctm = f"0 1 -1 0 {x1:.4f} {y0:.4f} cm"
-                elif rot == 180:
-                    ctm = f"-1 0 0 -1 {x1:.4f} {y1:.4f} cm"
-                elif rot == 270:
-                    ctm = f"0 -1 1 0 {x0:.4f} {y1:.4f} cm"
-                else:
-                    ctm = f"1 0 0 1 {x0:.4f} {y0:.4f} cm"
-
-                full_stream = ("q\n" + ctm + "\n" + "\n".join(cmds) + "\nQ\n").encode(
-                    "latin-1", errors="replace"
-                )
-                stream_id = alloc_id()
-                objects[stream_id] = (
-                    0,
-                    f"<< /Length {len(full_stream)} >>\nstream\n".encode("ascii")
-                    + full_stream
-                    + b"\nendstream",
-                )
-
-                # Attach stream without touching original content stream
-                single_c = extract_ref(pbody, "Contents")
-                array_c = extract_refs_array(pbody, "Contents")
-                if single_c is not None:
-                    pbody = set_dict_entry(
-                        pbody, "Contents", f"[ {single_c} 0 R {stream_id} 0 R ]".encode("ascii")
-                    )
-                elif array_c:
-                    refs_s = " ".join(f"{cid} 0 R" for cid in [*array_c, stream_id])
-                    pbody = set_dict_entry(pbody, "Contents", f"[ {refs_s} ]".encode("ascii"))
-                else:
-                    pbody = set_dict_entry(pbody, "Contents", f"{stream_id} 0 R".encode("ascii"))
-
-                # Merge Fonts, ExtGState, and XObjects cleanly into /Resources
-                pbody = cls._merge_page_resources(
-                    pid,
-                    pbody,
-                    objects,
-                    fonts={font_alias_map[k]: font_refs[k] for k in cls.SUPPORTED_FONT_VARIANTS},
-                    xobjects=page_images[p_idx],
-                    extgstates=page_extgstates[p_idx],
-                )
-
-            if page_annots[p_idx]:
-                existing_annots = extract_refs_array(pbody, "Annots")
-                merged_annots = existing_annots + page_annots[p_idx]
-                annots_str = " ".join(f"{aid} 0 R" for aid in merged_annots)
-                pbody = set_dict_entry(pbody, "Annots", f"[ {annots_str} ]".encode("ascii"))
-
-            objects[pid] = (p_gen, pbody)
-
-        output_bytes = serialize_pdf(objects, catalog_id=catalog_id, info_id=info_id)
-
-        # Post-edit validation: ensure reopened PDF has identical page count and valid structure
-        val = PdfValidationService.validate(
-            output_bytes,
-            expected_min_pages=insp.pageCount,
-            expected_min_annotations=insp.annotationCount + annots_count,
-        )
-        if not val.isValid:
-            raise PdfStructureError(
-                f"Edited PDF failed post-save validation: {'; '.join(val.errors)}"
-            )
-
+                    raise PdfEditError(f"Unsupported edit operation type: '{kind[:40]}'.")
+            overlay.apply()
+            pages = len(pdf.pages)
+            output = document_bytes(pdf)
+        _check_replacements(content, output, replaced)
         return EditResult(
-            outputBytes=output_bytes,
-            pageCount=insp.pageCount,
-            appliedOperationsCount=applied_count,
-            overlayOperationsCount=overlay_count,
-            nativeOperationsCount=native_count,
-            annotationsAddedCount=annots_count,
-            warnings=warnings,
+            outputBytes=output,
+            pageCount=pages,
+            appliedOperationsCount=overlays + native,
+            overlayOperationsCount=overlays,
+            nativeOperationsCount=native,
+            annotationsAddedCount=annotations,
         )
 
-    @staticmethod
-    def _validate_coords(x: float, y: float, page_w: float, page_h: float) -> None:
-        if x < -10.0 or y < -10.0 or x > page_w + 50.0 or y > page_h + 50.0:
-            raise PdfEditError(
-                f"Edit coordinate ({x}, {y}) is outside page bounds ({page_w}x{page_h})."
-            )
 
-    @staticmethod
-    def _visual_box_to_annot_rect(
-        vx: float,
-        vy: float,
-        vw: float,
-        vh: float,
-        mbox: list[float],
-        rot: int,
-        coord_space: str,
-    ) -> list[float]:
-        llx, lly, pw, ph = normalize_visual_box_to_pdf(
-            vx, vy, vw, vh, mbox, rot, coordinate_space=coord_space
+def _on_canvas(paint: Paint) -> Callable[[Canvas, float, float], None]:
+    def drawing(canvas: Canvas, width: float, height: float) -> None:
+        canvas.saveState()
+        paint(canvas)
+        canvas.restoreState()
+
+    return drawing
+
+
+def _page_index(pdf: Pdf, operation: Operation, position: int) -> int:
+    value = operation.get("pageNumber", operation.get("page", 1))
+    pages = len(pdf.pages)
+    if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= pages:
+        raise PdfEditError(
+            f"Operation {position} has an invalid page number (the document has {pages} pages)."
         )
-        return [llx, lly, llx + pw, lly + ph]
+    return value - 1
 
-    @staticmethod
-    def _build_annot_dict(
-        subtype: str,
-        rect: list[float],
-        color: tuple[float, float, float],
-        *,
-        include_quads: bool = False,
-    ) -> bytes:
-        r, g, b = color
-        x1, y1, x2, y2 = rect
-        quads = ""
-        if include_quads:
-            quads = (
-                f" /QuadPoints [ {x1:.2f} {y2:.2f} {x2:.2f} {y2:.2f} "
-                f"{x1:.2f} {y1:.2f} {x2:.2f} {y1:.2f} ]"
-            )
-        return (
-            f"<< /Type /Annot /Subtype /{subtype} "
-            f"/Rect [ {x1:.2f} {y1:.2f} {x2:.2f} {y2:.2f} ] "
-            f"/C [ {r} {g} {b} ]{quads} /F 4 >>"
-        ).encode("ascii")
 
-    @staticmethod
-    def _resolve_image_bytes(op: dict[str, Any], image_resolver: Any | None = None) -> bytes:
-        if "imageBytes" in op and isinstance(op["imageBytes"], (bytes, bytearray)):
-            return bytes(op["imageBytes"])
-        if "imageBase64" in op and op["imageBase64"]:
-            b64_data = str(op["imageBase64"])
-            if "," in b64_data:
-                b64_data = b64_data.split(",", 1)[1]
-            return base64.b64decode(b64_data)
-        if "imageFileId" in op and op["imageFileId"] and image_resolver is not None:
-            resolved = image_resolver(str(op["imageFileId"]))
-            if resolved:
-                return bytes(resolved)
-        if "imagePath" in op and op["imagePath"]:
-            path = Path(str(op["imagePath"]))
-            if path.is_file():
-                return path.read_bytes()
-        raise PdfEditError("Image operation requires valid imageBase64, imageFileId, or imagePath.")
-
-    @staticmethod
-    def _embed_image_xobject(
-        alloc_id: Any,
-        objects: dict[int, tuple[int, bytes]],
-        raw_bytes: bytes,
-    ) -> tuple[int, int, int]:
-        try:
-            with Image.open(io.BytesIO(raw_bytes)) as img:
-                fmt = (img.format or "").upper()
-                width, height = img.size
-                if width <= 0 or height <= 0:
-                    raise PdfEditError("Image dimensions must be strictly positive.")
-
-                # Use direct DCT passthrough if JPEG RGB/Grayscale
-                if fmt == "JPEG" and img.mode in ("RGB", "L"):
-                    cs = "/DeviceGray" if img.mode == "L" else "/DeviceRGB"
-                    img_id = alloc_id()
-                    header = (
-                        f"<< /Type /XObject /Subtype /Image /Width {width} /Height {height} "
-                        f"/ColorSpace {cs} /BitsPerComponent 8 /Filter /DCTDecode "
-                        f"/Length {len(raw_bytes)} >>\nstream\n"
-                    ).encode("ascii")
-                    objects[img_id] = (0, header + raw_bytes + b"\nendstream")
-                    return img_id, width, height
-
-                # Convert PNG / RGBA / other PIL formats safely to RGB JPEG buffer
-                rgb_img = img.convert("RGB")
-                buf = io.BytesIO()
-                rgb_img.save(buf, format="JPEG", quality=90)
-                jpeg_bytes = buf.getvalue()
-                img_id = alloc_id()
-                header = (
-                    f"<< /Type /XObject /Subtype /Image /Width {width} /Height {height} "
-                    f"/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode "
-                    f"/Length {len(jpeg_bytes)} >>\nstream\n"
-                ).encode("ascii")
-                objects[img_id] = (0, header + jpeg_bytes + b"\nendstream")
-                return img_id, width, height
-        except PdfEditError:
-            raise
-        except Exception as err:
-            raise PdfEditError(f"Failed to decode PNG/JPEG image for embedding: {err}") from err
-
-    @staticmethod
-    def _native_replace_page_text(
-        page_body: bytes,
-        objects: dict[int, tuple[int, bytes]],
-        search_text: str,
-        replace_text: str,
-    ) -> bool:
-        """Exact-match literal text replacement in uncompressed/Flate content streams."""
-        c_refs: list[int] = []
-        single = extract_ref(page_body, "Contents")
-        if single is not None:
-            c_refs.append(single)
-        else:
-            c_refs.extend(extract_refs_array(page_body, "Contents"))
-
-        search_bytes = escape_pdf_literal(search_text).encode("latin-1", errors="replace")
-        replace_bytes = escape_pdf_literal(replace_text).encode("latin-1", errors="replace")
-
-        changed = False
-        for cid in c_refs:
-            if cid not in objects:
-                continue
-            gen, body = objects[cid]
-            dict_part, raw_stream = strip_dict_stream(body)
-            if raw_stream is None:
-                continue
-            is_flate = b"/FlateDecode" in dict_part
-            decoded = decompress_flate_stream(raw_stream) if is_flate else raw_stream
-            target = b"(" + search_bytes + b")"
-            if target in decoded:
-                updated_stream = decoded.replace(target, b"(" + replace_bytes + b")")
-                new_dict = re.sub(rb"/Filter\s*/FlateDecode", b"", dict_part)
-                new_dict = set_dict_entry(
-                    new_dict, "Length", str(len(updated_stream)).encode("ascii")
-                )
-                objects[cid] = (
-                    gen,
-                    new_dict + b"\nstream\n" + updated_stream + b"\nendstream",
-                )
-                changed = True
-        return changed
-
-    @staticmethod
-    def _merge_page_resources(
-        page_id: int,
-        page_body: bytes,
-        objects: dict[int, tuple[int, bytes]],
-        *,
-        fonts: dict[str, int],
-        xobjects: dict[str, int],
-        extgstates: dict[str, int],
-    ) -> bytes:
-        res_ref = extract_ref(page_body, "Resources")
-        if res_ref and res_ref in objects:
-            r_gen, res_dict = objects[res_ref]
-        else:
-            res_dict = extract_inline_dict(page_body, "Resources") or b"<< >>"
-            r_gen = 0
-
-        def inject_subdict(parent: bytes, sub_key: str, entries: dict[str, int]) -> bytes:
-            if not entries:
-                return parent
-            entry_str = " ".join(f"/{k} {v} 0 R" for k, v in entries.items())
-            sub_ref = extract_ref(parent, sub_key)
-            if sub_ref and sub_ref in objects:
-                s_gen, s_body = objects[sub_ref]
-                close_pos = s_body.rfind(b">>")
-                if close_pos != -1:
-                    objects[sub_ref] = (
-                        s_gen,
-                        s_body[:close_pos] + b" " + entry_str.encode("ascii") + b" >>",
+def _check_replacements(
+    before: bytes, after: bytes, replaced: dict[int, list[tuple[str, str]]]
+) -> None:
+    """Read the result with PDFium, which must see the new words."""
+    if not replaced:
+        return
+    with Renderer(before) as old_file, Renderer(after) as new_file:
+        for index, pairs in replaced.items():
+            was, now = old_file.text(index), new_file.text(index)
+            for old, new in pairs:
+                gone = old in new or occurrences(now, old) < max(1, occurrences(was, old))
+                if not gone or (new.strip() and not occurrences(now, new)):
+                    raise ToolError(
+                        "The text could not be replaced reliably on this page.",
+                        "TEXT_NOT_REPLACEABLE",
                     )
-                return parent
 
-            inline_pat = re.compile(rf"/{sub_key}\s*<<".encode("ascii"))
-            if inline_pat.search(parent):
-                return inline_pat.sub(
-                    f"/{sub_key} << {entry_str} ".encode("ascii"), parent, count=1
-                )
-            return set_dict_entry(parent, sub_key, f"<< {entry_str} >>".encode("ascii"))
 
-        updated_res = inject_subdict(res_dict, "Font", fonts)
-        updated_res = inject_subdict(updated_res, "XObject", xobjects)
-        updated_res = inject_subdict(updated_res, "ExtGState", extgstates)
+class _Sheet:
+    """Reads the values of one operation. Results have their origin at the bottom left."""
 
-        if res_ref and res_ref in objects:
-            objects[res_ref] = (r_gen, updated_res)
-            return page_body
-        return set_dict_entry(page_body, "Resources", updated_res)
+    def __init__(self, page: Page, operation: Operation) -> None:
+        self.page = page
+        self.operation = operation
+        self.width, self.height = visual_size(page)
+        self.from_bottom = operation.get("coordinateSpace") == "pdf_bottom_left"
+
+    def value(self, name: str, default: float, low: float, high: float) -> float:
+        return checked_number(self.operation, name, default, low, high)
+
+    def point(self, x: float, y: float) -> tuple[float, float]:
+        if not (-1 <= x <= self.width + 1 and -1 <= y <= self.height + 1):
+            raise PdfEditError(
+                f"The position is outside of the page ({self.width:g} x {self.height:g} points)."
+            )
+        return x, y if self.from_bottom else self.height - y
+
+    def corner(self) -> tuple[float, float]:
+        return self.value("x", 50, -1, 20000), self.value("y", 50, -1, 20000)
+
+    def box(self, width: float, height: float) -> Box:
+        x, y = self.corner()
+        width = self.value("width", width, 0, 20000)
+        height = self.value("height", height, 0, 20000)
+        if width <= 0 or height <= 0:
+            raise PdfEditError("Width and height must be positive.")
+        return self.sized(x, y, width, height)
+
+    def sized(self, x: float, y: float, width: float, height: float) -> Box:
+        x, y = self.point(x, y)
+        bottom = y if self.from_bottom else y - height
+        return x, bottom, x + width, bottom + height
+
+    def opacity(self, default: float) -> float:
+        return self.value("opacity", default, 0.05, 1)
+
+    def colour(self, *names: str, default: str = "#1D4ED8") -> Color:
+        given = next((self.operation[n] for n in names if self.operation.get(n)), default)
+        try:
+            text = str(given).strip().lstrip("#")
+            if len(text) == 3:
+                text = "".join(c * 2 for c in text)
+            if len(text) != 6:
+                raise ValueError
+            return HexColor(int(text, 16))
+        except ValueError as err:
+            raise PdfEditError("Colours must look like #1D4ED8.") from err
+
+    def quad(self, box: Box) -> list[float]:
+        a, b, c, d, e, f = visual_matrix(self.page)
+        x0, y0, x1, y1 = box
+        numbers = []
+        for x, y in ((x0, y1), (x1, y1), (x0, y0), (x1, y0)):
+            numbers += [round(a * x + c * y + e, 3), round(b * x + d * y + f, 3)]
+        return numbers
+
+
+def _text(operation: Operation, sheet: _Sheet) -> Paint:
+    text = str(operation.get("text") or "")
+    if not is_visible(text):
+        raise PdfEditError("The text to add is empty.")
+    if len(text) > 20000:
+        raise PdfEditError("The text to add is too long.")
+    size = sheet.value("fontSize", 14, 1, 200)
+    variant = str(operation.get("fontVariant") or "")
+    bold = bool(operation.get("bold")) or "bold" in variant
+    italic = bool(operation.get("italic")) or "italic" in variant
+    align = str(operation.get("align") or operation.get("alignment") or "left").lower()
+    if align not in ("left", "center", "right"):
+        raise PdfEditError("'align' must be left, center or right.")
+    width = sheet.value("width", 0, 0, 20000)
+    colour, opacity = sheet.colour("color", default="#0F172A"), sheet.opacity(1.0)
+    x, y = sheet.point(*sheet.corner())
+    first = y if sheet.from_bottom else y - size
+    lines = [
+        (line, text_width(line, size, bold) if line.strip() else 0.0)
+        for line in text.splitlines()
+    ]
+
+    def paint(canvas: Canvas) -> None:
+        canvas.setFillColor(colour)
+        canvas.setFillAlpha(opacity)
+        for row, (line, length) in enumerate(lines):
+            shift = {"left": 0.0, "center": (width - length) / 2, "right": width - length}[align]
+            left = max(0.0, min(sheet.width - 4, x + shift))
+            if line.strip():
+                draw_text(canvas, left, first - row * size * 1.25, line, size,
+                          bold=bold, italic=italic)
+
+    return paint
+
+
+def _image(
+    operation: Operation, sheet: _Sheet, resolver: Callable[[str], bytes] | None
+) -> Paint:
+    data = _image_bytes(operation, resolver)
+    image, _ = decode_image(data, keep_transparency=True)
+    ratio = image.width / image.height
+    given_width, given_height = operation.get("width"), operation.get("height")
+    width = sheet.value("width", min(image.width, sheet.width / 2), 0, 20000)
+    height = sheet.value("height", width / ratio, 0, 20000)
+    if given_width is None and given_height is not None:
+        width = height * ratio
+    elif operation.get("preserveAspectRatio", True):
+        height = width / ratio
+    if width <= 0 or height <= 0:
+        raise PdfEditError("Width and height must be positive.")
+    x0, y0, _, _ = sheet.sized(*sheet.corner(), width, height)
+    opacity = sheet.opacity(1.0)
+
+    def paint(canvas: Canvas) -> None:
+        canvas.setFillAlpha(opacity)
+        canvas.drawImage(ImageReader(image), x0, y0, width, height, mask="auto")
+
+    return paint
+
+
+def _image_bytes(operation: Operation, resolver: Callable[[str], bytes] | None) -> bytes:
+    if isinstance(operation.get("imageBytes"), bytes):
+        return bytes(operation["imageBytes"])
+    if operation.get("imageBase64"):
+        text = str(operation["imageBase64"])
+        if text.startswith("data:"):
+            text = text.split(",", 1)[-1]
+        try:
+            return base64.b64decode(text, validate=True)
+        except (binascii.Error, ValueError) as err:
+            raise PdfEditError("The image cannot be read.") from err
+    if operation.get("imageFileId") and resolver:
+        return resolver(str(operation["imageFileId"]))
+    raise PdfEditError("Add the image as 'imageBase64'.")
+
+
+def _shape(
+    kind: str, operation: Operation, sheet: _Sheet
+) -> tuple[Paint, Box, str, dict[str, object]]:
+    stroke = sheet.colour("strokeColor", "color")
+    fill = sheet.colour("fillColor") if operation.get("fillColor") else None
+    name = "strokeWidth" if operation.get("strokeWidth") is not None else "lineWidth"
+    thickness = max(0.5, min(32.0, sheet.value(name, 2, 0, 1000)))
+    opacity = sheet.opacity(1.0)
+
+    def pen(canvas: Canvas) -> None:
+        canvas.setStrokeColor(stroke)
+        canvas.setLineWidth(thickness)
+        canvas.setLineCap(1)
+        canvas.setLineJoin(1)
+        canvas.setStrokeAlpha(opacity)
+        canvas.setFillAlpha(opacity)
+        if fill:
+            canvas.setFillColor(fill)
+
+    border: dict[str, object] = {"/BS": Dictionary(W=thickness)}
+    if fill:
+        border["/IC"] = Array(fill.rgb())
+
+    if kind in ("rectangle", "rect"):
+        box = sheet.box(120, 80)
+
+        def rectangle(canvas: Canvas) -> None:
+            pen(canvas)
+            canvas.setLineJoin(0)
+            canvas.rect(box[0], box[1], box[2] - box[0], box[3] - box[1], fill=int(bool(fill)))
+
+        return rectangle, _grow(box, thickness), "Square", border
+
+    if kind in ("ellipse", "circle"):
+        width = sheet.value("width", 100, 0, 20000)
+        box = sheet.box(100, width if kind == "circle" else 100)
+
+        def ellipse(canvas: Canvas) -> None:
+            pen(canvas)
+            canvas.ellipse(*box, fill=int(bool(fill)))
+
+        return ellipse, _grow(box, thickness), "Circle", border
+
+    if kind in ("line", "arrow"):
+        x1 = sheet.value("x1" if "x1" in operation else "x", 50, -1, 20000)
+        y1 = sheet.value("y1" if "y1" in operation else "y", 50, -1, 20000)
+        x2 = sheet.value("x2", x1 + sheet.value("width", 120, -20000, 20000), -1, 20000)
+        y2 = sheet.value("y2", y1 + sheet.value("height", 40, -20000, 20000), -1, 20000)
+        start, end = sheet.point(x1, y1), sheet.point(x2, y2)
+        points = [start, end]
+        heads: list[tuple[float, float]] = []
+        if kind == "arrow":
+            angle = math.atan2(end[1] - start[1], end[0] - start[0])
+            length = max(8.0, thickness * 4)
+            heads = [
+                (end[0] + length * math.cos(angle + turn), end[1] + length * math.sin(angle + turn))
+                for turn in (math.pi * 0.82, -math.pi * 0.82)
+            ]
+
+        def line(canvas: Canvas) -> None:
+            pen(canvas)
+            canvas.line(*start, *end)
+            for head in heads:
+                canvas.line(*end, *head)
+
+        extra = {**border, "/L": Array([*sheet.quad((*start, *end))[4:6],
+                                        *sheet.quad((*start, *end))[2:4]])}
+        return line, _around([*points, *heads], thickness), "Line", extra
+
+    given = operation.get("points")
+    if not isinstance(given, list) or not 2 <= len(given) <= MAX_POINTS:
+        raise PdfEditError("A drawing needs at least 2 [x, y] points.")
+    try:
+        points = [sheet.point(float(p[0]), float(p[1])) for p in given]
+    except (TypeError, ValueError, IndexError, KeyError) as err:
+        if isinstance(err, PdfEditError):
+            raise
+        raise PdfEditError("Points must look like [x, y].") from err
+
+    def freehand(canvas: Canvas) -> None:
+        pen(canvas)
+        path = canvas.beginPath()
+        path.moveTo(*points[0])
+        for point in points[1:]:
+            path.lineTo(*point)
+        canvas.drawPath(path)
+
+    ink = [v for x, y in points for v in sheet.quad((x, y, x, y))[:2]]
+    return freehand, _around(points, thickness), "Ink", {**border, "/InkList": Array([Array(ink)])}
+
+
+def _grow(box: Box, by: float) -> Box:
+    return box[0] - by, box[1] - by, box[2] + by, box[3] + by
+
+
+def _around(points: list[tuple[float, float]], by: float) -> Box:
+    xs, ys = [p[0] for p in points], [p[1] for p in points]
+    return _grow((min(xs), min(ys), max(xs), max(ys)), by)
+
+
+def _markup(kind: str, operation: Operation, sheet: _Sheet) -> tuple[Paint, Box, Color]:
+    box = sheet.box(140, 18)
+    colour = sheet.colour("color", default="#FACC15" if kind == "highlight" else "#EF4444")
+    opacity = sheet.opacity(0.35 if kind == "highlight" else 1.0)
+
+    def paint(canvas: Canvas) -> None:
+        canvas.setFillColor(colour)
+        canvas.setFillAlpha(opacity)
+        x0, y0, x1, y1 = box
+        if kind == "highlight":
+            canvas.rect(x0, y0, x1 - x0, y1 - y0, stroke=0, fill=1)
+        else:
+            middle = y0 + 0.75 if kind == "underline" else (y0 + y1) / 2
+            canvas.rect(x0, middle - 0.75, x1 - x0, 1.5, stroke=0, fill=1)
+
+    return paint, box, colour
+
+

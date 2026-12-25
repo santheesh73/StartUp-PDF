@@ -11,7 +11,7 @@
 
 import { describe, it, expect } from "vitest";
 import toolCatalogData from "../../contracts/tool-catalog.json";
-import { getAllTools, getToolById, ONLINE_VERIFIED_TOOLS, MOBILE_OFFLINE_TOOLS } from "../lib/catalog";
+import { getAllTools, getToolById } from "../lib/catalog";
 import {
   parsePageRanges,
   parsePermutation,
@@ -33,22 +33,6 @@ describe("Cross-Platform Parity & Invariant Tests", () => {
         expect(found, `Tool ID ${id} must exist in web catalog`).toBeDefined();
         expect(found?.id).toBe(id);
       }
-    });
-
-    it("verifies dual-platform verified tool set", () => {
-      // 8 tools verified on both mobile offline engine and online backend standard engine
-      const dualVerified = Array.from(ONLINE_VERIFIED_TOOLS).filter((id) =>
-        MOBILE_OFFLINE_TOOLS.has(id)
-      );
-      expect(dualVerified).toContain("rotate-pdf");
-      expect(dualVerified).toContain("organize-pages");
-      expect(dualVerified).toContain("remove-pages");
-      expect(dualVerified).toContain("extract-pages");
-      expect(dualVerified).toContain("edit-pdf");
-      expect(dualVerified).toContain("pdf-forms");
-      expect(dualVerified).toContain("sign-pdf");
-      expect(dualVerified).toContain("compare-pdf");
-      expect(dualVerified).toHaveLength(8);
     });
   });
 

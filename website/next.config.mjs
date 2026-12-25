@@ -1,5 +1,9 @@
+import path from "node:path";
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // The tool catalog is outside of this folder
+  turbopack: { root: path.join(import.meta.dirname, "..") },
   poweredByHeader: false,
   reactStrictMode: true,
   async headers() {

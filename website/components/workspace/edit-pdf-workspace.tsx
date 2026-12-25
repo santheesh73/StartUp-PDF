@@ -12,12 +12,12 @@ import {
   RotateCw,
   Plus,
   Trash2,
-  Info,
   Layers,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { DrawingField } from "./drawing-field";
 
 export interface EditOperation {
   id: string;
@@ -35,6 +35,7 @@ export interface EditOperation {
   height?: number;
   x2?: number;
   y2?: number;
+  points?: [number, number][];
   // Styling
   fillColor?: string;
   lineWidth?: number;
@@ -42,14 +43,12 @@ export interface EditOperation {
 }
 
 export interface EditPdfWorkspaceProps {
-  pageCount?: number;
   operations: EditOperation[];
   onChange: (ops: EditOperation[]) => void;
   disabled?: boolean;
 }
 
 export function EditPdfWorkspace({
-  pageCount = 1,
   operations,
   onChange,
   disabled = false,
@@ -62,16 +61,16 @@ export function EditPdfWorkspace({
   const [redoStack, setRedoStack] = React.useState<EditOperation[][]>([]);
 
   // Text inputs
-  const [textValue, setTextValue] = React.useState("Sample Text");
+  const [textValue, setTextValue] = React.useState("");
   const [fontSize, setFontSize] = React.useState(16);
   const [textColor, setTextColor] = React.useState("#000000");
   const [textX, setTextX] = React.useState(72);
-  const [textY, setTextY] = React.useState(720);
+  const [textY, setTextY] = React.useState(72);
 
   // Shape inputs
   const [shapeType, setShapeType] = React.useState<"rectangle" | "circle" | "line">("rectangle");
   const [shapeX, setShapeX] = React.useState(72);
-  const [shapeY, setShapeY] = React.useState(600);
+  const [shapeY, setShapeY] = React.useState(150);
   const [shapeW, setShapeW] = React.useState(200);
   const [shapeH, setShapeH] = React.useState(100);
   const [strokeColor, setStrokeColor] = React.useState("#2563eb");
@@ -81,10 +80,18 @@ export function EditPdfWorkspace({
   // Annotation inputs
   const [annotType, setAnnotType] = React.useState<"highlight" | "freehand">("highlight");
   const [annotX, setAnnotX] = React.useState(72);
-  const [annotY, setAnnotY] = React.useState(680);
+  const [annotY, setAnnotY] = React.useState(100);
   const [annotW, setAnnotW] = React.useState(250);
   const [annotH, setAnnotH] = React.useState(20);
   const [annotColor, setAnnotColor] = React.useState("#ffff00");
+  // Lines drawn by hand, as fractions of the drawing field
+  const [strokes, setStrokes] = React.useState<[number, number][][]>([]);
+  const [drawingKey, setDrawingKey] = React.useState(0);
+
+  const clearDrawing = () => {
+    setStrokes([]);
+    setDrawingKey((key) => key + 1);
+  };
 
   const pushState = (newOps: EditOperation[]) => {
     setUndoStack((prev) => [...prev, operations]);
@@ -141,18 +148,21 @@ export function EditPdfWorkspace({
   };
 
   const addAnnotationOverlay = () => {
-    const op: EditOperation = {
-      id: `annot-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      type: annotType,
-      page: selectedPage,
-      x: annotX,
-      y: annotY,
-      width: annotW,
-      height: annotH,
-      color: annotColor,
-      opacity: annotType === "highlight" ? 0.35 : 1.0,
-    };
-    pushState([...operations, op]);
+    const base = { page: selectedPage, color: annotColor };
+    const newId = () => `annot-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const added: EditOperation[] =
+      annotType === "highlight"
+        ? [{ ...base, id: newId(), type: "highlight", x: annotX, y: annotY, width: annotW, height: annotH, opacity: 0.35 }]
+        : strokes.map((stroke) => ({
+            ...base,
+            id: newId(),
+            type: "freehand",
+            width: annotW,
+            height: annotH,
+            points: stroke.map(([x, y]) => [annotX + x * annotW, annotY + y * annotH]),
+          }));
+    pushState([...operations, ...added]);
+    clearDrawing();
   };
 
   const removeOperation = (id: string) => {
@@ -161,38 +171,27 @@ export function EditPdfWorkspace({
 
   return (
     <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 space-y-6">
-      {/* Capability Notification */}
-      <div className="flex items-start gap-3 p-3.5 rounded-lg bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/60 text-xs text-blue-800 dark:text-blue-300">
-        <Info className="w-4 h-4 shrink-0 mt-0.5 text-blue-600 dark:text-blue-400" />
-        <div className="space-y-1">
-          <p className="font-semibold">Capability-Aware Content Editing</p>
-          <p className="text-blue-700/90 dark:text-blue-300/80 leading-relaxed">
-            Compiled PDF text is stored as positioned vector glyphs rather than reflowable paragraphs.
-            New text callouts, shapes, annotations, and highlights are applied cleanly via native ISO 32000-1 overlay streams
-            without degrading existing document layout.
-          </p>
-        </div>
-      </div>
+      <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">2. Add your changes</h2>
+      <p className="text-xs text-zinc-500">
+        Positions are in points from the top left corner of the page. 72 points are one inch, and an A4 page is
+        595 by 842 points.
+      </p>
 
       {/* Page Selector & History Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-100 dark:border-zinc-800 pb-4">
         <div className="flex items-center gap-2">
           <Label htmlFor="page-select" className="text-xs font-semibold text-zinc-600 dark:text-zinc-400">
-            Target Page:
+            Page:
           </Label>
-          <select
+          <Input
             id="page-select"
+            type="number"
+            min={1}
             value={selectedPage}
-            onChange={(e) => setSelectedPage(Number(e.target.value))}
+            onChange={(e) => setSelectedPage(Math.max(1, Math.floor(Number(e.target.value)) || 1))}
             disabled={disabled}
-            className="h-8 px-2.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-xs font-medium text-zinc-900 dark:text-zinc-100"
-          >
-            {Array.from({ length: Math.max(1, pageCount) }, (_, i) => i + 1).map((p) => (
-              <option key={p} value={p}>
-                Page {p}
-              </option>
-            ))}
-          </select>
+            className="h-8 w-20 text-xs"
+          />
         </div>
 
         <div className="flex items-center gap-2">
@@ -234,7 +233,7 @@ export function EditPdfWorkspace({
             }`}
           >
             <Type className="w-4 h-4" />
-            Text Overlay
+            Text
           </button>
           <button
             type="button"
@@ -246,7 +245,7 @@ export function EditPdfWorkspace({
             }`}
           >
             <Square className="w-4 h-4" />
-            Geometric Shapes
+            Shapes
           </button>
           <button
             type="button"
@@ -258,7 +257,7 @@ export function EditPdfWorkspace({
             }`}
           >
             <Highlighter className="w-4 h-4" />
-            Annotations & Highlights
+            Highlight and draw
           </button>
         </div>
 
@@ -266,11 +265,12 @@ export function EditPdfWorkspace({
         {activeTab === "text" && (
           <div className="space-y-4 pt-2">
             <div className="space-y-1.5">
-              <Label className="text-xs">Overlay Text Content</Label>
+              <Label className="text-xs" htmlFor="edit-text">Text</Label>
               <Input
+                id="edit-text"
                 value={textValue}
                 onChange={(e) => setTextValue(e.target.value)}
-                placeholder="Enter text to add to document..."
+                placeholder="Text to add"
                 disabled={disabled}
               />
             </div>
@@ -300,7 +300,7 @@ export function EditPdfWorkspace({
                 </div>
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Position X (pt)</Label>
+                <Label className="text-xs">From the left</Label>
                 <Input
                   type="number"
                   value={textX}
@@ -309,7 +309,7 @@ export function EditPdfWorkspace({
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Position Y (pt)</Label>
+                <Label className="text-xs">From the top</Label>
                 <Input
                   type="number"
                   value={textY}
@@ -327,7 +327,7 @@ export function EditPdfWorkspace({
               className="gap-1.5"
             >
               <Plus className="w-3.5 h-3.5" />
-              Add Text Overlay to Page {selectedPage}
+              Add text to page {selectedPage}
             </Button>
           </div>
         )}
@@ -372,7 +372,7 @@ export function EditPdfWorkspace({
             </div>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs">Origin X</Label>
+                <Label className="text-xs">From the left</Label>
                 <Input
                   type="number"
                   value={shapeX}
@@ -381,7 +381,7 @@ export function EditPdfWorkspace({
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Origin Y</Label>
+                <Label className="text-xs">From the top</Label>
                 <Input
                   type="number"
                   value={shapeY}
@@ -462,7 +462,7 @@ export function EditPdfWorkspace({
               className="gap-1.5"
             >
               <Plus className="w-3.5 h-3.5" />
-              Add Shape to Page {selectedPage}
+              Add shape to page {selectedPage}
             </Button>
           </div>
         )}
@@ -480,23 +480,26 @@ export function EditPdfWorkspace({
                     : "border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300"
                 }`}
               >
-                <Highlighter className="w-3.5 h-3.5" /> Highlight Zone
+                <Highlighter className="w-3.5 h-3.5" /> Highlight
               </button>
               <button
                 type="button"
-                onClick={() => setAnnotType("freehand")}
+                onClick={() => {
+                  setAnnotType("freehand");
+                  setAnnotH((height) => Math.max(height, 80)); // The shape of the drawing field
+                }}
                 className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border text-xs font-medium transition-colors ${
                   annotType === "freehand"
                     ? "border-brand-600 bg-brand-50 text-brand-700 dark:bg-brand-950/40 dark:text-brand-300"
                     : "border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300"
                 }`}
               >
-                <PenTool className="w-3.5 h-3.5" /> Freehand Marker
+                <PenTool className="w-3.5 h-3.5" /> Draw by hand
               </button>
             </div>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs">Left X (pt)</Label>
+                <Label className="text-xs">From the left</Label>
                 <Input
                   type="number"
                   value={annotX}
@@ -505,7 +508,7 @@ export function EditPdfWorkspace({
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Bottom Y (pt)</Label>
+                <Label className="text-xs">From the top</Label>
                 <Input
                   type="number"
                   value={annotY}
@@ -533,12 +536,13 @@ export function EditPdfWorkspace({
               </div>
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">Highlight Color</Label>
+              <Label className="text-xs">Color</Label>
               <div className="flex items-center gap-3">
                 {["#ffff00", "#a3e635", "#38bdf8", "#f472b6"].map((hex) => (
                   <button
                     key={hex}
                     type="button"
+                    aria-label={`Color ${hex}`}
                     onClick={() => setAnnotColor(hex)}
                     style={{ backgroundColor: hex }}
                     className={`w-7 h-7 rounded-full border-2 transition-transform ${
@@ -548,16 +552,32 @@ export function EditPdfWorkspace({
                 ))}
               </div>
             </div>
+            {annotType === "freehand" && (
+              <div className="space-y-1">
+                <Label htmlFor="edit-drawing" className="text-xs">
+                  Draw here. The drawing is scaled to the width and height above.
+                </Label>
+                <DrawingField
+                  key={drawingKey}
+                  id="edit-drawing"
+                  label="Draw here"
+                  isEmpty={strokes.length === 0}
+                  onStroke={(stroke) => setStrokes((all) => [...all, stroke])}
+                  onClear={() => setStrokes([])}
+                  disabled={disabled}
+                />
+              </div>
+            )}
             <Button
               type="button"
               variant="secondary"
               size="sm"
               onClick={addAnnotationOverlay}
-              disabled={disabled}
+              disabled={disabled || (annotType === "freehand" && strokes.length === 0)}
               className="gap-1.5"
             >
               <Plus className="w-3.5 h-3.5" />
-              Add Annotation to Page {selectedPage}
+              Add to page {selectedPage}
             </Button>
           </div>
         )}
@@ -568,7 +588,7 @@ export function EditPdfWorkspace({
         <div className="flex items-center justify-between">
           <Label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5">
             <Layers className="w-3.5 h-3.5" />
-            Queued Modifications ({operations.length})
+            Changes ({operations.length})
           </Label>
           {operations.length > 0 && (
             <button
@@ -584,7 +604,7 @@ export function EditPdfWorkspace({
 
         {operations.length === 0 ? (
           <p className="text-xs text-zinc-400 dark:text-zinc-500 italic py-2">
-            No edits added yet. Use the tool tabs above to add text, shapes, or annotations.
+            No changes yet.
           </p>
         ) : (
           <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
@@ -605,6 +625,7 @@ export function EditPdfWorkspace({
                 </div>
                 <button
                   type="button"
+                  aria-label={`Remove change ${idx + 1}`}
                   onClick={() => removeOperation(op.id)}
                   disabled={disabled}
                   className="text-zinc-400 hover:text-red-600 transition-colors p-1"

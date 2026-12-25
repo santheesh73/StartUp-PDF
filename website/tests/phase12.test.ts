@@ -6,7 +6,7 @@ import {
   DocumentSecurityInspectionResponseSchema,
   SignatureResponseSchema,
 } from "../lib/schemas/security";
-import { ONLINE_VERIFIED_TOOLS, MOBILE_OFFLINE_TOOLS, getToolById } from "../lib/catalog";
+import { getToolById } from "../lib/catalog";
 
 describe("Phase 12: Digital Signatures, PDF Comparison & Document Security Tests", () => {
   let client: StartupPdfApiClient;
@@ -21,24 +21,10 @@ describe("Phase 12: Digital Signatures, PDF Comparison & Document Security Tests
     vi.restoreAllMocks();
   });
 
-  describe("Catalog & Engine Parity", () => {
-    it("recognizes sign-pdf and compare-pdf as online verified and mobile offline", () => {
-      expect(ONLINE_VERIFIED_TOOLS.has("sign-pdf")).toBe(true);
-      expect(ONLINE_VERIFIED_TOOLS.has("compare-pdf")).toBe(true);
-      expect(MOBILE_OFFLINE_TOOLS.has("sign-pdf")).toBe(true);
-      expect(MOBILE_OFFLINE_TOOLS.has("compare-pdf")).toBe(true);
-
-      const signTool = getToolById("sign-pdf");
-      expect(signTool).toBeDefined();
-      expect(signTool?.isOnlineSupported).toBe(true);
-      expect(signTool?.isMobileSupported).toBe(true);
-      expect(signTool?.category).toBe("security");
-
-      const compareTool = getToolById("compare-pdf");
-      expect(compareTool).toBeDefined();
-      expect(compareTool?.isOnlineSupported).toBe(true);
-      expect(compareTool?.isMobileSupported).toBe(true);
-      expect(compareTool?.category).toBe("security");
+  describe("Catalog entries", () => {
+    it("lists sign-pdf and compare-pdf", () => {
+      expect(getToolById("sign-pdf")?.category).toBe("security");
+      expect(getToolById("compare-pdf")?.category).toBe("security");
     });
   });
 

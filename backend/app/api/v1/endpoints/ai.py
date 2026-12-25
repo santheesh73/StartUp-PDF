@@ -11,16 +11,18 @@ from app.api.deps import (
     get_optional_user,
     get_rate_limiter,
     get_storage,
+    isolated,
 )
 from app.core.config import settings
 from app.core.rate_limiter import RateLimiter, client_rate_key
 from app.db.job_repository import JobRepository
 from app.engines.intelligence.ai_provider import (
-    AiConsentRequiredError,
-    AiProviderUnavailableError,
     BaseAiProvider,
-    extract_and_validate_ai_input,
     get_ai_provider,
+    page_texts,
+    require_consent,
+    summarize_pages,
+    translate_pages,
 )
 from app.schemas.error import ErrorResponse
 from app.storage.interface import FileStorage
@@ -37,7 +39,7 @@ class AiSummarizeRequest(BaseModel):
 class AiTranslateRequest(BaseModel):
     fileId: UUID
     userConsent: bool = Field(..., description="Explicit consent to transmit text to AI provider")
-    targetLanguage: str = Field(..., min_length=2, max_length=64)
+    targetLanguage: str = Field(..., max_length=64, pattern=r"^[A-Za-z][A-Za-z ()-]+$")
 
 
 def _get_provider_dep() -> BaseAiProvider:
@@ -73,33 +75,17 @@ async def summarize_pdf(
             detail={"code": "RESOURCE_NOT_FOUND", "message": "File not found or expired."},
         )
 
-    try:
-        provider = _get_provider_dep()
-        pdf_bytes = storage.read_bytes(payload.fileId)
-        text, page_count = await extract_and_validate_ai_input(pdf_bytes, payload.userConsent)
-        summary = await provider.summarize(text, max_words=payload.maxWords)
-        return {
-            "toolId": "ai-summarizer",
-            "provider": provider.provider_name,
-            "pageCount": page_count,
-            "summary": summary,
-            "privacyNotice": "Document text was processed ephemerally without server retention.",
-        }
-    except AiConsentRequiredError as err:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail={"code": "CONSENT_REQUIRED", "message": str(err)},
-        ) from err
-    except AiProviderUnavailableError as err:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail={"code": "AI_PROVIDER_UNAVAILABLE", "message": str(err)},
-        ) from err
-    except ValueError as err:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail={"code": "BAD_REQUEST", "message": str(err)},
-        ) from err
+    provider = _get_provider_dep()
+    require_consent(payload.userConsent)
+    pages = await isolated(page_texts, storage.read_bytes(payload.fileId))
+    summary = await summarize_pages(provider, pages, payload.maxWords)
+    return {
+        "toolId": "ai-summarizer",
+        "provider": provider.provider_name,
+        "pageCount": len(pages),
+        "summary": summary,
+        "privacyNotice": "The text of the document was sent to the AI provider named here.",
+    }
 
 
 @router.post(
@@ -131,31 +117,15 @@ async def translate_pdf(
             detail={"code": "RESOURCE_NOT_FOUND", "message": "File not found or expired."},
         )
 
-    try:
-        provider = _get_provider_dep()
-        pdf_bytes = storage.read_bytes(payload.fileId)
-        text, page_count = await extract_and_validate_ai_input(pdf_bytes, payload.userConsent)
-        translated = await provider.translate(text, target_language=payload.targetLanguage)
-        return {
-            "toolId": "translate-pdf",
-            "provider": provider.provider_name,
-            "targetLanguage": payload.targetLanguage,
-            "pageCount": page_count,
-            "translatedText": translated,
-            "limitations": "Formatting/layout is not preserved in plain-text AI translation.",
-        }
-    except AiConsentRequiredError as err:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail={"code": "CONSENT_REQUIRED", "message": str(err)},
-        ) from err
-    except AiProviderUnavailableError as err:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail={"code": "AI_PROVIDER_UNAVAILABLE", "message": str(err)},
-        ) from err
-    except ValueError as err:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail={"code": "BAD_REQUEST", "message": str(err)},
-        ) from err
+    provider = _get_provider_dep()
+    require_consent(payload.userConsent)
+    pages = await isolated(page_texts, storage.read_bytes(payload.fileId))
+    translated = "\n\n".join(await translate_pages(provider, pages, payload.targetLanguage))
+    return {
+        "toolId": "translate-pdf",
+        "provider": provider.provider_name,
+        "targetLanguage": payload.targetLanguage,
+        "pageCount": len(pages),
+        "translatedText": translated,
+        "limitations": "The layout is not kept.",
+    }

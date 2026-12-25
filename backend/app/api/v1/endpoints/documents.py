@@ -1,9 +1,10 @@
 """FastAPI Endpoints for Document Intelligence, AcroForm Inspection & Metadata Editing."""
 
+from functools import partial
 from typing import Any
-from uuid import UUID, uuid4
+from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, Query, Request
 
 from app.api.deps import (
     apply_processing_rate_limit,
@@ -12,17 +13,18 @@ from app.api.deps import (
     get_optional_user,
     get_rate_limiter,
     get_storage,
+    isolated,
+    store_output,
 )
 from app.core.config import settings
 from app.core.logging import logger
 from app.core.rate_limiter import RateLimiter
 from app.db.job_repository import JobRepository
-from app.engines.editing.editor import PdfEditError, PdfEditingEngine
-from app.engines.forms.acroform import PdfFormEngine, PdfFormError
+from app.engines.editing.editor import PdfEditingEngine
+from app.engines.forms.acroform import PdfFormEngine
 from app.engines.intelligence.inspector import PdfDocumentInspectionService
 from app.engines.intelligence.metadata import PdfMetadataService
 from app.engines.intelligence.validator import PdfValidationService
-from app.engines.pdf_utils import PdfStructureError
 from app.schemas.document import (
     DocumentFileRequest,
     DocumentInspectionResponse,
@@ -38,22 +40,6 @@ from app.schemas.error import ErrorResponse
 from app.storage.interface import FileStorage
 
 router = APIRouter()
-
-
-def _get_document_bytes(file_id: UUID, storage: FileStorage) -> bytes:
-    meta = storage.get_metadata(file_id)
-    if not meta or meta.is_expired:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Document with fileId '{file_id}' not found or has expired.",
-        )
-    try:
-        return storage.read_bytes(file_id)
-    except FileNotFoundError as err:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Storage artifact for fileId '{file_id}' missing.",
-        ) from err
 
 
 @router.post(
@@ -79,13 +65,7 @@ async def inspect_document(
 ) -> DocumentInspectionResponse:
     apply_processing_rate_limit(http_request, "documents", limiter, current_user)
     content = get_authorized_document_bytes(request.fileId, storage, repo, current_user)
-    try:
-        insp = PdfDocumentInspectionService.inspect(content)
-    except PdfStructureError as err:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Document structure error: {err}",
-        ) from err
+    insp = await isolated(PdfDocumentInspectionService.inspect, content)
 
     pages = [
         PageAnalysisSchema(
@@ -154,7 +134,7 @@ async def validate_document(
 ) -> DocumentValidationResponse:
     apply_processing_rate_limit(http_request, "documents", limiter, current_user)
     content = get_authorized_document_bytes(request.fileId, storage, repo, current_user)
-    report = PdfValidationService.validate(content)
+    report = await isolated(PdfValidationService.validate, content)
 
     checks = [
         ValidationCheckSchema(name=c.name, passed=c.passed, message=c.message)
@@ -200,18 +180,7 @@ async def inspect_forms(
 ) -> FormInspectionResponse:
     apply_processing_rate_limit(http_request, "documents", limiter, current_user)
     content = get_authorized_document_bytes(request.fileId, storage, repo, current_user)
-    try:
-        res = PdfFormEngine.inspect_forms(content)
-    except PdfFormError as err:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Form inspection failed: {err}",
-        ) from err
-    except PdfStructureError as err:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"PDF structure error: {err}",
-        ) from err
+    res = await isolated(PdfFormEngine.inspect_forms, content)
 
     fields = [
         FormFieldSchema(
@@ -264,29 +233,16 @@ async def update_metadata(
 ) -> MetadataUpdateResponse:
     caller_id = apply_processing_rate_limit(http_request, "documents", limiter, current_user)
     content = get_authorized_document_bytes(request.fileId, storage, repo, current_user)
-    try:
-        res = PdfMetadataService.update_metadata(
-            content,
-            title=request.title,
-            author=request.author,
-            subject=request.subject,
-            keywords=request.keywords,
+    res = await isolated(
+        partial(
+            PdfMetadataService.update_metadata, content, title=request.title,
+            author=request.author, subject=request.subject, keywords=request.keywords,
         )
-    except PdfStructureError as err:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Metadata update failed: {err}",
-        ) from err
-
-    out_id = uuid4()
-    storage.save_output(
-        file_id=out_id,
-        filename="metadata_updated.pdf",
-        content=res.outputBytes,
-        content_type="application/pdf",
-        ttl_minutes=settings.FILE_RETENTION_MINUTES,
     )
-    repo.record_file_owner(out_id, caller_id, "output")
+
+    out_id = store_output(
+        storage, repo, caller_id, request.fileId, "metadata_updated.pdf", res.outputBytes
+    ).file_id
 
     download_url = f"{settings.API_V1_STR}/jobs/{out_id}/download"
     logger.info("Updated metadata for document %s -> output %s", request.fileId, out_id)
@@ -310,20 +266,14 @@ async def update_metadata(
     ),
 )
 async def get_editing_capabilities(
+    http_request: Request,
     file_id: UUID = Query(..., alias="fileId"),
     page_number: int = Query(1, alias="pageNumber", ge=1),
     storage: FileStorage = Depends(get_storage),
+    repo: JobRepository = Depends(get_job_repository),
+    limiter: RateLimiter = Depends(get_rate_limiter),
+    current_user: dict[str, object] | None = Depends(get_optional_user),
 ) -> dict[str, Any]:
-    content = _get_document_bytes(file_id, storage)
-    try:
-        return PdfEditingEngine.assess_editability(content, page_number)
-    except PdfEditError as err:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Editing inspection failed: {err}",
-        ) from err
-    except PdfStructureError as err:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"PDF structure error: {err}",
-        ) from err
+    apply_processing_rate_limit(http_request, "documents", limiter, current_user)
+    content = get_authorized_document_bytes(file_id, storage, repo, current_user)
+    return await isolated(PdfEditingEngine.assess_editability, content, page_number)

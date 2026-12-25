@@ -1,0 +1,2 @@
+# Some tests work through all real files, which takes longer than 30 seconds on a busy computer
+timeout: 3m

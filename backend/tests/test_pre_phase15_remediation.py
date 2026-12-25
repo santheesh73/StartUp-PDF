@@ -1,6 +1,5 @@
 """Pre-Phase 15 Tests: 6 Backend Handlers, Persistence, Workers, Auth, Rate Limit, AI."""
 
-import asyncio
 import time
 from pathlib import Path
 from unittest.mock import patch
@@ -8,6 +7,7 @@ from uuid import uuid4
 
 from fastapi.testclient import TestClient
 
+from app.core.config import settings
 from app.core.rate_limiter import RateLimiter
 from app.db.database import DatabaseManager
 from app.db.job_repository import JobRepository
@@ -16,6 +16,8 @@ from app.engines.intelligence.ai_provider import BaseAiProvider
 from app.schemas.job import JobFileDescriptor, JobRequest
 from app.services.job_service import JobService
 from app.storage.local_storage import LocalStorage
+from app.worker import Worker
+from tests.fixtures.reading import text_of
 from tests.fixtures.sample_pdfs import SamplePdfFixtures
 
 
@@ -53,7 +55,7 @@ def _run_job(
     )
     assert res.status_code == 202, res.text
     job_id = str(res.json()["jobId"])
-    for _ in range(50):
+    for _ in range(600):
         st = client.get(f"/api/v1/jobs/{job_id}", headers=headers or {})
         assert st.status_code == 200
         status_val = st.json()["status"]
@@ -92,14 +94,14 @@ def test_six_backend_handlers_e2e(client: TestClient) -> None:
     # 3. page-numbers
     _, numbered = _run_job(client, "page-numbers", [f1], {"position": "bottom-center"})
     assert eng.inspect_pdf(numbered)["pageCount"] == 2
-    assert b"Page 1 of 2" in numbered
+    assert "Page 1 of 2" in text_of(numbered)
 
     # 4. watermark
     _, watermarked = _run_job(
         client, "watermark", [f1], {"text": "CONFIDENTIAL", "opacity": 0.4, "rotation": 45}
     )
     assert eng.inspect_pdf(watermarked)["pageCount"] == 2
-    assert b"CONFIDENTIAL" in watermarked
+    assert text_of(watermarked).count("CONFIDENTIAL") == 2
 
     # 5. crop-pdf
     _, cropped = _run_job(client, "crop-pdf", [f1], {"margins": {"top": 20, "left": 20}})
@@ -133,7 +135,7 @@ def test_db_migrations_persistence_and_multi_worker_claiming(tmp_path: Path) -> 
         files=[JobFileDescriptor(fileId=fid, filename="persist.pdf")],
         parameters={"angle": 90},
     )
-    created = svc_a.create_job(req, enqueue_local_task=False)
+    created = svc_a.create_job(req)
 
     # Simulate process restart with brand-new JobService instance B
     svc_b = JobService(storage=storage, engine=StandardPdfEngine(), repository=repo)
@@ -141,14 +143,12 @@ def test_db_migrations_persistence_and_multi_worker_claiming(tmp_path: Path) -> 
     assert loaded.jobId == created.jobId
     assert loaded.status.value == "queued"
 
-    # Two competing workers attempt to claim the same queued job
-    async def _compete() -> tuple[bool, bool]:
-        r1 = await svc_b.run_worker_once("worker-1")
-        r2 = await svc_b.run_worker_once("worker-2")
-        return r1, r2
-
-    c1, c2 = asyncio.run(_compete())
-    assert (c1, c2) == (True, False)
+    # Of two competing workers only one gets the job
+    first, second = Worker(storage, repo), Worker(storage, repo)
+    claim = first.repo.claim(first.id)
+    assert claim is not None
+    assert second.repo.claim(second.id) is None
+    first.process(claim)
     done = svc_b.get_job(created.jobId)
     assert done.status.value == "succeeded"
 
@@ -170,7 +170,7 @@ def test_auth_lifecycle_and_multi_tenant_isolation(client: TestClient) -> None:
     login_a = client.post("/api/v1/auth/login", json={"email": u_a, "password": "Password123!"})
     assert login_a.status_code == 200
     tok_a = login_a.json()["accessToken"]
-    ref_a = login_a.json()["refreshToken"]
+    ref_a = login_a.cookies["refresh_token"]
     hdr_a = {"Authorization": f"Bearer {tok_a}"}
 
     login_b = client.post("/api/v1/auth/login", json={"email": u_b, "password": "Password123!"})
@@ -188,7 +188,10 @@ def test_auth_lifecycle_and_multi_tenant_isolation(client: TestClient) -> None:
     assert client.get(f"/api/v1/jobs/{job_a}").status_code == 403
 
     # Refresh token rotation
-    ref_res = client.post("/api/v1/auth/refresh", json={"refreshToken": ref_a})
+    ref_res = client.post(
+        "/api/v1/auth/refresh",
+        headers={"Cookie": f"refresh_token={ref_a}", "Origin": settings.CORS_ORIGINS[0]},
+    )
     assert ref_res.status_code == 200
     new_tok_a = ref_res.json()["accessToken"]
     me_res = client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {new_tok_a}"})

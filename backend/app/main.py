@@ -5,21 +5,21 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from app.api.deps import get_storage
 from app.api.v1.api import api_router
+from app.core.catalog import load_catalog
 from app.core.config import settings
 from app.core.logging import logger
+from app.engines.pdf.document import ToolError
+from app.schemas.error import ErrorResponse
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    """Run startup retention cleanup and graceful shutdown logging."""
-    try:
-        purged = get_storage().purge_expired()
-        logger.info("Startup retention cleanup complete (purged %d expired items).", purged)
-    except Exception as err:
-        logger.warning("Startup retention cleanup failed: %s", err)
+    """Refuse to start without the catalog. Clean-up is the task of the worker."""
+    load_catalog()
     yield
     logger.info("Startup-PDF backend shutting down cleanly.")
 
@@ -55,6 +55,47 @@ async def security_headers_middleware(
         response.headers.setdefault("Cache-Control", "no-store")
     return response
 
+
+class RequestSizeLimit:
+    """Refuse a large request before it fills the memory. Uploads have a limit of their own."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http" or scope["path"].endswith("/upload"):
+            await self.app(scope, receive, send)
+            return
+        received = 0
+        answered = False
+
+        async def limited() -> Message:
+            nonlocal received
+            message = await receive()
+            received += len(message.get("body", b""))
+            if received > settings.MAX_REQUEST_BYTES:
+                raise HTTPException(413)
+            return message
+
+        async def answer(message: Message) -> None:
+            """FastAPI calls every failure to read a request a syntax error. Say what it was."""
+            nonlocal answered
+            if received <= settings.MAX_REQUEST_BYTES:
+                await send(message)
+            elif not answered:
+                answered = True
+                await JSONResponse(status_code=413, content={
+                    "code": "REQUEST_TOO_LARGE", "error": "REQUEST_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "details": {"maxAllowedBytes": settings.MAX_REQUEST_BYTES},
+                    "correlationId": None, "retryable": False,
+                })(scope, receive, send)
+
+        await self.app(scope, limited, answer)
+
+
+app.add_middleware(RequestSizeLimit)
+
 # Cross-Origin Resource Sharing (CORS) Configuration
 app.add_middleware(
     CORSMiddleware,
@@ -65,8 +106,38 @@ app.add_middleware(
 )
 
 
-@app.exception_handler(HTTPException)
-async def custom_http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
+ERROR_STATUS = {
+    "SERVER_BUSY": 503,
+    "PROCESSING_TIMEOUT": 422,
+    "OUT_OF_MEMORY": 422,
+    "PROCESSING_CRASHED": 422,
+    "AI_PROVIDER_BUSY": 503,
+    "AI_PROVIDER_ERROR": 502,
+    "AI_PROVIDER_TIMEOUT": 504,
+}
+
+
+@app.exception_handler(ToolError)
+async def tool_error_handler(request: Request, exc: ToolError) -> JSONResponse:
+    """A document or a parameter that a tool cannot work with is the caller's to fix."""
+    status = ERROR_STATUS.get(exc.code, 503 if exc.code.endswith("_UNAVAILABLE") else 400)
+    return JSONResponse(
+        status_code=status,
+        content={
+            "code": exc.code,
+            "error": exc.code,
+            "message": str(exc),
+            "details": exc.details or {},
+            "correlationId": request.headers.get("x-correlation-id"),
+            "retryable": exc.retryable,
+        },
+    )
+
+
+@app.exception_handler(StarletteHTTPException)
+async def custom_http_exception_handler(
+    request: Request, exc: StarletteHTTPException
+) -> JSONResponse:
     """Format all HTTP exceptions into contract-compliant ErrorResponse format."""
     correlation_id = request.headers.get("x-correlation-id")
     code = f"HTTP_{exc.status_code}"
@@ -111,7 +182,12 @@ async def validation_exception_handler(
             "code": "VALIDATION_ERROR",
             "error": "VALIDATION_ERROR",
             "message": "The submitted payload failed schema validation.",
-            "details": {"errors": exc.errors()},
+            "details": {
+                "errors": [  # Without the input, which can be a password
+                    {"type": e["type"], "loc": list(e["loc"]), "msg": e["msg"]}
+                    for e in exc.errors()
+                ]
+            },
             "correlationId": correlation_id,
             "retryable": False,
         },
@@ -122,7 +198,8 @@ async def validation_exception_handler(
 async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
     """Format unhandled server exceptions into contract-compliant ErrorResponse safely."""
     correlation_id = request.headers.get("x-correlation-id")
-    logger.exception("Unhandled server exception: %s", exc)
+    # The message or the traceback could contain private data
+    logger.error("Unhandled server exception: %s", type(exc).__name__)
     return JSONResponse(
         status_code=500,
         content={
@@ -137,10 +214,12 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
 
 
 # Attach Versioned API Router
-app.include_router(api_router, prefix=settings.API_V1_STR)
+app.include_router(
+    api_router, prefix=settings.API_V1_STR, responses={422: {"model": ErrorResponse}}
+)
 
 
-@app.get("/")
+@app.get("/", include_in_schema=False)
 async def root() -> dict[str, str]:
     return {
         "message": "Startup-PDF Processing Backend",

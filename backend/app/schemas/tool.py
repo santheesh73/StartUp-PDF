@@ -1,6 +1,12 @@
 from pydantic import BaseModel, Field
 
 
+class PlatformStatus(BaseModel):
+    server: str = Field(..., description="Status on this server")
+    website: str = Field(..., description="Status on the website")
+    mobile: str = Field(..., description="Status in the mobile app")
+
+
 class ToolSummary(BaseModel):
     id: str = Field(..., description="Stable tool identifier")
     name: str = Field(..., description="Canonical tool name")
@@ -16,7 +22,10 @@ class ToolSummary(BaseModel):
         default=False,
         description="Whether tool strictly requires internet access",
     )
-    status: str = Field(..., description="Implementation and verification status")
+    status: str = Field(
+        ..., description="'available' only when at least one platform is proven"
+    )
+    platformStatus: PlatformStatus = Field(..., description="Status on each platform")
 
 
 class ToolListResponse(BaseModel):

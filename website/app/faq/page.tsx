@@ -1,24 +1,24 @@
 export default function FaqPage() {
   const faqs = [
     {
-      q: "What phase is the Startup-PDF project currently in?",
-      a: "Startup-PDF is in Phase 1 (Repository Foundation, Technology Stack, Architecture & Technical Feasibility). The baseline architectures for mobile, web, and backend have been established and shared contracts defined.",
+      q: "Which tools can I use today?",
+      a: "The Tools page shows the current status of all 33 tools. A tool is marked ready only after it has passed tests on real files.",
     },
     {
-      q: "Does the mobile application require an active internet connection?",
-      a: "No. Local mobile tools are engineered to execute offline on device. Our non-negotiable architectural rule prohibits silent cloud fallbacks: if an operation cannot be completed locally, it will never quietly upload your file to an external server.",
+      q: "Does the mobile app need an internet connection?",
+      a: "The mobile app is still in development. Its local tools are built to run on your device, and it must never upload a file without asking you.",
     },
     {
-      q: "How does the online website workspace handle uploaded files?",
-      a: "Files submitted to the web workspace are validated against strict OpenAPI schemas, processed inside isolated temporary workspaces, and purged according to our automated file retention schedule.",
+      q: "What happens to files I upload to the website?",
+      a: "They are processed on our server and deleted automatically after a fixed time. The Privacy page describes this in detail.",
     },
     {
-      q: "Why are some tools marked 'Under Evaluation' or 'Planned'?",
-      a: "In compliance with our engineering honesty principles, we do not mark any feature as 'implemented' or 'verified' until its native or backend processing engine has been compiled, executed, and verified against real PDF test suites.",
+      q: "Why are some tools marked 'In Development' or 'Planned'?",
+      a: "They have not passed our tests on real files yet, so we do not offer them.",
     },
     {
       q: "Is Startup-PDF open source?",
-      a: "Yes. Startup-PDF foundation code is licensed under the permissive MIT License. Engine integrations are audited to prevent restrictive or viral copyleft license issues.",
+      a: "Yes. Startup-PDF is released under the MIT License. We do not use AGPL or GPL libraries.",
     },
   ];
 

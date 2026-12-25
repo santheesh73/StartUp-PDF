@@ -61,10 +61,10 @@ export function DocumentIntelligencePanel({
         if (isMounted) {
           setInspection(res);
           // Pre-populate metadata fields
-          setTitle(res.metadata.Title || "");
-          setAuthor(res.metadata.Author || "");
-          setSubject(res.metadata.Subject || "");
-          setKeywords(res.metadata.Keywords || "");
+          setTitle(res.metadata.title || "");
+          setAuthor(res.metadata.author || "");
+          setSubject(res.metadata.subject || "");
+          setKeywords(res.metadata.keywords || "");
         }
       } catch (err) {
         if (isMounted) {
@@ -191,7 +191,7 @@ export function DocumentIntelligencePanel({
           {isInspecting ? (
             <div className="py-8 text-center text-xs text-zinc-500">
               <div className="animate-spin w-5 h-5 border-2 border-brand-600 border-t-transparent rounded-full mx-auto mb-2" />
-              Parsing ISO 32000-1 document structure...
+              Reading the document...
             </div>
           ) : inspectionError ? (
             <div className="p-3 rounded-lg bg-red-50 text-red-600 text-xs">{inspectionError}</div>
@@ -280,7 +280,7 @@ export function DocumentIntelligencePanel({
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <span className="text-xs text-zinc-500">
-              Structural ISO 32000-1 Verification Checklist
+              Structure checks
             </span>
             <Button
               type="button"
@@ -351,7 +351,7 @@ export function DocumentIntelligencePanel({
       {activeTab === "metadata" && (
         <div className="space-y-4">
           <p className="text-xs text-zinc-500">
-            Edit ISO 32000-1 standard metadata in the `/Info` dictionary. Preserves unedited keys and updates ModDate non-destructively.
+            Change the document information. This creates a new file.
           </p>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">

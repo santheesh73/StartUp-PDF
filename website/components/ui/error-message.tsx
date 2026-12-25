@@ -1,4 +1,3 @@
-import * as React from "react";
 import { cn } from "@/lib/utilities/cn";
 import { AlertCircle, RotateCcw, X } from "lucide-react";
 import { Button } from "./button";

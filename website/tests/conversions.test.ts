@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { validateToolFile, MAX_UPLOAD_SIZE_BYTES } from "../lib/validation";
-import { getToolById, isConversionTool } from "../lib/catalog";
+import { getToolById } from "../lib/catalog";
 
 describe("Phase 9 Document Conversion Website Suite", () => {
   describe("validateToolFile input format validation", () => {
@@ -152,7 +152,6 @@ describe("Phase 9 Document Conversion Website Suite", () => {
         const tool = getToolById(toolId);
         expect(tool).toBeDefined();
         expect(tool?.id).toBe(toolId);
-        expect(isConversionTool(toolId)).toBe(true);
       }
     });
 

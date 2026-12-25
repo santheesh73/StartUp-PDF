@@ -1,4 +1,11 @@
+from pathlib import Path
+
+import pytest
 from fastapi.testclient import TestClient
+
+from app.core.catalog import CatalogError, load_catalog
+from app.core.config import settings
+from app.main import app
 
 CANONICAL_CATEGORIES = {
     "organize",
@@ -30,36 +37,11 @@ def test_list_tools_returns_all_33_tools(client: TestClient) -> None:
         assert "status" in tool
         assert tool["category"] in CANONICAL_CATEGORIES
         assert len(tool["executionModes"]) >= 1
-        # Implemented tools are available; planned tools are not available
-        implemented_tools = {
-            "merge-pdf",
-            "split-pdf",
-            "remove-pages",
-            "extract-pages",
-            "organize-pages",
-            "rotate-pdf",
-            "page-numbers",
-            "watermark",
-            "crop-pdf",
-            "jpg-to-pdf",
-            "pdf-to-jpg",
-            "compress-pdf",
-            "scan-to-pdf",
-            "repair-pdf",
-            "unlock-pdf",
-            "protect-pdf",
-            "redact-pdf",
-            "ocr-pdf",
-            "edit-pdf",
-            "pdf-forms",
-            "sign-pdf",
-            "compare-pdf",
-            "pdf-to-pdfa",
-        }
-        if tool["id"] in implemented_tools:
-            assert tool["status"] == "available"
-        else:
-            assert tool["status"] != "available"
+        assert set(tool["platformStatus"]) == {"server", "website", "mobile"}
+        # Available means proven on at least one platform (see test_contracts_and_catalog.py)
+        assert (tool["status"] == "available") == (
+            "available" in tool["platformStatus"].values()
+        )
 
     # Verify unique IDs
     ids = [t["id"] for t in data["tools"]]
@@ -78,3 +60,14 @@ def test_list_tools_contains_all_8_categories(client: TestClient) -> None:
     data = response.json()
     categories = {t["category"] for t in data["tools"]}
     assert categories == CANONICAL_CATEGORIES
+
+
+def test_missing_catalog_stops_startup(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setattr(settings, "CATALOG_PATH", str(tmp_path / "missing.json"))
+    load_catalog.cache_clear()
+    try:
+        with pytest.raises(CatalogError), TestClient(app):
+            pass
+    finally:
+        monkeypatch.undo()
+        load_catalog.cache_clear()

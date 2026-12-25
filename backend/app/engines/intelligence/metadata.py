@@ -1,24 +1,12 @@
-"""PDF Metadata Inspection & Safe Mutation Service.
-
-Updates supported document metadata fields (/Title, /Author, /Subject, /Keywords)
-without silently overwriting unrelated metadata keys or page contents.
-Supports post-export reinspection to confirm changes persisted accurately.
-"""
+"""Editing the title, author, subject and keywords of a PDF."""
 
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from app.engines.intelligence.inspector import PdfDocumentInspectionService
-from app.engines.pdf_utils import (
-    PdfStructureError,
-    encode_pdf_string,
-    extract_objects,
-    find_catalog_id,
-    parse_trailer_refs,
-    serialize_pdf,
-    set_dict_entry,
-    validate_pdf_header,
-)
+import pikepdf
+
+from app.engines.intelligence.inspector import INFORMATION, document_information
+from app.engines.pdf.document import document_bytes, open_document
 
 
 @dataclass
@@ -30,15 +18,7 @@ class MetadataEditResult:
 
 
 class PdfMetadataService:
-    """Service for non-destructive inspection and editing of PDF /Info metadata."""
-
     SUPPORTED_EDIT_FIELDS = ("title", "author", "subject", "keywords")
-    KEY_MAP = {
-        "title": "Title",
-        "author": "Author",
-        "subject": "Subject",
-        "keywords": "Keywords",
-    }
 
     @classmethod
     def update_metadata(
@@ -50,60 +30,18 @@ class PdfMetadataService:
         subject: str | None = None,
         keywords: str | None = None,
     ) -> MetadataEditResult:
-        """Inspect PDF, update specified metadata keys, serialize, and re-inspect."""
-        validate_pdf_header(content)
-        before_insp = PdfDocumentInspectionService.inspect(content)
-        if before_insp.isEncrypted:
-            raise PdfStructureError(
-                "Cannot edit metadata on an encrypted PDF. Please unlock the document first."
-            )
-
-        objects = extract_objects(content)
-        catalog_id = find_catalog_id(objects, content)
-        trailer_refs = parse_trailer_refs(content)
-        info_id = trailer_refs["info"]
-
-        if info_id is not None and info_id in objects:
-            info_gen, info_body = objects[info_id]
-        else:
-            max_id = max(objects.keys()) if objects else catalog_id
-            info_id = max_id + 1
-            info_gen = 0
-            info_body = b"<< /Producer (Startup-PDF Engine) >>"
-
-        updates = {
-            "title": title,
-            "author": author,
-            "subject": subject,
-            "keywords": keywords,
-        }
-
-        updated_body = info_body
-        for field_key, val in updates.items():
-            if val is not None:
-                pdf_key = cls.KEY_MAP[field_key]
-                updated_body = set_dict_entry(
-                    updated_body, pdf_key, encode_pdf_string(val)
-                )
-
-        # Update /ModDate when metadata is explicitly modified
-        now_utc = datetime.now(UTC).strftime("D:%Y%m%d%H%M%SZ")
-        updated_body = set_dict_entry(updated_body, "ModDate", encode_pdf_string(now_utc))
-
-        objects[info_id] = (info_gen, updated_body)
-        output_bytes = serialize_pdf(objects, catalog_id=catalog_id, info_id=info_id)
-
-        # Reinspect exported bytes to verify persistence and preservation
-        after_insp = PdfDocumentInspectionService.inspect(output_bytes)
-        if after_insp.pageCount != before_insp.pageCount:
-            raise PdfStructureError(
-                f"Metadata edit altered page count unexpectedly: "
-                f"expected {before_insp.pageCount}, got {after_insp.pageCount}."
-            )
-
-        return MetadataEditResult(
-            outputBytes=output_bytes,
-            previousMetadata=before_insp.metadata,
-            updatedMetadata=after_insp.metadata,
-            pageCount=after_insp.pageCount,
-        )
+        """Set the given values. Values that are None stay as they are."""
+        updates = {"title": title, "author": author, "subject": subject, "keywords": keywords}
+        with open_document(content) as pdf:
+            before = document_information(pdf)
+            for name, value in updates.items():
+                if value is not None:
+                    pdf.docinfo[INFORMATION[name]] = pikepdf.String(value)
+            pdf.docinfo["/ModDate"] = pikepdf.String(datetime.now(UTC).strftime("D:%Y%m%d%H%M%SZ"))
+            # Readers prefer the XML copy of these values, so both must agree
+            if "/Metadata" in pdf.Root:
+                with pdf.open_metadata(set_pikepdf_as_editor=False) as meta:
+                    meta.load_from_docinfo(pdf.docinfo, raise_failure=False)
+            data = document_bytes(pdf)
+        with open_document(data) as pdf:
+            return MetadataEditResult(data, before, document_information(pdf), len(pdf.pages))

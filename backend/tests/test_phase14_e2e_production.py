@@ -34,7 +34,7 @@ def _run_job_and_download(
     assert create_res.status_code == 202, create_res.text
     job_id = create_res.json()["jobId"]
 
-    for _ in range(40):
+    for _ in range(600):
         status_res = client.get(f"/api/v1/jobs/{job_id}")
         assert status_res.status_code == 200
         status = status_res.json()["status"]

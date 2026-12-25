@@ -31,6 +31,12 @@ export const ToolAvailabilitySchema = z.enum([
 
 export type ToolAvailability = z.infer<typeof ToolAvailabilitySchema>;
 
+export const PlatformStatusSchema = z.object({
+  server: ToolAvailabilitySchema,
+  website: ToolAvailabilitySchema,
+  mobile: ToolAvailabilitySchema,
+});
+
 export const ToolSummarySchema = z.object({
   id: z.string().regex(/^[a-z0-9-]+$/),
   name: z.string().min(1),
@@ -41,6 +47,7 @@ export const ToolSummarySchema = z.object({
   executionModes: z.array(ExecutionModeSchema).min(1),
   requiresNetwork: z.boolean().default(false),
   status: ToolAvailabilitySchema,
+  platformStatus: PlatformStatusSchema,
 });
 
 export type ToolSummary = z.infer<typeof ToolSummarySchema>;
@@ -74,7 +81,7 @@ export const HealthResponseSchema = z.object({
   status: z.enum(["healthy", "degraded", "unhealthy"]),
   version: z.string(),
   timestamp: z.string(),
-  engines: z.record(z.string()),
+  engines: z.record(z.string(), z.string()),
 });
 
 export type HealthResponse = z.infer<typeof HealthResponseSchema>;
@@ -83,8 +90,8 @@ export const ErrorResponseSchema = z.object({
   code: z.string(),
   error: z.string().optional(),
   message: z.string(),
-  details: z.record(z.unknown()).optional().default({}),
-  correlationId: z.string().optional(),
+  details: z.record(z.string(), z.unknown()).optional().default({}),
+  correlationId: z.string().nullish(),
   retryable: z.boolean().optional().default(false),
 });
 
