@@ -1,17 +1,21 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import 'app/app.dart';
-import 'core/logging/app_logger.dart';
+import 'features/documents/document_providers.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
-  const logger = AppLogger('Bootstrap');
-  logger.info('Initializing Startup-PDF mobile application foundation...');
-
+  final container = ProviderContainer();
+  try {
+    await container.read(documentFilesProvider).clearOldFiles();
+  } catch (_) {
+    // Old files are tried again at the next start
+  }
   runApp(
-    const ProviderScope(
-      child: StartupPdfApp(),
+    UncontrolledProviderScope(
+      container: container,
+      child: const StartupPdfApp(),
     ),
   );
 }

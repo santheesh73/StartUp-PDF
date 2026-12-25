@@ -97,13 +97,6 @@ describe("Client-Side Validation Utilities", () => {
       expect(sanitizeFilename("my_document")).toBe("my_document.pdf");
     });
 
-    it("keeps the extension of converted Office documents", () => {
-      expect(sanitizeFilename("report_processed.docx")).toBe("report_processed.docx");
-      expect(sanitizeFilename("a.xlsx")).toBe("a.xlsx");
-      expect(sanitizeFilename("a.PPTX")).toBe("a.PPTX");
-      expect(sanitizeFilename("a.exe")).toBe("a.exe.pdf");
-    });
-
     it("falls back to default if filename becomes empty", () => {
       expect(sanitizeFilename("")).toBe("document_processed.pdf");
       expect(sanitizeFilename("..")).toBe("document_processed.pdf");

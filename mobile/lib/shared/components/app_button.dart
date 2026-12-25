@@ -1,12 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../app/theme/app_theme.dart';
 
-enum AppButtonVariant {
-  primary,
-  secondary,
-  outline,
-  danger,
-}
+enum AppButtonVariant { primary, secondary, outline, danger }
 
 class AppButton extends StatelessWidget {
   final String label;
@@ -77,16 +73,19 @@ class AppButton extends StatelessWidget {
         break;
       case AppButtonVariant.secondary:
         bgColor = isDark ? AppColors.surfaceDark : AppColors.surfaceLight;
-        fgColor =
-            isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight;
+        fgColor = isDark
+            ? AppColors.textPrimaryDark
+            : AppColors.textPrimaryLight;
         break;
       case AppButtonVariant.outline:
         bgColor = Colors.transparent;
-        fgColor =
-            isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight;
+        fgColor = isDark
+            ? AppColors.textPrimaryDark
+            : AppColors.textPrimaryLight;
         borderSide = BorderSide(
-          color:
-              isDark ? AppColors.borderSubtleDark : AppColors.borderSubtleLight,
+          color: isDark
+              ? AppColors.borderSubtleDark
+              : AppColors.borderSubtleLight,
         );
         break;
       case AppButtonVariant.danger:

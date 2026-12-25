@@ -1,4 +1,3 @@
-import * as React from "react";
 import { cn } from "@/lib/utilities/cn";
 import { JobStatus } from "@/lib/schemas/job";
 import { CheckCircle2, AlertCircle, Clock, Loader2, Ban, AlertTriangle } from "lucide-react";

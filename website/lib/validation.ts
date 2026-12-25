@@ -5,6 +5,8 @@
  * operation parameters, and filename sanitization.
  */
 
+import { getToolById } from "./catalog";
+
 export const MAX_UPLOAD_SIZE_BYTES = 50 * 1024 * 1024; // 50MB (mirrors backend settings)
 
 export interface FileValidationResult {
@@ -100,7 +102,7 @@ export function sanitizeFilename(name: string, fallback = "document_processed.pd
     sanitized = fallback;
   }
 
-  if (!/\.(pdf|docx|xlsx|pptx)$/i.test(sanitized)) {
+  if (!/\.[a-z0-9]{2,5}$/i.test(sanitized)) {
     sanitized = `${sanitized}.pdf`;
   }
 
@@ -333,6 +335,12 @@ export function validatePageSelectionParameters(
   return { valid: false, error: "Invalid 'pages' format. Expected range string or array of integers." };
 }
 
+/** The file types that a tool accepts, from the catalog. */
+export function acceptedExtensions(toolId: string): string[] {
+  const types = getToolById(toolId)?.inputTypes.filter((type) => type.startsWith(".")) ?? [];
+  return types.length ? types : [".pdf"];
+}
+
 /**
  * Validate input file for tool execution, handling both PDF and conversion formats.
  */
@@ -345,16 +353,8 @@ export function validateToolFile(
     options.filename || (typeof File !== "undefined" && file instanceof File ? file.name : "");
   const lowerName = name.toLowerCase();
 
-  const toolAllowedExtensions: Record<string, string[]> = {
-    "jpg-to-pdf": [".jpg", ".jpeg", ".png", ".webp", ".bmp"],
-    "word-to-pdf": [".docx", ".doc"],
-    "powerpoint-to-pdf": [".pptx", ".ppt"],
-    "excel-to-pdf": [".xlsx", ".xls"],
-    "html-to-pdf": [".html", ".htm", ".zip"],
-  };
-
-  const allowed = toolAllowedExtensions[toolId];
-  if (!allowed) {
+  const allowed = acceptedExtensions(toolId);
+  if (allowed.length === 1 && allowed[0] === ".pdf") {
     return validatePdfFile(file, options);
   }
 

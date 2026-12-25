@@ -1,9 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
-import '../../services/images/jpeg_encoder.dart';
 
-/// Generates valid, standards-compliant ISO 32000-1 sample PDF documents
+import 'package:image/image.dart' as img;
+
+/// Generates sample PDF documents for debug builds
 /// for local offline testing, mock input selection, and demonstration workflows.
 class SampleDocumentGenerator {
   const SampleDocumentGenerator._();
@@ -23,13 +24,17 @@ class SampleDocumentGenerator {
     // Obj 1: Catalog
     offsets.add(buffer.length);
     buffer.add(
-        utf8.encode('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n'));
+      utf8.encode('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n'),
+    );
 
     // Obj 2: Pages Root
     final kids = List.generate(pageCount, (i) => '${i + 3} 0 R').join(' ');
     offsets.add(buffer.length);
-    buffer.add(utf8.encode(
-        '2 0 obj\n<< /Type /Pages /Count $pageCount /Kids [ $kids ] >>\nendobj\n'));
+    buffer.add(
+      utf8.encode(
+        '2 0 obj\n<< /Type /Pages /Count $pageCount /Kids [ $kids ] >>\nendobj\n',
+      ),
+    );
 
     // Obj 3..(2+pageCount): Page objects
     for (int i = 0; i < pageCount; i++) {
@@ -59,14 +64,16 @@ class SampleDocumentGenerator {
     final totalObjs = infoId + 1;
     buffer.add(utf8.encode('xref\n0 $totalObjs\n0000000000 65535 f \n'));
     for (final offset in offsets) {
-      buffer
-          .add(utf8.encode('${offset.toString().padLeft(10, '0')} 00000 n \n'));
+      buffer.add(
+        utf8.encode('${offset.toString().padLeft(10, '0')} 00000 n \n'),
+      );
     }
 
     // Trailer
     buffer.add(
       utf8.encode(
-          'trailer\n<< /Size $totalObjs /Root 1 0 R /Info $infoId 0 R >>\nstartxref\n$xrefOffset\n%%EOF\n'),
+        'trailer\n<< /Size $totalObjs /Root 1 0 R /Info $infoId 0 R >>\nstartxref\n$xrefOffset\n%%EOF\n',
+      ),
     );
 
     return buffer.toBytes();
@@ -90,56 +97,13 @@ class SampleDocumentGenerator {
     return file;
   }
 
-  /// Create a raw RGB pixel buffer (3 bytes per pixel).
-  static Uint8List createSampleRgbBytes({
-    int width = 160,
-    int height = 120,
-    int r = 59,
-    int g = 130,
-    int b = 246,
-  }) {
-    final rgb = Uint8List(width * height * 3);
-    for (int y = 0; y < height; y++) {
-      for (int x = 0; x < width; x++) {
-        final idx = (y * width + x) * 3;
-        rgb[idx] = (r + (x * 40 ~/ width)).clamp(0, 255);
-        rgb[idx + 1] = (g + (y * 30 ~/ height)).clamp(0, 255);
-        rgb[idx + 2] = b.clamp(0, 255);
-      }
+  static Future<File> createTempSampleJpeg({required String fileName}) async {
+    final picture = img.Image(width: 640, height: 480);
+    for (final pixel in picture) {
+      pixel.setRgb(pixel.x * 255 ~/ 640, pixel.y * 255 ~/ 480, 160);
     }
-    return rgb;
-  }
-
-  /// Create a valid sample JPEG byte array.
-  static Uint8List createSampleJpegBytes({
-    int width = 160,
-    int height = 120,
-    int r = 59,
-    int g = 130,
-    int b = 246,
-  }) {
-    final rgb = createSampleRgbBytes(
-      width: width,
-      height: height,
-      r: r,
-      g: g,
-      b: b,
-    );
-    // Encode with pure Dart JpegEncoder
-    final encoder = JpegEncoder(quality: 85);
-    return encoder.encodeRgb(rgb, width, height);
-  }
-
-  /// Create a temporary sample JPEG image on local disk and return its File handle.
-  static Future<File> createTempSampleJpeg({
-    int width = 160,
-    int height = 120,
-    String fileName = 'sample_image.jpg',
-  }) async {
-    final bytes = createSampleJpegBytes(width: width, height: height);
-    final tempDir = await Directory.systemTemp.createTemp('sample_img_');
-    final file = File('${tempDir.path}${Platform.pathSeparator}$fileName');
-    await file.writeAsBytes(bytes, flush: true);
-    return file;
+    final folder = await Directory.systemTemp.createTemp('sample_jpg_');
+    return File('${folder.path}${Platform.pathSeparator}$fileName')
+        .writeAsBytes(img.encodeJpg(picture));
   }
 }

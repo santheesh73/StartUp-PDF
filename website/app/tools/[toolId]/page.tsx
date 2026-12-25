@@ -4,17 +4,14 @@ import Link from "next/link";
 import {
   getAllTools,
   getToolById,
-  isConversionTool,
 } from "@/lib/catalog";
 import { WorkspaceView } from "@/components/workspace/workspace-view";
 import { ToolHeader } from "@/components/workspace/tool-header";
-import { Laptop, Clock, ArrowRight, ShieldCheck, CheckCircle2 } from "lucide-react";
+import { Laptop, Clock, ArrowRight, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 interface ToolPageProps {
-  params: {
-    toolId: string;
-  };
+  params: Promise<{ toolId: string }>;
 }
 
 export async function generateStaticParams() {
@@ -25,7 +22,7 @@ export async function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: ToolPageProps): Promise<Metadata> {
-  const tool = getToolById(params.toolId);
+  const tool = getToolById((await params).toolId);
   if (!tool) {
     return { title: "Tool Not Found — Startup-PDF" };
   }
@@ -36,14 +33,14 @@ export async function generateMetadata({ params }: ToolPageProps): Promise<Metad
   };
 }
 
-export default function ToolPage({ params }: ToolPageProps) {
-  const tool = getToolById(params.toolId);
+export default async function ToolPage({ params }: ToolPageProps) {
+  const tool = getToolById((await params).toolId);
   if (!tool) {
     notFound();
   }
 
-  // If tool is verified online or a supported conversion tool, render the focused online workspace
-  if (tool.isOnlineSupported || isConversionTool(tool.id)) {
+  // Only tools that are proven on the website get a workspace
+  if (tool.isOnlineSupported) {
     return (
       <div className="py-6">
         <WorkspaceView initialToolId={tool.id} allowToolSwitching={false} />
@@ -69,13 +66,13 @@ export default function ToolPage({ params }: ToolPageProps) {
           <div>
             <h2 className="text-base font-bold text-zinc-900 dark:text-zinc-100">
               {tool.isMobileSupported
-                ? "Available for 100% Offline Processing in Mobile App"
-                : "Engine Integration on Product Roadmap"}
+                ? "Available in the Mobile App"
+                : "Not Available Yet"}
             </h2>
             <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
               {tool.isMobileSupported
-                ? "This tool is fully implemented and tested for local, confidential execution in the Startup-PDF Flutter mobile application. Online server processing is currently under evaluation."
-                : "This tool is part of our canonical 33-tool specification. Underlying backend processing engines are currently under evaluation."}
+                ? "This tool runs on your device in the Startup-PDF mobile app. It is not available on the website."
+                : "We are still working on this tool. It will appear here once it has passed our tests on real files."}
             </p>
           </div>
         </div>
@@ -84,23 +81,23 @@ export default function ToolPage({ params }: ToolPageProps) {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-4">
             <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-400">
-              Contract Specifications
+              Formats
             </h3>
             <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 p-4 space-y-2.5 text-xs">
               <div className="flex justify-between py-1 border-b border-zinc-100 dark:border-zinc-800">
                 <span className="text-zinc-500">Input Formats:</span>
                 <span className="font-semibold text-zinc-800 dark:text-zinc-200">
-                  {tool.inputTypes.join(", ")}
+                  {tool.inputTypes.filter((t) => t.startsWith(".")).join(", ")}
                 </span>
               </div>
               <div className="flex justify-between py-1 border-b border-zinc-100 dark:border-zinc-800">
                 <span className="text-zinc-500">Output Formats:</span>
                 <span className="font-semibold text-zinc-800 dark:text-zinc-200">
-                  {tool.outputTypes.join(", ")}
+                  {tool.outputTypes.filter((t) => t.startsWith(".")).join(", ")}
                 </span>
               </div>
               <div className="flex justify-between py-1 border-b border-zinc-100 dark:border-zinc-800">
-                <span className="text-zinc-500">Batch Processing:</span>
+                <span className="text-zinc-500">Several files:</span>
                 <span className="font-semibold text-zinc-800 dark:text-zinc-200">
                   {tool.supportsBatch ? "Supported" : "Single document"}
                 </span>
@@ -114,14 +111,14 @@ export default function ToolPage({ params }: ToolPageProps) {
 
           <div className="space-y-4">
             <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-400">
-              Capabilities & Acceptance
+              Planned Functions
             </h3>
             <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 p-4 space-y-2 text-xs">
               {tool.capabilities && tool.capabilities.length > 0 ? (
                 <ul className="space-y-1.5">
                   {tool.capabilities.map((cap, i) => (
                     <li key={i} className="flex items-center gap-2 text-zinc-700 dark:text-zinc-300">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
+                      <Clock className="w-3.5 h-3.5 text-zinc-400 flex-shrink-0" />
                       <span>{cap}</span>
                     </li>
                   ))}
@@ -133,29 +130,11 @@ export default function ToolPage({ params }: ToolPageProps) {
           </div>
         </div>
 
-        {/* Candidate Engines & Licensing */}
-        {(tool.candidateEngines || tool.licensingAndSecurityNotes) && (
-          <div className="p-4 rounded-lg bg-zinc-50 dark:bg-zinc-800/40 border border-zinc-200/60 dark:border-zinc-700/60 text-xs space-y-2">
-            {tool.candidateEngines && (
-              <p className="text-zinc-600 dark:text-zinc-400">
-                <strong className="text-zinc-900 dark:text-zinc-100">Evaluated Engines: </strong>
-                {tool.candidateEngines.join(", ")}
-              </p>
-            )}
-            {tool.licensingAndSecurityNotes && (
-              <p className="text-zinc-500 leading-relaxed">
-                <strong className="text-zinc-700 dark:text-zinc-300">Compliance: </strong>
-                {tool.licensingAndSecurityNotes}
-              </p>
-            )}
-          </div>
-        )}
-
         {/* Call to Actions */}
         <div className="pt-4 border-t border-zinc-200 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-2 text-xs text-zinc-500">
             <ShieldCheck className="w-4 h-4 text-emerald-600" />
-            <span>Zero tracking &bull; Open specification</span>
+            <span>No tracking</span>
           </div>
 
           <div className="flex items-center gap-3">
@@ -167,9 +146,9 @@ export default function ToolPage({ params }: ToolPageProps) {
                 </Button>
               </Link>
             )}
-            <Link href="/workspace">
+            <Link href="/tools">
               <Button variant="outline" className="flex items-center gap-2">
-                <span>Try Online Rotate PDF</span>
+                <span>See all tools</span>
                 <ArrowRight className="w-4 h-4" />
               </Button>
             </Link>

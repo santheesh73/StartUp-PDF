@@ -5,6 +5,7 @@ import time
 from fastapi import HTTPException, Request, status
 
 from app.core.config import settings
+from app.core.http import client_address
 from app.db.database import DatabaseManager, get_db_manager
 
 
@@ -64,5 +65,5 @@ class RateLimiter:
 
 def client_rate_key(request: Request, scope: str, user_id: str | None = None) -> str:
     """Build deterministic rate-limit bucket key for authenticated or anonymous callers."""
-    identity = user_id or (request.client.host if request.client else "unknown")
+    identity = user_id or client_address(request)
     return f"{scope}:{identity}"

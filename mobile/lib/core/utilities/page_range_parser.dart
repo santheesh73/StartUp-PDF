@@ -25,7 +25,8 @@ class PageRangeParser {
     if (totalPages <= 0) {
       return const Failure(
         InvalidInputError(
-            message: 'Document contains no pages or invalid page count.'),
+          message: 'Document contains no pages or invalid page count.',
+        ),
       );
     }
 
@@ -46,8 +47,11 @@ class PageRangeParser {
       for (int i = 0; i < totalPages; i += 2) {
         oddIndices.add(i);
       }
-      return ValidatedPageRange.fromIndices(oddIndices, totalPages,
-          preserveOrder: preserveOrder);
+      return ValidatedPageRange.fromIndices(
+        oddIndices,
+        totalPages,
+        preserveOrder: preserveOrder,
+      );
     }
 
     if (lower == 'even') {
@@ -58,15 +62,22 @@ class PageRangeParser {
       if (evenIndices.isEmpty) {
         return const Failure(
           InvalidInputError(
-              message: 'Document does not contain any even pages.'),
+            message: 'Document does not contain any even pages.',
+          ),
         );
       }
-      return ValidatedPageRange.fromIndices(evenIndices, totalPages,
-          preserveOrder: preserveOrder);
+      return ValidatedPageRange.fromIndices(
+        evenIndices,
+        totalPages,
+        preserveOrder: preserveOrder,
+      );
     }
 
-    final indicesResult =
-        parseToIndices(trimmed, totalPages, preserveOrder: preserveOrder);
+    final indicesResult = parseToIndices(
+      trimmed,
+      totalPages,
+      preserveOrder: preserveOrder,
+    );
     if (indicesResult.isFailure) {
       return Failure(indicesResult.errorOrNull!);
     }
@@ -87,7 +98,8 @@ class PageRangeParser {
     if (totalPages <= 0) {
       return const Failure(
         InvalidInputError(
-            message: 'Document contains no pages or invalid page count.'),
+          message: 'Document contains no pages or invalid page count.',
+        ),
       );
     }
 
@@ -117,7 +129,8 @@ class PageRangeParser {
       if (evenIndices.isEmpty) {
         return const Failure(
           InvalidInputError(
-              message: 'Document does not contain any even pages.'),
+            message: 'Document does not contain any even pages.',
+          ),
         );
       }
       return Success(evenIndices);
@@ -182,9 +195,11 @@ class PageRangeParser {
         }
 
         final step = startPage <= endPage ? 1 : -1;
-        for (int p = startPage;
-            step > 0 ? p <= endPage : p >= endPage;
-            p += step) {
+        for (
+          int p = startPage;
+          step > 0 ? p <= endPage : p >= endPage;
+          p += step
+        ) {
           final zeroIndex = p - 1;
           if (seen.add(zeroIndex)) {
             orderedList.add(zeroIndex);
@@ -240,14 +255,12 @@ class PageRangeParser {
   ///
   /// Returns a list of separate [ValidatedPageRange] objects, one for each sub-range segment.
   static Result<List<ValidatedPageRange>, InvalidInputError>
-      parseMultipleRanges(
-    String expression,
-    int totalPages,
-  ) {
+  parseMultipleRanges(String expression, int totalPages) {
     if (totalPages <= 0) {
       return const Failure(
         InvalidInputError(
-            message: 'Document contains no pages or invalid page count.'),
+          message: 'Document contains no pages or invalid page count.',
+        ),
       );
     }
 
@@ -269,7 +282,8 @@ class PageRangeParser {
     if (parts.isEmpty) {
       return const Failure(
         InvalidInputError(
-            message: 'No valid range segments found in expression.'),
+          message: 'No valid range segments found in expression.',
+        ),
       );
     }
 
@@ -297,7 +311,8 @@ class PageRangeParser {
     if (totalPages <= 0) {
       return const Failure(
         InvalidInputError(
-            message: 'Document contains no pages or invalid page count.'),
+          message: 'Document contains no pages or invalid page count.',
+        ),
       );
     }
 
@@ -337,7 +352,8 @@ class PageRangeParser {
       if (pageNum <= 0) {
         return Failure(
           InvalidInputError(
-              message: 'Page numbers must be 1 or greater: found $pageNum.'),
+            message: 'Page numbers must be 1 or greater: found $pageNum.',
+          ),
         );
       }
       if (pageNum > totalPages) {

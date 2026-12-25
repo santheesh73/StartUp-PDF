@@ -1,45 +1,51 @@
+# Set every variable marked :? in the environment or in a .env file that is not committed.
+# Create each key with: openssl rand -base64 48
+
+x-backend: &backend
+  environment: &settings
+    ENVIRONMENT: production
+    AUTH_REQUIRED: "true"
+    AUTH_SECRET_KEY: ${AUTH_SECRET_KEY:?Set a random key of at least 32 characters}
+    JOB_SECRETS_KEY: ${JOB_SECRETS_KEY:?Set another random key of at least 32 characters}
+    CORS_ORIGINS: '["${SITE_ORIGIN:?Set the address of the website, such as https://pdf.example.com}"]'
+    TRUSTED_PROXIES: ${TRUSTED_PROXIES:-[]}
+    STORAGE_DIR: /app/storage
+    DB_PATH: /app/storage/startup_pdf.db
+    METRICS_TOKEN: ${METRICS_TOKEN:-}
+    AI_PROVIDER: ${AI_PROVIDER:-none}
+    AI_API_KEY: ${AI_API_KEY:-}
+    AI_MODEL: ${AI_MODEL:-}
+    AI_BASE_URL: ${AI_BASE_URL:-}
+  volumes:
+    - pdf_storage:/app/storage
+  restart: unless-stopped
+
 services:
   backend:
+    <<: *backend
     build:
-      context: ./backend
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: backend/Dockerfile
+      target: api
     ports:
       - "8000:8000"
-    environment:
-      - ENVIRONMENT=production
-      - HOST=0.0.0.0
-      - PORT=8000
-      - STORAGE_DIR=/app/storage
-      - DB_PATH=/app/storage/startup_pdf.db
-      - FILE_RETENTION_MINUTES=60
-      - RATE_LIMIT_ENABLED=true
-      - CORS_ORIGINS=["http://localhost:3000"]
-    volumes:
-      - pdf_storage:/app/storage
-    restart: unless-stopped
 
   worker:
+    <<: *backend
     build:
-      context: ./backend
-      dockerfile: Dockerfile
-    command: ["python", "-m", "app.worker"]
-    environment:
-      - ENVIRONMENT=production
-      - STORAGE_DIR=/app/storage
-      - DB_PATH=/app/storage/startup_pdf.db
-      - FILE_RETENTION_MINUTES=60
-    volumes:
-      - pdf_storage:/app/storage
+      context: .
+      dockerfile: backend/Dockerfile
+      target: worker
     depends_on:
-      - backend
-    restart: unless-stopped
+      backend:
+        condition: service_healthy
 
   website:
     build:
-      context: ./website
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: website/Dockerfile
       args:
-        NEXT_PUBLIC_API_BASE_URL: http://localhost:8000/api/v1
+        NEXT_PUBLIC_API_BASE_URL: ${PUBLIC_API_URL:?Set the public address of the API, such as https://api.example.com/api/v1}
     ports:
       - "3000:3000"
     depends_on:

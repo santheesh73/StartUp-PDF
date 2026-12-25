@@ -12,6 +12,7 @@ import {
   HealthResponseSchema,
 } from "../lib/schemas/catalog";
 import toolCatalogData from "../../contracts/tool-catalog.json";
+import verifiedTools from "../../contracts/verified-tools.json";
 
 describe("Cross-Platform Product Contracts Validation (Website)", () => {
   describe("Job Lifecycle States", () => {
@@ -148,47 +149,18 @@ describe("Cross-Platform Product Contracts Validation (Website)", () => {
       expect(res.success).toBe(true);
     });
 
-    it("verifies only implemented tools are marked available and rest remain planned", () => {
-      const implementedToolIds = new Set([
-        "merge-pdf",
-        "split-pdf",
-        "remove-pages",
-        "extract-pages",
-        "organize-pages",
-        "rotate-pdf",
-        "page-numbers",
-        "watermark",
-        "crop-pdf",
-        "jpg-to-pdf",
-        "pdf-to-jpg",
-        "compress-pdf",
-        "scan-to-pdf",
-        "repair-pdf",
-        "unlock-pdf",
-        "protect-pdf",
-        "redact-pdf",
-        "ocr-pdf",
-        "edit-pdf",
-        "pdf-forms",
-        "sign-pdf",
-        "compare-pdf",
-        "pdf-to-pdfa",
-        "word-to-pdf",
-        "powerpoint-to-pdf",
-        "excel-to-pdf",
-        "pdf-to-word",
-        "pdf-to-powerpoint",
-        "pdf-to-excel",
-      ]);
-
+    it("marks a tool available on a platform only when there is evidence for it", () => {
+      const proven = verifiedTools.tools as Record<string, Record<string, string[]>>;
       for (const tool of toolCatalogData.tools) {
-        if (implementedToolIds.has(tool.id)) {
-          expect(tool.status).toBe("available");
-          expect(tool.availability).toBe("available");
-        } else {
-          expect(tool.status).not.toBe("available");
-          expect(tool.availability).not.toBe("available");
+        const statuses = Object.entries(tool.platformStatus);
+        for (const [platform, status] of statuses) {
+          if (status === "available") {
+            expect(proven[tool.id]?.[platform]?.length, `${tool.id} on ${platform}`).toBeGreaterThan(0);
+          }
         }
+        const provenSomewhere = statuses.some(([, status]) => status === "available");
+        expect(tool.status === "available").toBe(provenSomewhere);
+        expect(tool.availability).toBe(tool.status);
       }
     });
   });

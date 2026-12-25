@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../app/theme/app_theme.dart';
 
 class AppCard extends StatelessWidget {
@@ -24,7 +25,8 @@ class AppCard extends StatelessWidget {
       color: isDark ? AppColors.borderSubtleDark : AppColors.borderSubtleLight,
       width: 1,
     );
-    final bg = backgroundColor ??
+    final bg =
+        backgroundColor ??
         (isDark ? AppColors.surfaceDark : AppColors.elevatedLight);
 
     Widget content = child;
@@ -55,7 +57,7 @@ class AppCard extends StatelessWidget {
         border: Border.fromBorderSide(border),
       ),
       padding: padding,
-      child: content,
+      child: Material(type: MaterialType.transparency, child: content),
     );
 
     if (onTap != null) {

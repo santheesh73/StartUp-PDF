@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AccountMenu } from "../auth/account-menu";
 import { Button } from "../ui/button";
 
 export function Navbar() {
@@ -29,7 +30,8 @@ export function Navbar() {
         </div>
 
         <div className="flex items-center gap-3">
-          <Link href="/download">
+          <AccountMenu />
+          <Link href="/download" className="hidden sm:block">
             <Button variant="outline" size="sm">
               Mobile App
             </Button>

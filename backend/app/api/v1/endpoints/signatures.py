@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-import base64
 import logging
-from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, Query, Request
+from fastapi.concurrency import run_in_threadpool
 
 from app.api.deps import (
     apply_processing_rate_limit,
@@ -15,14 +14,16 @@ from app.api.deps import (
     get_optional_user,
     get_rate_limiter,
     get_storage,
+    isolated,
+    store_output,
 )
 from app.core.config import settings
 from app.core.rate_limiter import RateLimiter
 from app.db.job_repository import JobRepository
+from app.engines.pdf.tools.sign import visual_options
 from app.engines.security.signatures import (
     DigitalSignatureOptions,
     PdfSignatureEngine,
-    SignatureError,
     VisualSignatureOptions,
 )
 from app.schemas.document import DocumentFileRequest
@@ -37,22 +38,6 @@ from app.storage.interface import FileStorage
 
 router = APIRouter()
 logger = logging.getLogger("startup_pdf.api.signatures")
-
-
-def _get_document_bytes(file_id: UUID, storage: FileStorage) -> bytes:
-    meta = storage.get_metadata(file_id)
-    if not meta or meta.is_expired:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Document with fileId '{file_id}' not found or has expired.",
-        )
-    try:
-        return storage.read_bytes(file_id)
-    except FileNotFoundError as err:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Storage artifact for fileId '{file_id}' missing.",
-        ) from err
 
 
 @router.post(
@@ -78,13 +63,7 @@ async def verify_document_signatures(
 ) -> SignatureVerificationResponse:
     apply_processing_rate_limit(http_request, "signatures", limiter, current_user)
     content = get_authorized_document_bytes(request.fileId, storage, repo, current_user)
-    try:
-        report = PdfSignatureEngine.verify_signatures(content)
-    except SignatureError as err:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Signature verification failed: {err}",
-        ) from err
+    report = await isolated(PdfSignatureEngine.verify_signatures, content)
 
     items = [
         SignatureVerificationItem(
@@ -102,6 +81,8 @@ async def verify_document_signatures(
             totalFileSize=s.totalFileSize,
             hasPostSignatureModifications=s.hasPostSignatureModifications,
             error=s.error,
+            identityVerified=s.identityVerified,
+            isSelfSigned=s.isSelfSigned,
         )
         for s in report.signatures
     ]
@@ -142,63 +123,33 @@ async def sign_document(
 
     vis_opts = None
     if request.visualSignature:
-        img_bytes = None
-        if request.visualSignature.imageBase64:
-            b64_str = request.visualSignature.imageBase64
-            if "," in b64_str:
-                b64_str = b64_str.split(",", 1)[1]
-            try:
-                img_bytes = base64.b64decode(b64_str)
-            except Exception:
-                pass
-        vis_opts = VisualSignatureOptions(
-            pageNumber=request.visualSignature.pageNumber,
-            x=request.visualSignature.x,
-            y=request.visualSignature.y,
-            width=request.visualSignature.width,
-            height=request.visualSignature.height,
-            signatureType=request.visualSignature.signatureType,
-            signerName=request.visualSignature.signerName,
-            imageBytes=img_bytes,
-        )
+        vis_opts = visual_options(request.visualSignature.model_dump())
 
     is_digital = bool(request.certPem and request.keyPem) or request.reason is not None
 
-    try:
-        if is_digital:
-            dig_opts = DigitalSignatureOptions(
-                signerName=request.signerName,
-                reason=request.reason,
-                location=request.location,
-                contactInfo=request.contactInfo,
-                certPemOrDer=request.certPem.encode("utf-8") if request.certPem else None,
-                keyPemOrDer=request.keyPem.encode("utf-8") if request.keyPem else None,
-                keyPassword=request.keyPassword,
-                visualSignature=vis_opts,
-            )
-            output_bytes = PdfSignatureEngine.sign_digitally(content, dig_opts)
-            mode = "digital"
-        else:
-            if not vis_opts:
-                vis_opts = VisualSignatureOptions(signerName=request.signerName)
-            output_bytes = PdfSignatureEngine.sign_visually(content, vis_opts)
-            mode = "visual"
-    except SignatureError as err:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Signing failed: {err}",
-        ) from err
+    if is_digital:
+        dig_opts = DigitalSignatureOptions(
+            signerName=request.signerName,
+            reason=request.reason,
+            location=request.location,
+            contactInfo=request.contactInfo,
+            certPemOrDer=request.certPem.encode("utf-8") if request.certPem else None,
+            keyPemOrDer=request.keyPem.encode("utf-8") if request.keyPem else None,
+            keyPassword=request.keyPassword,
+            visualSignature=vis_opts,
+        )
+        output_bytes = await isolated(PdfSignatureEngine.sign_digitally, content, dig_opts)
+        mode = "digital"
+    else:
+        if not vis_opts:
+            vis_opts = VisualSignatureOptions(signerName=request.signerName)
+        output_bytes = await isolated(PdfSignatureEngine.sign_visually, content, vis_opts)
+        mode = "visual"
 
-    out_id = uuid4()
     filename = "signed_document.pdf"
-    storage.save_output(
-        file_id=out_id,
-        filename=filename,
-        content=output_bytes,
-        content_type="application/pdf",
-        ttl_minutes=settings.FILE_RETENTION_MINUTES,
-    )
-    repo.record_file_owner(out_id, caller_id, "output")
+    out_id = store_output(
+        storage, repo, caller_id, request.fileId, filename, output_bytes
+    ).file_id
 
     download_url = f"{settings.API_V1_STR}/jobs/{out_id}/download"
     return SignatureResponse(
@@ -220,9 +171,15 @@ async def sign_document(
     ),
 )
 async def generate_test_certificate(
-    common_name: str = "Startup-PDF Evaluation Signer",
+    http_request: Request,
+    common_name: str = Query("Startup-PDF Evaluation Signer", min_length=1, max_length=64),
+    limiter: RateLimiter = Depends(get_rate_limiter),
+    current_user: dict[str, object] | None = Depends(get_optional_user),
 ) -> dict[str, str]:
-    cert_pem, key_pem = PdfSignatureEngine.generate_test_certificate(common_name=common_name)
+    apply_processing_rate_limit(http_request, "signatures", limiter, current_user)
+    cert_pem, key_pem = await run_in_threadpool(
+        PdfSignatureEngine.generate_test_certificate, common_name
+    )
     return {
         "certPem": cert_pem.decode("utf-8"),
         "keyPem": key_pem.decode("utf-8"),

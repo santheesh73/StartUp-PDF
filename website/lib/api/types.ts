@@ -232,7 +232,6 @@ export interface AuthCredentialsRequest {
 
 export interface AuthLoginResponse {
   accessToken: string;
-  refreshToken: string;
   tokenType: string;
   expiresIn: number;
   userId: string;

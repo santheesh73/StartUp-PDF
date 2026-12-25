@@ -3,6 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response, status
 
 from app.api.deps import (
+    download_response,
     enforce_resource_ownership,
     get_job_repository,
     get_job_service,
@@ -25,10 +26,6 @@ from app.services.job_service import JobService
 from app.storage.interface import FileStorage
 
 router = APIRouter()
-job_service = get_job_service()
-
-# Backward compatibility alias for existing test imports
-_job_store = job_service.job_store
 
 
 @router.post(
@@ -37,6 +34,7 @@ _job_store = job_service.job_store
     status_code=status.HTTP_202_ACCEPTED,
     responses={
         400: {"model": ErrorResponse},
+        409: {"model": ErrorResponse},
         413: {"model": ErrorResponse},
         422: {"model": ErrorResponse},
     },
@@ -68,11 +66,9 @@ async def create_job(
     effective_idempotency_key = idempotency_key or request_body.idempotencyKey
 
     logger.info(
-        "Received job submission for tool: %s with %d files (correlation: %s, idempotency: %s)",
+        "Received job submission for tool: %s with %d files",
         request_body.toolId,
         len(request_body.files),
-        correlation_id,
-        effective_idempotency_key,
     )
 
     return service.create_job(
@@ -174,34 +170,19 @@ async def download_job_result(
     repo: JobRepository = Depends(get_job_repository),
     current_user: dict[str, object] | None = Depends(get_optional_user),
 ) -> Response:
-    """Download the output document artifact of a completed job or direct output file."""
+    """Download the result of a job, or a file that a direct request has made."""
     try:
         job, owner_id = service.get_job_with_owner(job_id)
-        enforce_resource_ownership(owner_id, current_user)
-    except HTTPException as exc:
-        if exc.status_code != status.HTTP_404_NOT_FOUND:
+        file_id = job.result.outputFileId if job.result else None
+    except HTTPException as err:
+        if err.status_code != status.HTTP_404_NOT_FOUND:
             raise
-        # Support direct outputFileId downloads emitted by synchronous Phase 11-13 endpoints
+        meta = storage.get_metadata(job_id)
         enforce_resource_ownership(repo.get_file_owner(job_id), current_user)
-        direct_meta = storage.get_metadata(job_id)
-        if direct_meta and direct_meta.category == "output":
-            try:
-                direct_content = storage.read_bytes(job_id)
-            except FileNotFoundError:
-                raise exc from None
-            direct_headers = {
-                "Content-Disposition": f'attachment; filename="{direct_meta.filename}"',
-                "Content-Type": direct_meta.content_type or "application/pdf",
-                "Content-Length": str(len(direct_content)),
-                "X-Content-Type-Options": "nosniff",
-                "Cache-Control": "no-store",
-            }
-            return Response(
-                content=direct_content,
-                media_type=direct_meta.content_type or "application/pdf",
-                headers=direct_headers,
-            )
-        raise
+        if not meta or meta.category != "output":
+            raise
+        return download_response(meta)
+    enforce_resource_ownership(owner_id, current_user)
 
     if job.status not in (JobStatus.SUCCEEDED, JobStatus.COMPLETED):
         raise HTTPException(
@@ -211,54 +192,16 @@ async def download_job_result(
                 "message": f"Job '{job_id}' is not ready for download (status: '{job.status}').",
             },
         )
-
-    if not job.result:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail={
-                "code": "RESOURCE_NOT_FOUND",
-                "message": f"Output artifact for job '{job_id}' is not available.",
-            },
-        )
-
-    meta = storage.get_metadata(job.result.outputFileId)
-    if not meta:
+    meta = storage.get_metadata(file_id) if file_id else None
+    if not meta or not meta.storage_path.is_file():
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={
                 "code": "RESULT_EXPIRED",
-                "message": (
-                    "The requested output artifact has expired under the retention policy "
-                    "and was purged."
-                ),
+                "message": "The result has expired and was deleted.",
             },
         )
-
-    try:
-        content = storage.read_bytes(job.result.outputFileId)
-    except FileNotFoundError:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail={
-                "code": "RESULT_NOT_FOUND",
-                "message": "Output file was not found in storage repository.",
-            },
-        ) from None
-
-    headers = {
-        "Content-Disposition": f'attachment; filename="{job.result.filename}"',
-        "Content-Type": job.result.mimeType or "application/pdf",
-        "Content-Length": str(len(content)),
-        "X-Content-Type-Options": "nosniff",
-    }
-
-    logger.info(
-        "Serving download for job %s (%s, %d bytes)",
-        job_id,
-        job.result.filename,
-        len(content),
-    )
-    return Response(content=content, media_type="application/pdf", headers=headers)
+    return download_response(meta)
 
 
 @router.post(

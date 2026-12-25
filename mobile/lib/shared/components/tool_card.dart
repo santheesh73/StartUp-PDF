@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../app/theme/app_theme.dart';
 import '../../domain/models/tool.dart';
 import 'app_card.dart';
@@ -7,11 +8,7 @@ class ToolCard extends StatelessWidget {
   final PdfTool tool;
   final VoidCallback? onTap;
 
-  const ToolCard({
-    super.key,
-    required this.tool,
-    this.onTap,
-  });
+  const ToolCard({super.key, required this.tool, this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +35,9 @@ class ToolCard extends StatelessWidget {
               if (tool.status != ToolStatus.available)
                 Container(
                   padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.sm, vertical: AppSpacing.xxs),
+                    horizontal: AppSpacing.sm,
+                    vertical: AppSpacing.xxs,
+                  ),
                   decoration: BoxDecoration(
                     color: isDark
                         ? AppColors.stateWarning.withAlpha(50)
@@ -50,7 +49,9 @@ class ToolCard extends StatelessWidget {
                     ),
                   ),
                   child: Text(
-                    tool.status == ToolStatus.inDevelopment
+                    tool.websiteOnly
+                        ? 'Website Only'
+                        : tool.status == ToolStatus.inDevelopment
                         ? 'In Development'
                         : 'Planned',
                     style: AppTypography.caption.copyWith(
@@ -125,7 +126,7 @@ class ToolCard extends StatelessWidget {
                     ],
                   ),
                 ),
-              if (tool.requiresNetwork)
+              if (tool.websiteOnly || tool.requiresNetwork)
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.xs + AppSpacing.xxs,

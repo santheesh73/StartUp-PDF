@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 
 from app.engines.adapters.standard_engine import StandardPdfEngine
+from tests.fixtures.reading import page_widths
 
 
 @pytest.fixture
@@ -45,14 +46,14 @@ def two_page_pdf(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def three_page_pdf(tmp_path: Path) -> Path:
-    """Generate a minimal valid 3-page ISO 32000-1 PDF fixture."""
+    """A 3-page PDF. The widths 612, 613 and 614 tell the pages apart."""
     content = (
         b"%PDF-1.7\n"
         b"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n"
         b"2 0 obj\n<< /Type /Pages /Kids [ 3 0 R 4 0 R 5 0 R ] /Count 3 >>\nendobj\n"
         b"3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>\nendobj\n"
-        b"4 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>\nendobj\n"
-        b"5 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>\nendobj\n"
+        b"4 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 613 792] >>\nendobj\n"
+        b"5 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 614 792] >>\nendobj\n"
         b"xref\n0 6\n0000000000 65535 f \n"
         b"0000000009 00000 n \n"
         b"0000000058 00000 n \n"
@@ -115,8 +116,7 @@ async def test_organize_pages_permutation(
 
     inspected = standard_engine.inspect_pdf(out_path.read_bytes())
     assert inspected["pageCount"] == 3
-    # IDs should be reordered from [3, 4, 5] to [5, 3, 4]
-    assert inspected["pageObjectIds"] == [5, 3, 4]
+    assert page_widths(out_path.read_bytes()) == [614, 612, 613]
 
 
 @pytest.mark.asyncio
@@ -158,7 +158,7 @@ async def test_remove_pages_success(
 
     inspected = standard_engine.inspect_pdf(out_path.read_bytes())
     assert inspected["pageCount"] == 2
-    assert inspected["pageObjectIds"] == [3, 5]
+    assert page_widths(out_path.read_bytes()) == [612, 614]
 
 
 @pytest.mark.asyncio
@@ -199,4 +199,4 @@ async def test_extract_pages_success(
 
     inspected = standard_engine.inspect_pdf(out_path.read_bytes())
     assert inspected["pageCount"] == 2
-    assert inspected["pageObjectIds"] == [3, 5]
+    assert page_widths(out_path.read_bytes()) == [612, 614]

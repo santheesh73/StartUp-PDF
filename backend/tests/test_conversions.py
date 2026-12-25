@@ -20,23 +20,17 @@ import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
+import pypdfium2 as pdfium
 import pytest
+from docx import Document
 from openpyxl import Workbook
+from PIL import Image
 from pptx import Presentation
 
-from app.engines.conversion.base import (
-    ConversionResult,
-    SecurityViolationError,
-)
-from app.engines.conversion.docx_pdf import PdfToWordConverter, WordToPdfConverter
-from app.engines.conversion.html_pdf import HtmlToPdfConverter
-from app.engines.conversion.image_pdf import JpgToPdfConverter
-from app.engines.conversion.manager import conversion_manager
-from app.engines.conversion.pdf_markdown import PdfToMarkdownConverter
-from app.engines.conversion.pdf_pdfa import PdfToPdfaConverter
-from app.engines.conversion.pptx_pdf import PdfToPowerPointConverter, PowerPointToPdfConverter
-from app.engines.conversion.validators import DocumentOutputValidator
-from app.engines.conversion.xlsx_pdf import ExcelToPdfConverter, PdfToExcelConverter
+from app.engines.pdf import verapdf
+from app.engines.pdf.document import ToolError
+from app.engines.pdf.registry import TOOLS
+from tests.real.helpers import assert_valid_output, pdfium_text, run_tool
 
 W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 
@@ -134,33 +128,22 @@ def make_macro_docx() -> bytes:
 
 
 def make_minimal_pptx(slide_titles: list[str]) -> bytes:
-    """Create a PPTX presentation with one title per slide."""
-    presentation = Presentation()
+    """The old one had no list of slides, so no program could open it."""
+    presentation, buf = Presentation(), io.BytesIO()
     for title in slide_titles:
         slide = presentation.slides.add_slide(presentation.slide_layouts[5])
         slide.shapes.title.text = title
-    buf = io.BytesIO()
     presentation.save(buf)
     return buf.getvalue()
 
 
 def make_minimal_xlsx(rows: list[list[str]]) -> bytes:
-    """Create an XLSX workbook with one sheet."""
-    workbook = Workbook()
+    """The old one had no list of sheets, so no program could open it."""
+    workbook, buf = Workbook(), io.BytesIO()
     for row in rows:
         workbook.worksheets[0].append(row)
-    buf = io.BytesIO()
     workbook.save(buf)
     return buf.getvalue()
-
-
-def make_minimal_jpeg() -> bytes:
-    """Generate a minimal valid JPEG byte stream with SOF0 marker."""
-    header = b"\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"
-    # SOF0 (baseline DCT, 100x100 RGB)
-    sof0 = b"\xff\xc0\x00\x11\x08\x00\x64\x00\x64\x03\x01\x11\x00\x02\x11\x00\x03\x11\x00"
-    trailer = b"\xff\xd9"
-    return header + sof0 + trailer
 
 
 # ==============================================================================
@@ -168,254 +151,107 @@ def make_minimal_jpeg() -> bytes:
 # ==============================================================================
 
 
-@pytest.mark.asyncio
-async def test_jpg_to_pdf_conversion(tmp_path: Path) -> None:
-    """Test 1: jpg-to-pdf creates valid ISO 32000-1 PDF without image recompression."""
+def test_jpg_to_pdf_conversion(tmp_path: Path) -> None:
+    """Test 1: jpg-to-pdf shows the picture. The old test image had no picture data at all."""
     img_path = tmp_path / "test.jpg"
-    img_path.write_bytes(make_minimal_jpeg())
+    Image.new("RGB", (100, 100), "red").save(img_path)
     out_pdf = tmp_path / "result.pdf"
 
-    conv = JpgToPdfConverter()
-    res = await conv.convert([img_path], out_pdf, {"margin": 10.0})
+    TOOLS["jpg-to-pdf"]([img_path], out_pdf, {"margin": 10.0})
 
-    assert isinstance(res, ConversionResult)
-    assert res.output_format == "pdf"
-    assert res.page_count == 1
-    assert out_pdf.is_file()
-
-    # Validate output structure
-    val = DocumentOutputValidator.validate_pdf(out_pdf, expected_pages=1)
-    assert val["valid"] is True
+    page = pdfium.PdfDocument(out_pdf)[0]
+    width, height = page.get_size()
+    red, green, blue = page.render().to_pil().getpixel((int(width / 2), int(height / 2)))
+    assert red > 200 and green < 60 and blue < 60
 
 
-@pytest.mark.asyncio
-async def test_word_to_pdf_conversion(tmp_path: Path) -> None:
-    """Test 2: word-to-pdf converts DOCX into readable PDF report."""
-    docx_path = tmp_path / "document.docx"
-    docx_path.write_bytes(
-        make_minimal_docx(["Project Specification", "Section 1: Architecture Overview"])
+def to_pdf(tool: str, folder: Path, data: bytes, pages: int, *texts: str) -> None:
+    source, output = folder / "source", folder / "output"
+    source.write_bytes(data)
+    assert run_tool(tool, source, output)["pageCount"] == pages
+    assert_valid_output(output, pages)
+    text = "\n".join(pdfium_text(output, number) for number in range(1, pages + 1))
+    for expected in texts:
+        assert expected in text
+
+
+def test_word_to_pdf_conversion(tmp_path: Path) -> None:
+    lines = ["Project Specification", "Section 1: Architecture Overview"]
+    to_pdf("word-to-pdf", tmp_path, make_minimal_docx(lines), 1, *lines)
+
+
+def test_word_to_pdf_rejects_macros(tmp_path: Path) -> None:
+    with pytest.raises(ToolError, match="contains macros"):
+        to_pdf("word-to-pdf", tmp_path, make_macro_docx(), 1)
+    assert not (tmp_path / "output").exists()
+
+
+def test_powerpoint_to_pdf_conversion(tmp_path: Path) -> None:
+    titles = ["Slide 1: Intro", "Slide 2: Implementation", "Slide 3: Delivery"]
+    to_pdf("powerpoint-to-pdf", tmp_path, make_minimal_pptx(titles), 3, *titles)
+
+
+def test_excel_to_pdf_conversion(tmp_path: Path) -> None:
+    rows = [["Item", "Quantity", "Price"], ["Widget A", "10", "49.99"]]
+    to_pdf("excel-to-pdf", tmp_path, make_minimal_xlsx(rows), 1, *rows[0], *rows[1])
+
+
+def test_html_to_pdf_conversion(tmp_path: Path) -> None:
+    html = (
+        b"<h1>Document Title</h1><p>Paragraph explaining core requirements.</p>"
+        b"<hr/><table><tr><th>Key</th><th>Val</th></tr><tr><td>A</td><td>100</td></tr></table>"
     )
-    out_pdf = tmp_path / "output.pdf"
-
-    conv = WordToPdfConverter()
-    res = await conv.convert([docx_path], out_pdf, {})
-
-    assert res.output_format == "pdf"
-    assert res.page_count >= 1
-    assert out_pdf.is_file()
-
-    val = DocumentOutputValidator.validate_pdf(out_pdf)
-    assert val["valid"] is True
+    to_pdf("html-to-pdf", tmp_path, html, 1, "Document Title", "core requirements", "Val", "100")
 
 
-@pytest.mark.asyncio
-async def test_word_to_pdf_rejects_macros(tmp_path: Path) -> None:
-    """Test 2b: word-to-pdf refuses execution if VBA macros are detected."""
-    macro_path = tmp_path / "malicious.docx"
-    macro_path.write_bytes(make_macro_docx())
-    out_pdf = tmp_path / "should_fail.pdf"
-
-    conv = WordToPdfConverter()
-    with pytest.raises(SecurityViolationError, match="VBA macros detected"):
-        await conv.convert([macro_path], out_pdf, {})
-
-
-@pytest.mark.asyncio
-async def test_powerpoint_to_pdf_conversion(tmp_path: Path) -> None:
-    """Test 3: powerpoint-to-pdf converts multi-slide PPTX to 16:9 PDF pages."""
-    pptx_path = tmp_path / "deck.pptx"
-    pptx_path.write_bytes(
-        make_minimal_pptx(["Slide 1: Intro", "Slide 2: Implementation", "Slide 3: Delivery"])
-    )
-    out_pdf = tmp_path / "deck.pdf"
-
-    conv = PowerPointToPdfConverter()
-    res = await conv.convert([pptx_path], out_pdf, {})
-
-    assert res.output_format == "pdf"
-    assert res.page_count == 3
-    assert out_pdf.is_file()
-
-    val = DocumentOutputValidator.validate_pdf(out_pdf, expected_pages=3)
-    assert val["valid"] is True
+@pytest.mark.parametrize("tag", [
+    '<img src="http://127.0.0.1:8080/secret"/>',
+    '<img src="http://169.254.169.254/computeMetadata/v1/"/>',
+    '<img src="file:///etc/passwd"/>',
+])
+def test_html_to_pdf_blocks_ssrf_and_lfi(tag: str, tmp_path: Path) -> None:
+    """The address is not loaded, and the user is told. See also tests/real/test_html.py."""
+    source = tmp_path / "source"
+    source.write_text(f"<p>Text</p>{tag}")
+    result = run_tool("html-to-pdf", source, tmp_path / "output")
+    assert "root:" not in pdfium_text(tmp_path / "output", 1)
+    assert result["warnings"]
 
 
-@pytest.mark.asyncio
-async def test_excel_to_pdf_conversion(tmp_path: Path) -> None:
-    """Test 4: excel-to-pdf converts XLSX grid into printable landscape PDF."""
-    xlsx_path = tmp_path / "sheet.xlsx"
-    xlsx_path.write_bytes(
-        make_minimal_xlsx([["Item", "Quantity", "Price"], ["Widget A", "10", "49.99"]])
-    )
-    out_pdf = tmp_path / "sheet.pdf"
-
-    conv = ExcelToPdfConverter()
-    res = await conv.convert([xlsx_path], out_pdf, {})
-
-    assert res.output_format == "pdf"
-    assert res.page_count >= 1
-    assert out_pdf.is_file()
-
-    val = DocumentOutputValidator.validate_pdf(out_pdf)
-    assert val["valid"] is True
+def from_pdf(tool: str, folder: Path, data: bytes) -> Path:
+    source, output = folder / "source", folder / "output"
+    source.write_bytes(data)
+    assert run_tool(tool, source, output)["pageCount"] == 1
+    return output
 
 
-@pytest.mark.asyncio
-async def test_html_to_pdf_conversion(tmp_path: Path) -> None:
-    """Test 5: html-to-pdf renders HTML elements cleanly in isolated environment."""
-    html_path = tmp_path / "page.html"
-    html_path.write_text(
-        "<h1>Document Title</h1><p>Paragraph explaining core requirements.</p>"
-        "<hr/><table><tr><th>Key</th><th>Val</th></tr><tr><td>A</td><td>100</td></tr></table>",
-        encoding="utf-8",
-    )
-    out_pdf = tmp_path / "page.pdf"
-
-    conv = HtmlToPdfConverter()
-    res = await conv.convert([html_path], out_pdf, {})
-
-    assert res.output_format == "pdf"
-    assert res.page_count >= 1
-
-    val = DocumentOutputValidator.validate_pdf(out_pdf)
-    assert val["valid"] is True
+def test_pdf_to_word_conversion(tmp_path: Path) -> None:
+    output = from_pdf("pdf-to-word", tmp_path, make_minimal_pdf("Exported Paragraph Content"))
+    assert [p.text for p in Document(output).paragraphs] == ["Exported Paragraph Content"]
 
 
-@pytest.mark.asyncio
-async def test_html_to_pdf_blocks_ssrf_and_lfi(tmp_path: Path) -> None:
-    """Test 5b: html-to-pdf strictly prevents SSRF and local file leaks."""
-    conv = HtmlToPdfConverter()
-
-    # SSRF: Loopback
-    ssrf_loopback = tmp_path / "ssrf_loopback.html"
-    ssrf_loopback.write_text('<img src="http://127.0.0.1:8080/secret"/>', encoding="utf-8")
-    with pytest.raises(SecurityViolationError, match="SSRF"):
-        await conv.convert([ssrf_loopback], tmp_path / "fail1.pdf", {})
-
-    # SSRF: Cloud Metadata IP
-    ssrf_meta = tmp_path / "ssrf_meta.html"
-    ssrf_meta.write_text(
-        '<a href="http://169.254.169.254/computeMetadata/v1/">Meta</a>', encoding="utf-8"
-    )
-    with pytest.raises(SecurityViolationError, match="SSRF"):
-        await conv.convert([ssrf_meta], tmp_path / "fail2.pdf", {})
-
-    # LFI: file:// scheme
-    lfi_file = tmp_path / "lfi.html"
-    lfi_file.write_text('<img src="file:///etc/passwd"/>', encoding="utf-8")
-    with pytest.raises(SecurityViolationError, match="file://"):
-        await conv.convert([lfi_file], tmp_path / "fail3.pdf", {})
+def test_pdf_to_powerpoint_conversion(tmp_path: Path) -> None:
+    output = from_pdf("pdf-to-powerpoint", tmp_path, make_minimal_pdf("Slide Headline"))
+    (slide,) = Presentation(output).slides
+    assert slide.notes_slide.notes_text_frame.text == "Slide Headline"
 
 
-@pytest.mark.asyncio
-async def test_pdf_to_word_conversion(tmp_path: Path) -> None:
-    """Test 6: pdf-to-word exports readable text into ECMA-376 DOCX package."""
-    src_pdf = tmp_path / "source.pdf"
-    src_pdf.write_bytes(make_minimal_pdf("Exported Paragraph Content"))
-    out_docx = tmp_path / "extracted.docx"
-
-    conv = PdfToWordConverter()
-    res = await conv.convert([src_pdf], out_docx, {})
-
-    assert res.output_format == "docx"
-    assert out_docx.is_file()
-
-    val = DocumentOutputValidator.validate_docx(out_docx)
-    assert val["valid"] is True
-    assert val["format"] == "docx"
+def test_pdf_to_excel_conversion(tmp_path: Path) -> None:
+    """One line of text with bars in it is no table. The old test expected a workbook."""
+    with pytest.raises(ToolError, match="No tables"):
+        from_pdf("pdf-to-excel", tmp_path, make_minimal_pdf("ColA | ColB | ColC"))
 
 
-@pytest.mark.asyncio
-async def test_pdf_to_powerpoint_conversion(tmp_path: Path) -> None:
-    """Test 7: pdf-to-powerpoint constructs valid ECMA-376 PPTX presentation."""
-    src_pdf = tmp_path / "deck_source.pdf"
-    src_pdf.write_bytes(make_minimal_pdf("Slide Headline"))
-    out_pptx = tmp_path / "deck_out.pptx"
-
-    conv = PdfToPowerPointConverter()
-    res = await conv.convert([src_pdf], out_pptx, {})
-
-    assert res.output_format == "pptx"
-    assert out_pptx.is_file()
-
-    val = DocumentOutputValidator.validate_pptx(out_pptx)
-    assert val["valid"] is True
-    assert val["format"] == "pptx"
+def test_pdf_to_markdown_conversion(tmp_path: Path) -> None:
+    output = from_pdf("pdf-to-markdown", tmp_path, make_minimal_pdf("Heading 1 Title"))
+    assert output.read_text() == "Heading 1 Title\n"
 
 
-@pytest.mark.asyncio
-async def test_pdf_to_excel_conversion(tmp_path: Path) -> None:
-    """Test 8: pdf-to-excel detects tabular rows and constructs valid XLSX."""
-    src_pdf = tmp_path / "table_source.pdf"
-    src_pdf.write_bytes(make_minimal_pdf("ColA | ColB | ColC"))
-    out_xlsx = tmp_path / "table_out.xlsx"
-
-    conv = PdfToExcelConverter()
-    res = await conv.convert([src_pdf], out_xlsx, {})
-
-    assert res.output_format == "xlsx"
-    assert out_xlsx.is_file()
-
-    val = DocumentOutputValidator.validate_xlsx(out_xlsx)
-    assert val["valid"] is True
-    assert val["format"] == "xlsx"
-
-
-@pytest.mark.asyncio
-async def test_pdf_to_markdown_conversion(tmp_path: Path) -> None:
-    """Test 9: pdf-to-markdown converts structured text into CommonMark without path leaks."""
-    src_pdf = tmp_path / "md_source.pdf"
-    src_pdf.write_bytes(make_minimal_pdf("Heading 1 Title"))
-    out_md = tmp_path / "output.md"
-
-    conv = PdfToMarkdownConverter()
-    res = await conv.convert([src_pdf], out_md, {})
-
-    assert res.output_format == "md"
-    assert out_md.is_file()
-
-    val = DocumentOutputValidator.validate_markdown(out_md)
-    assert val["valid"] is True
-
-    content = out_md.read_text(encoding="utf-8")
-    assert "Heading 1 Title" in content or "Md Source" in content
-
-
-@pytest.mark.asyncio
-async def test_pdf_to_pdfa_conversion(tmp_path: Path) -> None:
-    """Test 10: pdf-to-pdfa embeds OutputIntents and XMP metadata conforming to ISO 19005."""
-    src_pdf = tmp_path / "standard.pdf"
-    src_pdf.write_bytes(make_minimal_pdf("Archival Document Content"))
-    out_pdfa = tmp_path / "archived_pdfa.pdf"
-
-    conv = PdfToPdfaConverter()
-    res = await conv.convert([src_pdf], out_pdfa, {"conformanceLevel": "PDF/A-1b"})
-
-    assert res.output_format == "pdf"
-    assert out_pdfa.is_file()
-
-    val = DocumentOutputValidator.validate_pdfa(out_pdfa, target_level="PDF/A-1b")
-    assert val["valid"] is True
-    assert val["outputIntentsPresent"] is True
-    assert val["xmpMetadataValid"] is True
-
-
-@pytest.mark.asyncio
-async def test_conversion_manager_and_dispatch(tmp_path: Path) -> None:
-    """Test dispatch via ConversionManager across all 10 conversion tools."""
-    for tool_id in [
-        "jpg-to-pdf",
-        "word-to-pdf",
-        "powerpoint-to-pdf",
-        "excel-to-pdf",
-        "html-to-pdf",
-        "pdf-to-word",
-        "pdf-to-powerpoint",
-        "pdf-to-excel",
-        "pdf-to-markdown",
-        "pdf-to-pdfa",
-    ]:
-        assert conversion_manager.supports_tool(tool_id) is True
+def test_all_conversions_are_registered() -> None:
+    assert {
+        "jpg-to-pdf", "word-to-pdf", "powerpoint-to-pdf", "excel-to-pdf", "html-to-pdf",
+        "pdf-to-word", "pdf-to-powerpoint", "pdf-to-excel", "pdf-to-markdown", "pdf-to-pdfa",
+    } <= set(TOOLS)
 
 
 def make_flate_compressed_pdf(text: str = "Compressed Stream Text") -> bytes:
@@ -446,65 +282,26 @@ def make_flate_compressed_pdf(text: str = "Compressed Stream Text") -> bytes:
     )
 
 
-@pytest.mark.asyncio
-async def test_flate_compressed_pdf_text_extraction(tmp_path: Path) -> None:
-    """Test 11: pdf-to-word successfully decompresses FlateDecode content streams."""
-    src_pdf = tmp_path / "flate_compressed.pdf"
-    src_pdf.write_bytes(make_flate_compressed_pdf("Confidential Project Milestone"))
-    out_docx = tmp_path / "flate_out.docx"
-
-    conv = PdfToWordConverter()
-    res = await conv.convert([src_pdf], out_docx, {})
-
-    assert res.output_format == "docx"
-    val = DocumentOutputValidator.validate_docx(out_docx)
-    assert val["valid"] is True
-
-    # Parse DOCX and verify the extracted text matches decompressed stream
-    with zipfile.ZipFile(out_docx, "r") as zf:
-        doc_xml = zf.read("word/document.xml").decode("utf-8")
-        assert "Confidential Project Milestone" in doc_xml
+def test_flate_compressed_pdf_text_extraction(tmp_path: Path) -> None:
+    data = make_flate_compressed_pdf("Confidential Project Milestone")
+    output = from_pdf("pdf-to-word", tmp_path, data)
+    assert Document(output).paragraphs[0].text == "Confidential Project Milestone"
 
 
-@pytest.mark.asyncio
-async def test_xml_special_characters_in_pdf_to_powerpoint(tmp_path: Path) -> None:
-    """Test 12: pdf-to-powerpoint safely escapes XML entities (&, <, >)."""
-    src_pdf = tmp_path / "special_chars.pdf"
-    src_pdf.write_bytes(make_minimal_pdf("Research & Development <Q3 Results>"))
-    out_pptx = tmp_path / "special_chars.pptx"
-
-    conv = PdfToPowerPointConverter()
-    res = await conv.convert([src_pdf], out_pptx, {})
-
-    assert res.output_format == "pptx"
-    val = DocumentOutputValidator.validate_pptx(out_pptx)
-    assert val["valid"] is True
-
-    # Parse slide XML to verify proper entity escaping (&amp;, &lt;, &gt;)
-    with zipfile.ZipFile(out_pptx, "r") as zf:
-        slide_xml = zf.read("ppt/slides/slide1.xml").decode("utf-8")
-        assert "Research &amp; Development &lt;Q3 Results&gt;" in slide_xml
+def test_xml_special_characters_in_pdf_to_powerpoint(tmp_path: Path) -> None:
+    text = "Research & Development <Q3 Results>"
+    output = from_pdf("pdf-to-powerpoint", tmp_path, make_minimal_pdf(text))
+    (slide,) = Presentation(output).slides
+    assert slide.notes_slide.notes_text_frame.text == text
 
 
-@pytest.mark.asyncio
-async def test_pdfa_incremental_xref_integrity(tmp_path: Path) -> None:
-    """Test 13: pdf-to-pdfa generates standard-compliant incremental xref table."""
-    src_pdf = tmp_path / "base.pdf"
-    src_pdf.write_bytes(make_minimal_pdf("Standard Archival Candidate"))
-    out_pdfa = tmp_path / "conforming.pdf"
+def test_pdf_to_pdfa_conversion(tmp_path: Path) -> None:
+    """Test 10: the real validator, and not our own check, decides whether it is PDF/A."""
+    src_pdf = tmp_path / "standard.pdf"
+    src_pdf.write_bytes(make_minimal_pdf("Archival Document Content"))
+    out_pdfa = tmp_path / "archived_pdfa.pdf"
 
-    conv = PdfToPdfaConverter()
-    res = await conv.convert([src_pdf], out_pdfa, {"conformanceLevel": "PDF/A-1b"})
+    TOOLS["pdf-to-pdfa"]([src_pdf], out_pdfa, {"conformanceLevel": "PDF/A-1b"})
 
-    assert res.output_format == "pdf"
-    val = DocumentOutputValidator.validate_pdfa(out_pdfa, target_level="PDF/A-1b")
-    assert val["valid"] is True
-
-    # Confirm that startxref points to a real xref token
-    content = out_pdfa.read_bytes()
-    sx_idx = content.rfind(b"startxref")
-    assert sx_idx != -1
-    lines = content[sx_idx:].splitlines()
-    offset = int(lines[1].strip())
-    assert content[offset : offset + 4] == b"xref"
-
+    valid, failures = verapdf.check(out_pdfa, "1b")
+    assert valid, failures

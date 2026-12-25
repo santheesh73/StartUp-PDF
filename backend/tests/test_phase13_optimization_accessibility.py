@@ -1,6 +1,9 @@
 """Comprehensive Phase 13 tests for PDF Optimization, Accessibility & Archiving."""
 
+import io
+from pathlib import Path
 
+import pikepdf
 import pytest
 from fastapi.testclient import TestClient
 
@@ -11,13 +14,22 @@ from app.engines.optimization import (
     PdfCompressionEngine,
     PdfOptimizationAnalysisEngine,
 )
+from app.engines.security.signatures import DigitalSignatureOptions, PdfSignatureEngine
 from app.schemas.optimization import (
     AccessibilityFindingSeverity,
     CompressionParameters,
     CompressionProfile,
     PdfAConformanceLevel,
 )
+from tests.fixtures.reading import page_widths
 from tests.fixtures.sample_pdfs import SamplePdfFixtures
+
+REAL = Path(__file__).parent / "fixtures" / "real" / "files"
+
+
+def output_intent(content: bytes) -> str:
+    with pikepdf.open(io.BytesIO(content)) as pdf:
+        return str(pdf.Root.OutputIntents[0].S)
 
 
 @pytest.fixture
@@ -88,7 +100,8 @@ def test_compression_high_quality_profile(sample_pdf_bytes: bytes) -> None:
     assert report.isValidated is True
 
 
-def test_compression_maximum_profile(sample_pdf_bytes: bytes) -> None:
+def test_compression_maximum_profile() -> None:
+    sample_pdf_bytes = (REAL / "report.pdf").read_bytes()
     params = CompressionParameters(profile=CompressionProfile.MAXIMUM)
     opt_bytes, report = PdfCompressionEngine.compress(sample_pdf_bytes, params)
 
@@ -104,31 +117,18 @@ def test_compression_maximum_profile(sample_pdf_bytes: bytes) -> None:
 def test_compression_preserves_page_invariants(sample_pdf_bytes: bytes) -> None:
     opt_bytes, report = PdfCompressionEngine.compress(sample_pdf_bytes)
     assert report.isValidated is True
-    # Verify the document can be inspected and contains 2 pages
-    import re
-
-    from app.engines.pdf_utils import extract_objects, find_catalog_id, resolve_page_ids
-
-    objs = extract_objects(opt_bytes)
-    cat_id = find_catalog_id(objs, opt_bytes)
-    cat_body = objs[cat_id][1]
-    pages_m = re.search(rb"/Pages\s+(\d+)\s+\d+\s+R", cat_body)
-    assert pages_m is not None
-    page_ids = resolve_page_ids(objs, int(pages_m.group(1)))
-    assert len(page_ids) == 2
+    assert len(page_widths(opt_bytes)) == 2
 
 
 def test_compression_signature_warning() -> None:
-    # PDF with digital signature dictionary
-    signed_pdf = (
-        b"%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n"
-        b"2 0 obj\n<< /Type /Pages /Kids [ 3 0 R ] /Count 1 >>\nendobj\n"
-        b"3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [ 0 0 612 792 ] >>\nendobj\n"
-        b"4 0 obj\n<< /Type /Sig /ByteRange [ 0 100 200 100 ] >>\nendobj\n"
-        b"trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n300\n%%EOF\n"
+    signed_pdf = PdfSignatureEngine.sign_digitally(
+        (REAL / "links.pdf").read_bytes(), DigitalSignatureOptions(signerName="Tester")
     )
-    opt_bytes, report = PdfCompressionEngine.compress(signed_pdf)
+    opt_bytes, report = PdfCompressionEngine.compress(
+        signed_pdf, CompressionParameters(profile=CompressionProfile.MAXIMUM)
+    )
 
+    assert len(opt_bytes) < len(signed_pdf)
     assert report.hasSignatures is True
     assert report.signatureWarning is not None
     assert "invalidates" in report.signatureWarning.lower()
@@ -160,7 +160,7 @@ def test_pdfa_conversion_and_validation_2b(sample_pdf_bytes: bytes) -> None:
         conformance_level=PdfAConformanceLevel.PDFA_2B,
     )
 
-    assert b"/GTS_PDFA2" in pdfa_bytes
+    assert output_intent(pdfa_bytes) == "/GTS_PDFA1"
     assert report.isCompliant is True
     assert report.status == "PASSED"
 
@@ -171,7 +171,7 @@ def test_pdfa_conversion_and_validation_3b(sample_pdf_bytes: bytes) -> None:
         conformance_level=PdfAConformanceLevel.PDFA_3B,
     )
 
-    assert b"/GTS_PDFA3" in pdfa_bytes
+    assert output_intent(pdfa_bytes) == "/GTS_PDFA1"
     assert report.isCompliant is True
     assert report.status == "PASSED"
 
@@ -186,14 +186,15 @@ def test_pdfa_validation_detects_prohibited_javascript() -> None:
         b"/OutputConditionIdentifier (sRGB) >>\nendobj\n"
         b"trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n300\n%%EOF\n"
     )
-    report = PdfAValidator.validate(bad_pdf, target_level=PdfAConformanceLevel.PDFA_1B)
+    # veraPDF does not look for scripts in a file whose cross-reference table is broken
+    whole = io.BytesIO()
+    with pikepdf.open(io.BytesIO(bad_pdf)) as pdf:
+        pdf.save(whole)
+    report = PdfAValidator.validate(whole.getvalue(), target_level=PdfAConformanceLevel.PDFA_1B)
 
     assert report.isCompliant is False
     assert report.status == "FAILED"
-    js_check = next((c for c in report.checks if "6.6.1" in c.rule), None)
-    assert js_check is not None
-    assert js_check.passed is False
-    assert "JavaScript" in js_check.message
+    assert any(c.rule.startswith("6.6.1") and not c.passed for c in report.checks)
 
 
 # ------------------------------------------------------------------------------
@@ -263,7 +264,9 @@ def test_accessibility_remediation_form_labels(sample_pdf_bytes: bytes) -> None:
         form_field_labels={"ApplicantEmail": "Enter your work or personal email address"},
     )
 
-    assert b"/TU (Enter your work or personal email address)" in remediated
+    with pikepdf.open(io.BytesIO(remediated)) as pdf:
+        label = str(pdf.Root.AcroForm.Fields[0].TU)
+    assert label == "Enter your work or personal email address"
     assert updated.get("remediatedFormFields") == 1
 
 

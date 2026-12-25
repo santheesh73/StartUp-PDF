@@ -1,28 +1,42 @@
 import { JobResult } from "./schemas/job";
 
-const OFFICE_FORMATS: Record<string, string> = {
-  ".docx": "Word document",
-  ".xlsx": "Excel workbook",
-  ".pptx": "PowerPoint presentation",
-};
+type Row = { label: string; value: string };
 
-export interface OutputFormat {
-  label: string;
-  isPdf: boolean;
-}
-
-/** Describe the output file, so that Office results are not presented as PDFs. */
-export function getOutputFormat(result: JobResult): OutputFormat {
-  const extension = result.filename.slice(result.filename.lastIndexOf(".")).toLowerCase();
-  const office = OFFICE_FORMATS[extension];
-  return office ? { label: office, isPdf: false } : { label: "PDF", isPdf: true };
-}
-
-/** Notes from the conversion engine, without their machine-readable "code: " prefix. */
-export function getResultWarnings(result: JobResult): string[] {
+/** Notes of the server about the result, such as pages that became images. */
+export function resultWarnings(result: JobResult): string[] {
   const warnings = result.metadata?.warnings;
-  if (!Array.isArray(warnings)) return [];
-  return warnings
-    .filter((warning): warning is string => typeof warning === "string")
-    .map((warning) => warning.replace(/^[a-z]+(?:_[a-z]+)*: /, ""));
+  return Array.isArray(warnings) ? warnings.filter((w): w is string => typeof w === "string") : [];
+}
+
+/** Facts about the result that the server measured. */
+export function describeResult(toolId: string, result: JobResult): Row[] {
+  const data = result.metadata ?? {};
+  const rows: Row[] = [];
+  const add = (label: string, key: string, suffix = "") => {
+    const value = data[key];
+    if (typeof value === "number" || typeof value === "string") {
+      rows.push({ label, value: `${value}${suffix}` });
+    }
+  };
+  if (toolId === "compress-pdf" && typeof data.percentChange === "number") {
+    rows.push({
+      label: "Saved",
+      value: data.reduced === false ? "Nothing. This is your original file." : `${-data.percentChange}%`,
+    });
+  } else if (toolId === "compare-pdf") {
+    add("Similarity", "overallSimilarityPercent", "%");
+    add("Changed pages", "modifiedPagesCount");
+    add("Added pages", "addedPagesCount");
+    add("Removed pages", "removedPagesCount");
+  } else if (toolId === "redact-pdf") {
+    add("Places removed", "redactionsApplied");
+  } else if (toolId === "ocr-pdf") {
+    add("Words recognized", "wordCount");
+  } else if (toolId === "protect-pdf") {
+    add("Encryption", "algorithm");
+  } else if (toolId === "pdf-to-pdfa") {
+    add("Checked level", "conformanceLevel");
+  }
+  if (toolId !== "compare-pdf") add("Pages", "pageCount");
+  return rows;
 }

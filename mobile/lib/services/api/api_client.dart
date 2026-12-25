@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+
 import 'api_models.dart';
 
 abstract class OnlineProcessingApi {
@@ -21,8 +22,10 @@ class OnlineProcessingApiClient implements OnlineProcessingApi {
     String? baseUrl,
     this.timeout = const Duration(seconds: 30),
     this.clientFactory,
-  }) : baseUrl = (baseUrl ?? 'http://10.0.2.2:8000/api/v1')
-            .replaceAll(RegExp(r'/+$'), '');
+  }) : baseUrl = (baseUrl ?? 'http://10.0.2.2:8000/api/v1').replaceAll(
+         RegExp(r'/+$'),
+         '',
+       );
 
   HttpClient _createClient() {
     if (clientFactory != null) {
@@ -135,19 +138,13 @@ class OnlineProcessingApiClient implements OnlineProcessingApi {
 
   @override
   Future<JobResponseDto> getJob(String jobId) async {
-    final data = await _send(
-      method: 'GET',
-      path: '/jobs/$jobId',
-    );
+    final data = await _send(method: 'GET', path: '/jobs/$jobId');
     return JobResponseDto.fromJson(data as Map<String, dynamic>);
   }
 
   @override
   Future<JobResultDto> getJobResult(String jobId) async {
-    final data = await _send(
-      method: 'GET',
-      path: '/jobs/$jobId/result',
-    );
+    final data = await _send(method: 'GET', path: '/jobs/$jobId/result');
     final map = data as Map<String, dynamic>;
     if (map.containsKey('result')) {
       return JobResultDto.fromJson(map['result'] as Map<String, dynamic>);
@@ -157,19 +154,13 @@ class OnlineProcessingApiClient implements OnlineProcessingApi {
 
   @override
   Future<JobResponseDto> cancelJob(String jobId) async {
-    final data = await _send(
-      method: 'POST',
-      path: '/jobs/$jobId/cancel',
-    );
+    final data = await _send(method: 'POST', path: '/jobs/$jobId/cancel');
     return JobResponseDto.fromJson(data as Map<String, dynamic>);
   }
 
   @override
   Future<List<ToolSummaryDto>> listTools() async {
-    final data = await _send(
-      method: 'GET',
-      path: '/tools',
-    );
+    final data = await _send(method: 'GET', path: '/tools');
     final map = data as Map<String, dynamic>;
     final list = map['tools'] as List<dynamic>;
     return list
@@ -179,10 +170,7 @@ class OnlineProcessingApiClient implements OnlineProcessingApi {
 
   @override
   Future<Map<String, dynamic>> getHealth() async {
-    final data = await _send(
-      method: 'GET',
-      path: '/health',
-    );
+    final data = await _send(method: 'GET', path: '/health');
     return data as Map<String, dynamic>;
   }
 }

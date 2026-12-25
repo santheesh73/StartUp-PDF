@@ -34,23 +34,31 @@ export function OptimizationAnalysisPanel({
   const [isLoading, setIsLoading] = React.useState<boolean>(true);
   const [error, setError] = React.useState<string | null>(null);
 
-  const fetchAnalysis = React.useCallback(async () => {
+  const [version, setVersion] = React.useState(0);
+  const refresh = () => {
     setIsLoading(true);
     setError(null);
-    try {
-      const data = await apiClient.analyzeOptimization(fileId);
-      setAnalysis(data);
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Optimization analysis failed.";
-      setError(msg);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [fileId]);
+    setVersion((v) => v + 1);
+  };
 
   React.useEffect(() => {
-    fetchAnalysis();
-  }, [fetchAnalysis]);
+    let active = true;
+    apiClient
+      .analyzeOptimization(fileId)
+      .then((data) => {
+        if (!active) return;
+        setAnalysis(data);
+      })
+      .catch((err: unknown) => {
+        if (active) setError(err instanceof Error ? err.message : "Optimization analysis failed.");
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [fileId, version]);
 
   const formatBytes = (bytes: number) => {
     if (bytes === 0) return "0 B";
@@ -78,7 +86,7 @@ export function OptimizationAnalysisPanel({
             type="button"
             variant="outline"
             size="sm"
-            onClick={fetchAnalysis}
+            onClick={refresh}
             disabled={isLoading}
             className="h-8 gap-1"
           >

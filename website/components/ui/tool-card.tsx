@@ -1,4 +1,3 @@
-import * as React from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utilities/cn";
 import { ToolSummary } from "@/lib/schemas/catalog";

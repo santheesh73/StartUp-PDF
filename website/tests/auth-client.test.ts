@@ -39,7 +39,6 @@ describe("StartupPdfApiClient Authentication & Bearer Integration", () => {
         new Response(
           JSON.stringify({
             accessToken: "tok-access-1",
-            refreshToken: "tok-refresh-1",
             tokenType: "bearer",
             expiresIn: 3600,
             userId: "u-1",
@@ -84,25 +83,25 @@ describe("StartupPdfApiClient Authentication & Bearer Integration", () => {
     expect(client.getAuthToken()).toBeNull();
   });
 
+  const answer = (status: number, body: unknown) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: new Headers({ "content-type": "application/json" }),
+    });
+  const unauthorized = () => answer(401, { code: "UNAUTHORIZED", message: "Token revoked" });
+  const session = (accessToken: string) =>
+    answer(200, { accessToken, tokenType: "bearer", expiresIn: 3600, userId: "u-1", email: "a@example.com" });
+  const newClient = () =>
+    new StartupPdfApiClient({ baseUrl: "http://localhost:8000/api/v1", authToken: "old-token" });
+
   it("surfaces 401 and 403 as non-retryable ApiError", async () => {
     vi.spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ code: "UNAUTHORIZED", message: "Token revoked" }), {
-          status: 401,
-          headers: new Headers({ "content-type": "application/json" }),
-        })
-      )
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ code: "FORBIDDEN", message: "Access denied" }), {
-          status: 403,
-          headers: new Headers({ "content-type": "application/json" }),
-        })
-      );
-
-    const client = new StartupPdfApiClient({
-      baseUrl: "http://localhost:8000/api/v1",
-      authToken: "revoked-token",
-    });
+      .mockResolvedValueOnce(unauthorized())
+      .mockResolvedValueOnce(unauthorized()) // The one attempt to renew the session
+      .mockResolvedValueOnce(answer(403, { code: "FORBIDDEN", message: "Access denied" }));
+    const client = newClient();
+    const signInNeeded = vi.fn();
+    client.onSignInNeeded = signInNeeded;
 
     await expect(client.getMe()).rejects.toMatchObject({
       name: "ApiError",
@@ -110,6 +109,8 @@ describe("StartupPdfApiClient Authentication & Bearer Integration", () => {
       status: 401,
       retryable: false,
     } satisfies Partial<ApiError>);
+    expect(signInNeeded).toHaveBeenCalledTimes(1);
+    expect(client.getAuthToken()).toBeNull();
 
     await expect(client.getMe()).rejects.toMatchObject({
       name: "ApiError",
@@ -117,5 +118,23 @@ describe("StartupPdfApiClient Authentication & Bearer Integration", () => {
       status: 403,
       retryable: false,
     } satisfies Partial<ApiError>);
+  });
+
+  it("renews the session once for requests that fail together, and repeats them", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      if (String(input).endsWith("/auth/refresh")) {
+        expect(init?.credentials).toBe("include");
+        return session("new-token");
+      }
+      const { Authorization } = init?.headers as Record<string, string>;
+      return Authorization === "Bearer new-token"
+        ? answer(200, { userId: "u-1", email: "a@example.com" })
+        : unauthorized();
+    });
+    const client = newClient();
+    const found = await Promise.all([client.getMe(), client.getMe()]);
+    expect(found.map((me) => me.email)).toEqual(["a@example.com", "a@example.com"]);
+    const refreshes = fetchSpy.mock.calls.filter(([url]) => String(url).endsWith("/auth/refresh"));
+    expect(refreshes).toHaveLength(1);
   });
 });

@@ -60,11 +60,24 @@ def test_backend_standard_engine_supported_tools() -> None:
         "pdf-forms",
         "sign-pdf",
         "compare-pdf",
+        "compress-pdf",
+        "jpg-to-pdf",
+        "pdf-to-pdfa",
+        "word-to-pdf",
+        "powerpoint-to-pdf",
+        "excel-to-pdf",
+        "html-to-pdf",
+        "pdf-to-word",
+        "pdf-to-powerpoint",
+        "pdf-to-excel",
+        "pdf-to-markdown",
+        "ai-summarizer",
+        "translate-pdf",
     }
     assert engine.SUPPORTED_TOOLS == expected_tools
     for tool_id in expected_tools:
         assert engine.supports_tool(tool_id) is True
-    assert engine.supports_tool("ai-summarizer") is False
+    assert engine.supports_tool("unknown-tool") is False
 
 
 

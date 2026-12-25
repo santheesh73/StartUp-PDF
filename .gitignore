@@ -77,3 +77,9 @@ tmp/
 *.tmp
 backend/storage/
 storage/
+
+# Playwright
+website/test-results/
+website/playwright-report/
+check-results/
+sbom/

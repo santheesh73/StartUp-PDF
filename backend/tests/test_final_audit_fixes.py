@@ -1,5 +1,6 @@
 """Final Pre-Phase 15 Audit Remediation Tests (AUD-01, AUD-02, AUD-05)."""
 
+import time
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
@@ -94,6 +95,8 @@ def test_aud01_auth_required_and_revoked_token_and_rate_limit(client: TestClient
     orig_limit = settings.RATE_LIMIT_JOBS_PER_MIN
     try:
         settings.RATE_LIMIT_JOBS_PER_MIN = 2
+        if time.time() % 60 > 50:  # The limit counts per clock minute
+            time.sleep(61 - time.time() % 60)
         r1 = client.post("/api/v1/optimization/analyze", json={"fileId": fid_rl}, headers=hdr_rl)
         r2 = client.post("/api/v1/optimization/analyze", json={"fileId": fid_rl}, headers=hdr_rl)
         r3 = client.post("/api/v1/optimization/analyze", json={"fileId": fid_rl}, headers=hdr_rl)
@@ -168,7 +171,9 @@ def test_aud05_production_auth_secret_validation() -> None:
 
     prod_ok = Settings(
         ENVIRONMENT="production",
-        AUTH_SECRET_KEY="x" * 40,
+        AUTH_SECRET_KEY="kX9-vQ2_mB7-tR4_wZ8-pL5_hN3-dF6_",
+        JOB_SECRETS_KEY="aJ4_rT8-cV1_yG6-nS9_eK2-uM7_bH5-",
+        AUTH_REQUIRED=True,
         _env_file=None,  # type: ignore[call-arg]
     )
-    assert len(prod_ok.AUTH_SECRET_KEY) == 40
+    assert len(prod_ok.AUTH_SECRET_KEY) == 32

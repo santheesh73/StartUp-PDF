@@ -1,4 +1,5 @@
 import json
+import sys
 from pathlib import Path
 
 import pytest
@@ -161,45 +162,16 @@ def test_catalog_tool_properties_and_enums(catalog_data: dict) -> None:
                 mode in VALID_EXECUTION_MODES
             ), f"Invalid execution mode '{mode}' in tool {tool['id']}"
 
-        # Status check - honest status: implemented tools are available, rest are planned
         assert tool["status"] in VALID_STATUSES
-        implemented_tools = {
-            "merge-pdf",
-            "split-pdf",
-            "remove-pages",
-            "extract-pages",
-            "organize-pages",
-            "rotate-pdf",
-            "page-numbers",
-            "watermark",
-            "crop-pdf",
-            "jpg-to-pdf",
-            "pdf-to-jpg",
-            "compress-pdf",
-            "scan-to-pdf",
-            "repair-pdf",
-            "unlock-pdf",
-            "protect-pdf",
-            "redact-pdf",
-            "ocr-pdf",
-            "edit-pdf",
-            "pdf-forms",
-            "sign-pdf",
-            "compare-pdf",
-            "pdf-to-pdfa",
-            "word-to-pdf",
-            "powerpoint-to-pdf",
-            "excel-to-pdf",
-            "pdf-to-word",
-            "pdf-to-powerpoint",
-            "pdf-to-excel",
-        }
-        if tool["id"] in implemented_tools:
-            assert tool["status"] == "available"
-            assert tool["availability"] == "available"
-        else:
-            assert tool["status"] != "available"
-            assert tool["availability"] != "available"
+        assert set(tool["platformStatus"]) == {"server", "website", "mobile"}
+
+
+def test_available_tools_have_evidence(repo_root: Path) -> None:
+    """A tool may be available on a platform only with existing tests that prove it."""
+    sys.path.insert(0, str(repo_root / "scripts"))
+    from validate_catalog import check_evidence
+
+    assert check_evidence(repo_root) == []
 
 
 def test_tool_inventory_markdown_matches_catalog(repo_root: Path, catalog_data: dict) -> None:

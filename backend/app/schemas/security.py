@@ -52,6 +52,12 @@ class SignatureVerificationItem(BaseModel):
     totalFileSize: int
     hasPostSignatureModifications: bool
     error: str | None = None
+    identityVerified: bool = Field(
+        default=False, description="Whether a trusted authority vouches for the signer's name"
+    )
+    isSelfSigned: bool = Field(
+        default=False, description="Whether the signer made the certificate"
+    )
 
 
 class SignatureVerificationResponse(BaseModel):

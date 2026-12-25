@@ -1,0 +1,6 @@
+# Create a key once and keep it safe. Without it, the app can never be updated in the store:
+# keytool -genkeypair -v -keystore release.jks -alias release -keyalg RSA -keysize 4096 -validity 10000
+storeFile=release.jks
+storePassword=
+keyAlias=release
+keyPassword=

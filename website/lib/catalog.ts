@@ -1,88 +1,26 @@
 /**
  * Startup-PDF Canonical Catalog and Capability Resolution Service.
  *
- * Imports the canonical 33 tools from contracts/tool-catalog.json and enriches
- * each tool with honest, verified capability status across online and mobile engines.
+ * Imports the canonical 33 tools from contracts/tool-catalog.json. The status of each
+ * tool comes from its platformStatus there. This file holds no list of its own.
  */
 
 import toolCatalogData from "../../contracts/tool-catalog.json";
 import { ToolCategory, ToolItem } from "./schemas/catalog";
 
-export type CapabilityStatus = "online_verified" | "mobile_offline" | "planned";
+export type CapabilityStatus =
+  | "online_verified"
+  | "mobile_offline"
+  | "in_development"
+  | "planned";
 
 export interface EnrichedToolItem extends ToolItem {
   capabilityStatus: CapabilityStatus;
   capabilityBadgeText: string;
+  /** Proven on this website. */
   isOnlineSupported: boolean;
+  /** Proven in the mobile app. */
   isMobileSupported: boolean;
-}
-
-/**
- * Tools genuinely supported by the backend (StandardPdfEngine and the Office converters).
- */
-export const ONLINE_VERIFIED_TOOLS = new Set<string>([
-  "rotate-pdf",
-  "organize-pages",
-  "remove-pages",
-  "extract-pages",
-  "repair-pdf",
-  "unlock-pdf",
-  "protect-pdf",
-  "redact-pdf",
-  "ocr-pdf",
-  "edit-pdf",
-  "pdf-forms",
-  "sign-pdf",
-  "compare-pdf",
-  "word-to-pdf",
-  "powerpoint-to-pdf",
-  "excel-to-pdf",
-  "pdf-to-word",
-  "pdf-to-powerpoint",
-  "pdf-to-excel",
-]);
-
-/**
- * Tools genuinely implemented and verified for 100% offline mobile execution in Phases 4 & 5.
- */
-export const MOBILE_OFFLINE_TOOLS = new Set<string>([
-  "merge-pdf",
-  "split-pdf",
-  "remove-pages",
-  "extract-pages",
-  "organize-pages",
-  "compress-pdf",
-  "jpg-to-pdf",
-  "pdf-to-jpg",
-  "rotate-pdf",
-  "page-numbers",
-  "watermark",
-  "crop-pdf",
-  "scan-to-pdf",
-  "edit-pdf",
-  "pdf-forms",
-  "sign-pdf",
-  "compare-pdf",
-]);
-
-/**
- * Advanced Document Conversion tools implemented in Phase 9.
- */
-export const CONVERSION_TOOLS = new Set<string>([
-  "jpg-to-pdf",
-  "word-to-pdf",
-  "powerpoint-to-pdf",
-  "excel-to-pdf",
-  "html-to-pdf",
-  "pdf-to-word",
-  "pdf-to-powerpoint",
-  "pdf-to-excel",
-  "pdf-to-markdown",
-  "pdf-to-pdfa",
-]);
-
-export function isConversionTool(toolId: string): boolean {
-  return CONVERSION_TOOLS.has(toolId);
 }
 
 export const CATEGORY_LABELS: Record<ToolCategory, string> = {
@@ -98,8 +36,8 @@ export const CATEGORY_LABELS: Record<ToolCategory, string> = {
 
 function enrichTool(raw: unknown): EnrichedToolItem {
   const tool = raw as ToolItem;
-  const isOnline = ONLINE_VERIFIED_TOOLS.has(tool.id);
-  const isMobile = MOBILE_OFFLINE_TOOLS.has(tool.id);
+  const isOnline = tool.platformStatus.website === "available";
+  const isMobile = tool.platformStatus.mobile === "available";
 
   let capabilityStatus: CapabilityStatus = "planned";
   let capabilityBadgeText = "Planned";
@@ -110,6 +48,9 @@ function enrichTool(raw: unknown): EnrichedToolItem {
   } else if (isMobile) {
     capabilityStatus = "mobile_offline";
     capabilityBadgeText = "Mobile Offline";
+  } else if (tool.platformStatus.website !== "planned") {
+    capabilityStatus = "in_development";
+    capabilityBadgeText = "In Development";
   }
 
   return {
@@ -178,7 +119,9 @@ export function searchTools(
     if (capabilityFilter && capabilityFilter !== "all") {
       if (capabilityFilter === "online" && !tool.isOnlineSupported) return false;
       if (capabilityFilter === "mobile" && !tool.isMobileSupported) return false;
-      if (capabilityFilter === "planned" && tool.capabilityStatus !== "planned") return false;
+      if (capabilityFilter === "planned" && (tool.isOnlineSupported || tool.isMobileSupported)) {
+        return false;
+      }
     }
 
     // Search query match across id, name, displayName, description, capabilities

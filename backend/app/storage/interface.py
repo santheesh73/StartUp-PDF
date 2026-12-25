@@ -2,6 +2,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import BinaryIO
 from uuid import UUID
 
 
@@ -13,7 +14,7 @@ class FileMetadata:
     filename: str
     size_bytes: int
     content_type: str
-    category: str  # "upload", "intermediate", "output"
+    category: str  # "upload" or "output"
     created_at: datetime
     expires_at: datetime
     storage_path: Path
@@ -25,67 +26,46 @@ class FileMetadata:
 
 
 class FileStorage(ABC):
-    """Abstract interface defining private server-side file persistence."""
+    """Private file storage that several programs use at the same time."""
 
     @abstractmethod
     def save_upload(
-        self,
-        file_id: UUID,
-        filename: str,
-        content: bytes,
-        content_type: str = "application/pdf",
-        ttl_minutes: int = 60,
+        self, file_id: UUID, filename: str, content: bytes | BinaryIO,
+        content_type: str = "application/pdf", ttl_minutes: int | None = None,
     ) -> FileMetadata:
-        """Store an uploaded user document in isolated private storage."""
-        pass
+        """Store an uploaded document."""
 
     @abstractmethod
     def save_output(
-        self,
-        file_id: UUID,
-        filename: str,
-        content: bytes,
-        content_type: str = "application/pdf",
-        ttl_minutes: int = 60,
+        self, file_id: UUID, filename: str, content: bytes | Path,
+        content_type: str = "application/pdf", ttl_minutes: int | None = None,
     ) -> FileMetadata:
-        """Store a verified transformation output artifact."""
-        pass
+        """Store a result. A file given by its path is moved."""
 
     @abstractmethod
-    def create_intermediate_path(
-        self,
-        prefix: str = "scratch",
-        suffix: str = ".pdf",
-    ) -> Path:
-        """Allocate an isolated scratch file path for intermediate engine execution."""
-        pass
+    def create_intermediate_path(self, prefix: str = "scratch", suffix: str = ".pdf") -> Path:
+        """A new path for a temporary file."""
 
     @abstractmethod
     def get_metadata(self, file_id: UUID) -> FileMetadata | None:
-        """Retrieve stored file metadata if present and not expired."""
-        pass
+        """The stored metadata, or None if the file is missing or has expired."""
 
     @abstractmethod
     def read_bytes(self, file_id: UUID) -> bytes:
-        """Read full binary content of stored file. Raises FileNotFoundError if missing."""
-        pass
+        """Read a file. Raises FileNotFoundError if it is missing."""
 
     @abstractmethod
     def get_file_path(self, file_id: UUID) -> Path | None:
-        """Return safe internal filesystem path for engine processing if present."""
-        pass
+        """The internal path of a file, if it exists."""
 
     @abstractmethod
     def delete_file(self, file_id: UUID) -> bool:
-        """Explicitly purge a file and its metadata."""
-        pass
+        """Delete a file and its metadata."""
 
     @abstractmethod
     def purge_expired(self) -> int:
-        """Purge all files whose expiration timestamp has passed. Returns count of deleted files."""
-        pass
+        """Delete everything that has expired. Returns the number of deleted files."""
 
     @abstractmethod
     def cleanup_intermediate(self, path: Path) -> bool:
-        """Remove a temporary scratch file or directory safely."""
-        pass
+        """Delete a temporary file."""

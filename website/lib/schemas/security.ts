@@ -18,7 +18,7 @@ export const VisualSignatureSchema = z.object({
 export type VisualSignature = z.infer<typeof VisualSignatureSchema>;
 
 export const DigitalSignatureRequestSchema = z.object({
-  fileId: z.string().uuid(),
+  fileId: z.guid(),
   signerName: z.string().max(256).default("Authorized Signer"),
   reason: z.string().max(512).default("Document authenticity and approval"),
   location: z.string().max(256).default("Startup-PDF Privacy Engine"),
@@ -41,6 +41,7 @@ export const SignatureVerificationItemSchema = z.object({
   isValid: z.boolean(),
   isTampered: z.boolean(),
   certExpired: z.boolean(),
+  identityVerified: z.boolean().default(false),
   certSubject: z.string().nullable().optional(),
   certIssuer: z.string().nullable().optional(),
   byteRange: z.array(z.number().int()),
@@ -52,7 +53,7 @@ export const SignatureVerificationItemSchema = z.object({
 export type SignatureVerificationItem = z.infer<typeof SignatureVerificationItemSchema>;
 
 export const SignatureVerificationResponseSchema = z.object({
-  fileId: z.string().uuid(),
+  fileId: z.guid(),
   totalSignatures: z.number().int().nonnegative(),
   signatures: z.array(SignatureVerificationItemSchema),
   hasValidSignatures: z.boolean(),
@@ -63,7 +64,7 @@ export const SignatureVerificationResponseSchema = z.object({
 export type SignatureVerificationResponse = z.infer<typeof SignatureVerificationResponseSchema>;
 
 export const SignatureResponseSchema = z.object({
-  outputFileId: z.string().uuid(),
+  outputFileId: z.guid(),
   filename: z.string(),
   downloadUrl: z.string(),
   signingMode: z.enum(["visual", "digital"]),
@@ -116,8 +117,8 @@ export const PageComparisonSchema = z.object({
 export type PageComparison = z.infer<typeof PageComparisonSchema>;
 
 export const DocumentComparisonResponseSchema = z.object({
-  doc1FileId: z.string().uuid(),
-  doc2FileId: z.string().uuid(),
+  doc1FileId: z.guid(),
+  doc2FileId: z.guid(),
   doc1Filename: z.string(),
   doc2Filename: z.string(),
   doc1PageCount: z.number().int().nonnegative(),
@@ -130,9 +131,9 @@ export const DocumentComparisonResponseSchema = z.object({
   removedPagesCount: z.number().int().nonnegative(),
   overallSimilarityPercent: z.number(),
   pages: z.array(PageComparisonSchema),
-  metadataDiffs: z.record(z.record(z.string().nullable())),
+  metadataDiffs: z.record(z.string(), z.record(z.string(), z.string().nullable())),
   summary: z.string(),
-  reportFileId: z.string().uuid(),
+  reportFileId: z.guid(),
   reportDownloadUrl: z.string(),
 });
 
@@ -179,7 +180,7 @@ export const SecurityRiskIndicatorSchema = z.object({
 export type SecurityRiskIndicator = z.infer<typeof SecurityRiskIndicatorSchema>;
 
 export const DocumentSecurityInspectionResponseSchema = z.object({
-  fileId: z.string().uuid(),
+  fileId: z.guid(),
   isEncrypted: z.boolean(),
   encryptionAlgorithm: z.string().nullable().optional(),
   keyLengthBits: z.number().int().nullable().optional(),

@@ -1,3 +1,4 @@
+import json
 import tempfile
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
@@ -27,7 +28,7 @@ def test_is_valid_pdf_content() -> None:
     assert not is_valid_pdf_content(corrupt)
 
     truncated = SamplePdfFixtures.create_truncated_pdf()
-    assert not is_valid_pdf_content(truncated)
+    assert is_valid_pdf_content(truncated)  # Repair PDF exists for such files
 
     assert not is_valid_pdf_content(b"")
     assert not is_valid_pdf_content(b"%PDF-1.7")
@@ -101,16 +102,10 @@ def test_storage_purge_expired_artifacts() -> None:
         # Manually backdate the metadata expiration
         meta = storage.get_metadata(file_id)
         assert meta is not None
-        storage._registry[file_id] = meta.__class__(
-            file_id=meta.file_id,
-            filename=meta.filename,
-            size_bytes=meta.size_bytes,
-            content_type=meta.content_type,
-            category=meta.category,
-            created_at=meta.created_at - timedelta(hours=2),
-            expires_at=datetime.now(UTC) - timedelta(minutes=10),
-            storage_path=meta.storage_path,
-        )
+        description = storage.uploads_dir / f"{file_id}.meta.json"
+        data = json.loads(description.read_text())
+        data["expires_at"] = (datetime.now(UTC) - timedelta(minutes=10)).isoformat()
+        description.write_text(json.dumps(data))
 
         # Calling get_metadata on expired file purges it
         assert storage.get_metadata(file_id) is None
