@@ -44,3 +44,23 @@
 | 40 | Text of a PDF is read with `/ActualText` where a file has it. | Otherwise Tamil text from LibreOffice and browsers is unreadable. |
 | 41 | AI Summarizer and Translate PDF stay `in_development`, and return 503 without a key. | The brief asks for this. They were tried once with a real provider, but a deployment has no key. |
 | 42 | We place the glyphs of HarfBuzz ourselves instead of using the shaping of ReportLab. | ReportLab drew vowel signs such as the one in கை on the wrong side. `test_text_drawing.py` compares nine scripts with a browser. |
+| 43 | The application ID is `com.startuppdf.mobile`. | It can never change after the first release. |
+| 44 | The app uses PDFium directly in one background isolate. The old Dart parser is deleted. | The parser could not read object streams or encrypted files. One engine for viewing and editing is simpler. |
+| 45 | "Open with" and "Share to" use our own small channel. | It copies the file under a safe name into the cache and logs nothing. |
+| 46 | Text in scripts other than Latin is drawn as a picture in the app. Form answers accept Latin text only. | PDFium does not shape text in form fields. |
+| 47 | Copying pages in the app loses bookmarks and turns form fields into plain content. The app says so. | PDFium does not copy them. |
+| 48 | Signing in the app adds a picture of a signature only, and says so. | A digital signature needs a certificate and is a website tool. |
+| 49 | Results stay in a temporary folder until the user saves or shares them, and are deleted at the next start. App backup is off. | Nothing is kept without the user's decision. |
+| 50 | One tool screen serves all mobile tools. It replaces 18 separate screens. | All tools get the same file picker, progress, cancel and result. |
+| 51 | Tools that need the server say "On the website" in the app. The app never uploads. | The brief forbids silent uploads. |
+| 52 | Without `key.properties`, the release build is unsigned. | A debug key in a release would be a false release. |
+| 53 | `/metrics` needs `METRICS_TOKEN`. Totals per tool are kept without personal data. | The numbers should survive cleanup, and not be public. |
+| 54 | `/health/ready` fails when no worker is running. | Without a worker, no job is processed. |
+| 55 | `scripts/check.py` is the one command for all checks, and CI uses it. | Local and CI results cannot differ. |
+| 56 | LGPL dependencies are accepted. GPL and AGPL are refused by `scripts/check_licences.py`. | The brief bans GPL and AGPL only. LibreOffice and Tesseract run as separate programs. |
+| 57 | Old reports and the changelog are in `docs/archive/`. The SBOM is generated, not committed. | They held claims that the audit disproved. |
+| 58 | A setting that a tool does not know is refused with `INVALID_PARAMETERS`. | A misspelled setting was ignored, and the job "succeeded". |
+| 59 | Redaction succeeds if at least one text was found, and names the others by position in a warning. | The brief only asks for a failure without any match. The warning must not repeat private text. |
+| 60 | Watermark has no default text. Rotating by 0 or 360 degrees and cropping nothing are refused. | A job must not claim a success without an effect. |
+| 61 | Redaction removes camera data and comments from all JPEG pictures of the file. | They can hold the text, and removing them does not change the picture. |
+| 62 | Requests other than uploads are limited to 10 MB. | A 150 MB request filled the memory of the API. |
