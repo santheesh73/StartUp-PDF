@@ -3,8 +3,8 @@
 `docker-compose.prod.yml` starts three programs: the API, the worker and the website.
 
 `python scripts/check.py docker` builds the images, starts them with test keys, waits until they are
-ready and removes them again. It needs the ports 3000 and 8000. GitHub runs it for every push. It does
-not process a document, so try some tools yourself before you publish the system.
+ready and removes them again. It needs the ports 3000 and 8000. GitHub runs it for every pull request
+and every push to `main`. It does not process a document, so try some tools yourself before you publish the system.
 
 ## Settings
 

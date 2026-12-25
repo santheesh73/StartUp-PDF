@@ -16,7 +16,7 @@ Date: 25 December 2026. Branch `feat/phase-15-rebuild`, from `05025d6`.
 | 4 Website | Passed. GitHub builds the images and starts the whole system |
 | 5 Unfinished tools | Passed for 8 tools. AI Summarizer and Translate PDF stay `in_development` |
 | 6 Mobile | Passed on Android with an emulator. iOS was not built |
-| 7 Automation | The checks pass locally. GitHub does not start CI |
+| 7 Automation | Passed. All five GitHub checks pass on `main` (`55bbb4e`) |
 
 ## 1. Tools
 

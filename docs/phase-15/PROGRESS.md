@@ -13,7 +13,7 @@ Brief: [MASTER-PROMPT.md](MASTER-PROMPT.md). Decisions: [DECISIONS.md](DECISIONS
 | 4 Contracts and website | Done: 23 tools pass in the browser (`website/e2e`). The Docker images build and start on GitHub |
 | 5 Unfinished tools | Done: 8 converters proven on server and website, so 31 of 33 tools. AI Summarizer and Translate PDF work, but stay `in_development` because a deployment has no key. The matrix covers 27 tools: 486 combinations, 0 unexpected |
 | 6 Mobile | Done on Android: 18 tools, release APK and AAB built, and the APK tried on an emulator. iOS needs a Mac |
-| 7 Automation and final check | Done, see [FINAL-REPORT.md](FINAL-REPORT.md). GitHub does not start CI because of its billing |
+| 7 Automation and final check | Done, see [FINAL-REPORT.md](FINAL-REPORT.md). All five GitHub checks pass on `main` |
 
 ## Environment (Linux cloud container, 24 December 2026)
 
